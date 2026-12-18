@@ -30,23 +30,25 @@ class StatusAndRail(unittest.TestCase):
                 self.assertEqual(parsed.rows[0].status, "failed")
 
     def test_printed_rail_names_map_to_canonical_rails(self):
-        cases = {"UPI": "upi_transfer", "upi transfer": "upi_transfer", "IMPS": "other", "NEFT": "other",
+        cases = {"UPI": "upi_merchant", "upi transfer": "upi_transfer", "IMPS": "other", "NEFT": "other",
                  "Bank Charges": "bank_fee"}
+        # The row helper fills a brand merchant, so a bare UPI row resolves to a merchant payment.
         for printed, canonical in cases.items():
             with self.subTest(printed=printed):
                 parsed = parse_text(statement(row(rail=printed, fee="MNTFEE" if canonical == "bank_fee" else "",
                                                   merchant="SHOP_LABS" if canonical != "bank_fee" else "")))
                 self.assertEqual(parsed.rows[0].rail, canonical)
 
-    def test_a_bare_upi_rail_is_resolved_by_its_evidence(self):
-        merchant = parse_text(statement(row(rail="UPI", evidence="merchant confirmation not received")))
-        self.assertEqual(merchant.rows[0].rail, "upi_merchant")
-        transfer = parse_text(statement(row(rail="UPI", evidence="beneficiary account not credited")))
-        self.assertEqual(transfer.rows[0].rail, "upi_transfer")
+    def test_a_bare_upi_rail_is_resolved_from_the_merchant_field(self):
+        # An empty field is a transfer; a brand or an MCC code is a merchant payment.
+        self.assertEqual(parse_text(statement(row(rail="UPI", merchant=""))).rows[0].rail, "upi_transfer")
+        self.assertEqual(parse_text(statement(row(rail="UPI", merchant="BIGBASKET"))).rows[0].rail, "upi_merchant")
+        self.assertEqual(parse_text(statement(row(rail="UPI", merchant="MCC5812"))).rows[0].rail, "upi_merchant")
+        self.assertEqual(parse_text(statement(row(rail="UPI", merchant="Rahul Sharma"))).rows[0].rail, "upi_transfer")
 
-    def test_a_bare_upi_failure_without_evidence_fails_closed(self):
+    def test_a_bare_upi_failure_that_could_be_either_fails_closed(self):
         with self.assertRaises(LayoutError) as caught:
-            parse_text(statement(row(rail="UPI", evidence="")))
+            parse_text(statement(row(rail="UPI", merchant="AB", evidence="")))
         self.assertNotIn("UPI", str(caught.exception))
 
 
@@ -60,10 +62,10 @@ class EvidenceAndCodes(unittest.TestCase):
             with self.subTest(printed=printed):
                 self.assertEqual(parse_text(statement(row(evidence=printed))).rows[0].evidence, canonical)
 
-    def test_an_unrecognised_evidence_phrase_fails_closed_without_echo(self):
-        with self.assertRaises(LayoutError) as caught:
-            parse_text(statement(row(evidence="something the parser has never seen")))
-        self.assertNotIn("never seen", str(caught.exception))
+    def test_an_unrecognised_evidence_phrase_is_kept_as_other_and_not_echoed(self):
+        parsed = parse_text(statement(row(evidence="Beneficiary bank did not respond within TAT")))
+        self.assertEqual(parsed.rows[0].evidence, "other")
+        self.assertNotIn("did not respond", json.dumps(asdict(parsed), default=str))
 
     def test_fee_and_mandate_codes_do_not_need_their_fixture_prefix(self):
         parsed = parse_text(statement(row(rail="bank_fee", fee="mntfee", merchant="", evidence="")))
