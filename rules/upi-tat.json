@@ -1,0 +1,13 @@
+{
+  "source": {
+    "id": "RBI/2019-20/67",
+    "reference": "DPSS.CO.PD No.629/02.01.014/2019-20",
+    "effective_from": "2019-10-15",
+    "url": "https://www.rbi.org.in/commonman/Upload/English/Notification/PDFs/NT6720092019.pdf"
+  },
+  "units": {"deadline": "calendar_days_after_transaction_date", "currency": "INR", "amount": "paise"},
+  "cases": [
+    {"id": "RBI-TAT-UPI-4A", "kind": "upi_transfer", "annex_row": "4(a)", "evidence": "beneficiary_not_credited", "days": 1, "daily_compensation_paise": 10000, "compensation_recipient": "not_computed; annex general instruction 1(a) addresses beneficiary on credit-push transfers"},
+    {"id": "RBI-TAT-UPI-4B", "kind": "upi_merchant", "annex_row": "4(b)", "evidence": "merchant_confirmation_not_received", "days": 5, "daily_compensation_paise": 10000, "compensation_recipient": "not_computed"}
+  ]
+}
