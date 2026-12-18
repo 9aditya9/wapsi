@@ -10,6 +10,8 @@ from pathlib import Path
 from .statement import Statement, Transaction
 
 KINDS = ("delayed_upi", "duplicate_debit", "fee_mismatch", "unwanted_autopay")
+# Two legs of one payment can differ by rounding; a rupee is not a different payment.
+DUPLICATE_TOLERANCE_PAISE = 100
 RULE_PATH = Path(__file__).resolve().parents[1] / "rules" / "upi-tat.json"
 
 
@@ -31,6 +33,16 @@ class Tariff:
     start: date
     end: date
     allowed_paise: int
+
+
+def _duplicate_leads(rows: list[Transaction]) -> list[Lead]:
+    """One lead per extra leg: the first leg is the anchor, each later leg is a claim."""
+    if len(rows) < 2:
+        return []
+    first, *others = rows
+    return [Lead("duplicate_debit", row.row_id, (first.row_id,), "FIXTURE-DUPLICATE",
+                 "Multiple posted debits share the same reference, merchant and near-identical amount; verify with the provider.",
+                 row.amount_paise) for row in others]
 
 
 @dataclass(frozen=True)
@@ -93,6 +105,7 @@ def detect(statement: Statement, as_of: date, *, tariffs: tuple[Tariff, ...] = (
             compensation[row.reverses_row] += row.amount_paise
 
     duplicate_groups: dict[tuple, list[Transaction]] = defaultdict(list)
+    fee_groups: dict[tuple, list[Transaction]] = defaultdict(list)
     leads: list[Lead] = []
     for row in statement.rows:
         if row.direction != "debit" or row.date > cutoff:
@@ -121,22 +134,34 @@ def detect(statement: Statement, as_of: date, *, tariffs: tuple[Tariff, ...] = (
         if row.status != "posted" or not outstanding:
             continue
         if row.rail in {"upi_merchant", "upi_transfer"} and row.reference and row.merchant_code and not credits:
-            duplicate_groups[(row.date, row.rail, row.reference, row.merchant_code, row.amount_paise)].append(row)
+            # The rail is not part of the key: one payment can be recorded on two rails.
+            duplicate_groups[(row.date, row.reference, row.merchant_code)].append(row)
         if row.rail == "bank_fee" and row.fee_code:
-            matching = [t for t in tariffs if t.code == row.fee_code and t.start <= row.date <= t.end]
-            if len(matching) == 1 and outstanding > matching[0].allowed_paise:
-                leads.append(Lead("fee_mismatch", row.row_id, tuple(r.row_id for r in credits), "FIXTURE-TARIFF",
-                                  "Charge exceeds the fictional tariff; check the real schedule and applicability.",
-                                  outstanding - matching[0].allowed_paise))
+            fee_groups[(row.date, row.fee_code)].append(row)
         flagged_on = (unwanted or {}).get(row.mandate_code)
         if row.rail == "upi_autopay" and flagged_on is not None and flagged_on < row.date:
             leads.append(Lead("unwanted_autopay", row.row_id, tuple(r.row_id for r in credits), "FIXTURE-UNWANTED",
                               "Debit after the fixture user marked this mandate unwanted; revocation and entitlement are not established."))
     for rows in duplicate_groups.values():
-        ordered = sorted(rows, key=lambda row: row.row_id)
-        if len(ordered) >= 2:
-            first, *others = ordered
-            for row in others:
-                leads.append(Lead("duplicate_debit", row.row_id, (first.row_id,), "FIXTURE-DUPLICATE",
-                                  "Multiple posted debits share the same reference and amount; verify with the provider.", row.amount_paise))
+        ordered = sorted(rows, key=lambda row: (row.amount_paise, row.row_id))
+        cluster: list[Transaction] = []
+        for row in ordered:
+            if cluster and row.amount_paise - cluster[0].amount_paise > DUPLICATE_TOLERANCE_PAISE:
+                leads.extend(_duplicate_leads(cluster))
+                cluster = []
+            cluster.append(row)
+        leads.extend(_duplicate_leads(cluster))
+    for (day, code), rows in fee_groups.items():
+        matching = [t for t in tariffs if t.code == code and t.start <= day <= t.end]
+        if len(matching) != 1:
+            continue
+        charged = sum(row.amount_paise for row in rows)
+        if charged > matching[0].allowed_paise:
+            ordered = sorted(rows, key=lambda row: row.row_id)
+            # One charge can be split across rows, so the group is the unit of the claim and
+            # the first row carries it; the other rows are evidence that it was split.
+            leads.append(Lead("fee_mismatch", ordered[0].row_id, tuple(r.row_id for r in ordered[1:]),
+                              "FIXTURE-TARIFF",
+                              "Charges on this date exceed the fictional tariff in total; check the real schedule and applicability.",
+                              charged - matching[0].allowed_paise))
     return sorted(leads, key=lambda item: (item.kind, item.row_id))

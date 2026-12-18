@@ -1,10 +1,10 @@
 {
   "cases": 10,
   "positives": 9,
-  "detected": 6,
-  "missed": 3,
+  "detected": 9,
+  "missed": 0,
   "rejected": 0,
-  "recall": 0.67,
+  "recall": 1.0,
   "controls": 1,
   "controls_flagged": 0,
   "results": [
@@ -86,27 +86,33 @@
     {
       "name": "duplicate_off_by_one_rupee",
       "truth": "duplicate_debit on R0002",
-      "outcome": "missed",
-      "leads": [],
-      "detail": "parsed, but no lead came out",
+      "outcome": "detected",
+      "leads": [
+        "duplicate_debit R0002"
+      ],
+      "detail": "",
       "control": false,
       "why_this_is_realistic": "a rupee of difference between the two legs"
     },
     {
       "name": "fee_split_across_two_rows",
       "truth": "fee_mismatch on the pair",
-      "outcome": "missed",
-      "leads": [],
-      "detail": "parsed, but no lead came out",
+      "outcome": "detected",
+      "leads": [
+        "fee_mismatch R0001"
+      ],
+      "detail": "",
       "control": false,
       "why_this_is_realistic": "2400 charged against a 2000 schedule, in two rows of 1200"
     },
     {
       "name": "duplicate_across_two_rails",
       "truth": "duplicate_debit on R0002",
-      "outcome": "missed",
-      "leads": [],
-      "detail": "parsed, but no lead came out",
+      "outcome": "detected",
+      "leads": [
+        "duplicate_debit R0002"
+      ],
+      "detail": "",
       "control": false,
       "why_this_is_realistic": "the same payment recorded once as a transfer and once as a merchant payment"
     }

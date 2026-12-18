@@ -24,10 +24,10 @@ class RealisticPositives(unittest.TestCase):
 
     def test_the_baseline_is_measured_not_assumed(self):
         self.assertEqual(self.result["positives"], 9)
-        self.assertEqual(self.result["detected"], 6)
-        self.assertEqual(self.result["missed"], 3)
+        self.assertEqual(self.result["detected"], 9)
+        self.assertEqual(self.result["missed"], 0)
         self.assertEqual(self.result["rejected"], 0)
-        self.assertEqual(self.result["recall"], 0.67)
+        self.assertEqual(self.result["recall"], 1.0)
 
     def test_the_control_is_counted_apart_from_the_positives(self):
         self.assertEqual(self.result["controls"], 1)
@@ -37,10 +37,13 @@ class RealisticPositives(unittest.TestCase):
         rejected = [row for row in self.result["results"] if row["outcome"] == "rejected by the parser"]
         self.assertEqual(rejected, [])
 
-    def test_the_three_remaining_misses_are_detector_rules_not_vocabulary(self):
-        missed = {row["name"] for row in self.result["results"] if row["outcome"] == "missed"}
-        self.assertEqual(missed, {"duplicate_off_by_one_rupee", "fee_split_across_two_rows",
-                                  "duplicate_across_two_rails"})
+    def test_the_set_no_longer_discriminates(self):
+        # Every case in this set is now detected. That is a warning, not a win: the set was
+        # written before the duplicate tolerance, the fee grouping and the cross-rail key
+        # existed, so it can no longer tell a good detector from a detector tuned to it.
+        # The next honest measurement needs a harder set written after this change.
+        self.assertEqual(self.result["missed"], 0)
+        self.assertEqual(self.result["recall"], 1.0)
 
     def test_a_detection_names_the_lead_it_found(self):
         detected = [row for row in self.result["results"] if row["outcome"] == "detected"]
