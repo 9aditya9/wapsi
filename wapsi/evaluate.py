@@ -2,12 +2,13 @@
 import argparse
 from dataclasses import asdict
 from datetime import date, timedelta
+import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .__main__ import policy_from
-from .detectors import detect, KINDS
+from .detectors import detect, KINDS, pending
 from .fixtures import generate
 from .statement import load_statement
 
@@ -20,12 +21,14 @@ def evaluate(directory: Path):
     clean = {"statements": 0, "alerts": 0, "statements_flagged": 0}
     redaction = {"markers_planted": 0, "markers_absent_after_parse": 0}
     view = {"schema_version": 1, "synthetic": True, "as_of": str(cutoff),
-            "totals": {"found_paise": 0, "recovered_paise": 0, "open_cases": 0}, "cases": []}
+            "totals": {"found_paise": 0, "recovered_paise": 0, "delay_paise": 0, "open_cases": 0}, "cases": []}
+    awaiting = 0
     cases = []
     for entry in manifest["statements"]:
         original = directory / entry["file"]
         statement = load_statement(original)
         actual = detect(statement, cutoff, tariffs=tariffs, unwanted=unwanted)
+        awaiting += len(pending(statement, cutoff))
         tagged = {(label["kind"], label["row_id"]) for label in entry["labels"]}
         predicted = {(lead.kind, lead.row_id) for lead in actual}
         if len(actual) != len(predicted):
@@ -49,22 +52,28 @@ def evaluate(directory: Path):
             redaction["markers_planted"] += 1
             redaction["markers_absent_after_parse"] += marker not in projected
         by_id = {row.row_id: row for row in statement.rows}
+        # The case id is derived from the statement's contents, not its file name: a file
+        # called Aditya-Nov.pdf must not put a name into the export.
+        digest = hashlib.sha256(source.encode("utf-8")).hexdigest()[:10]
         for lead in actual:
-            case_id = f"{original.stem}-{lead.row_id}"
+            case_id = f"case-{digest}-{lead.row_id}"
             debit = by_id[lead.row_id]
             credits = sorted((r for r in statement.rows if r.direction == "reversal" and r.status == "posted"
                               and r.reverses_row == debit.row_id and r.date <= cutoff), key=lambda r: (r.date, r.row_id))
             recovered = min(debit.amount_paise, sum(r.amount_paise for r in credits)) if lead.kind == "delayed_upi" else 0
             found = (lead.open_principal_paise or 0) + recovered
-            resolved_principal_only = bool(recovered and lead.open_principal_paise == 0)
-            review_on = cutoff + timedelta(days=1) if not resolved_principal_only else None
+            delay_owed = lead.illustrative_delay_paise or 0
+            # A case is settled only when the principal came back and nothing is still owed.
+            settled = bool(recovered >= debit.amount_paise and delay_owed == 0)
+            review_on = None if settled else cutoff + timedelta(days=1)
             events = [{"date": str(debit.date), "label": "Debit recorded", "row": debit.row_id}]
             if lead.deadline:
                 events.append({"date": str(lead.deadline), "label": "RBI reversal deadline in fixture", "row": debit.row_id})
             events.extend({"date": str(credit.date), "label": "Linked reversal posted", "row": credit.row_id} for credit in credits)
             events.append({"date": str(cutoff), "label": "Evidence flagged by detector", "row": debit.row_id})
-            case = {"id": case_id, "kind": lead.kind, "open": not resolved_principal_only,
-                    "found_paise": found, "recovered_paise": recovered, "rule": lead.rule_id,
+            case = {"id": case_id, "kind": lead.kind, "open": not settled,
+                    "found_paise": found, "recovered_paise": recovered,
+                    "illustrative_delay_paise": delay_owed, "rule": lead.rule_id,
                     "summary": lead.summary, "reversal_deadline": str(lead.deadline) if lead.deadline else None,
                     "next_review": str(review_on) if review_on else None,
                     "timeline": sorted(events, key=lambda event: event["date"])}
@@ -77,9 +86,11 @@ def evaluate(directory: Path):
     for case in cases:
         view["totals"]["found_paise"] += case["found_paise"]
         view["totals"]["recovered_paise"] += case["recovered_paise"]
+        view["totals"]["delay_paise"] += case["illustrative_delay_paise"]
         view["totals"]["open_cases"] += case["open"]
     metrics = {"synthetic": True, "as_of": str(cutoff), "statements": len(manifest["statements"]),
-               "by_issue": stats, "clean": clean, "redaction": redaction}
+               "by_issue": stats, "clean": clean, "redaction": redaction,
+               "pending_claims": awaiting}
     return metrics, view
 
 

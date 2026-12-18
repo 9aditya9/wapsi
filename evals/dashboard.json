@@ -3,7 +3,56 @@
   "cases": [
     {
       "found_paise": 7800,
-      "id": "delayed_upi-000-R0002",
+      "id": "case-06e3a6cae8-R0003",
+      "illustrative_delay_paise": 0,
+      "kind": "duplicate_debit",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 0,
+      "reversal_deadline": null,
+      "rule": "FIXTURE-DUPLICATE",
+      "summary": "Multiple posted debits share the same reference and amount; verify with the provider.",
+      "timeline": [
+        {
+          "date": "2026-11-01",
+          "label": "Debit recorded",
+          "row": "R0003"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0003"
+        }
+      ]
+    },
+    {
+      "found_paise": 7800,
+      "id": "case-0a023db7cd-R0003",
+      "illustrative_delay_paise": 0,
+      "kind": "duplicate_debit",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 0,
+      "reversal_deadline": null,
+      "rule": "FIXTURE-DUPLICATE",
+      "summary": "Multiple posted debits share the same reference and amount; verify with the provider.",
+      "timeline": [
+        {
+          "date": "2026-11-01",
+          "label": "Debit recorded",
+          "row": "R0003"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0003"
+        }
+      ]
+    },
+    {
+      "found_paise": 7800,
+      "id": "case-0c8b89def6-R0002",
+      "illustrative_delay_paise": 110000,
       "kind": "delayed_upi",
       "next_review": "2026-11-14",
       "open": true,
@@ -30,306 +79,33 @@
       ]
     },
     {
-      "found_paise": 7800,
-      "id": "delayed_upi-001-R0002",
-      "kind": "delayed_upi",
-      "next_review": null,
-      "open": false,
-      "recovered_paise": 7800,
-      "reversal_deadline": "2026-11-06",
-      "rule": "RBI-TAT-UPI-4B",
-      "summary": "Synthetic evidence indicates a late or outstanding reversal; recipient and outstanding compensation are not established.",
-      "timeline": [
-        {
-          "date": "2026-11-01",
-          "label": "Debit recorded",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-06",
-          "label": "RBI reversal deadline in fixture",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-09",
-          "label": "Linked reversal posted",
-          "row": "R0003"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0002"
-        }
-      ]
-    },
-    {
-      "found_paise": 7800,
-      "id": "delayed_upi-002-R0002",
-      "kind": "delayed_upi",
-      "next_review": "2026-11-14",
-      "open": true,
-      "recovered_paise": 3000,
-      "reversal_deadline": "2026-11-02",
-      "rule": "RBI-TAT-UPI-4A",
-      "summary": "Synthetic evidence indicates a late or outstanding reversal; recipient and outstanding compensation are not established.",
-      "timeline": [
-        {
-          "date": "2026-11-01",
-          "label": "Debit recorded",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-02",
-          "label": "RBI reversal deadline in fixture",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-03",
-          "label": "Linked reversal posted",
-          "row": "R0003"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0002"
-        }
-      ]
-    },
-    {
-      "found_paise": 7800,
-      "id": "delayed_upi-003-R0002",
-      "kind": "delayed_upi",
-      "next_review": "2026-11-14",
-      "open": true,
-      "recovered_paise": 0,
-      "reversal_deadline": "2026-11-06",
-      "rule": "RBI-TAT-UPI-4B",
-      "summary": "Synthetic evidence indicates a late or outstanding reversal; recipient and outstanding compensation are not established.",
-      "timeline": [
-        {
-          "date": "2026-11-01",
-          "label": "Debit recorded",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-06",
-          "label": "RBI reversal deadline in fixture",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0002"
-        }
-      ]
-    },
-    {
-      "found_paise": 7800,
-      "id": "delayed_upi-004-R0002",
-      "kind": "delayed_upi",
-      "next_review": null,
-      "open": false,
-      "recovered_paise": 7800,
-      "reversal_deadline": "2026-11-02",
-      "rule": "RBI-TAT-UPI-4A",
-      "summary": "Synthetic evidence indicates a late or outstanding reversal; recipient and outstanding compensation are not established.",
-      "timeline": [
-        {
-          "date": "2026-11-01",
-          "label": "Debit recorded",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-02",
-          "label": "RBI reversal deadline in fixture",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-09",
-          "label": "Linked reversal posted",
-          "row": "R0003"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0002"
-        }
-      ]
-    },
-    {
-      "found_paise": 7800,
-      "id": "delayed_upi-005-R0002",
-      "kind": "delayed_upi",
-      "next_review": "2026-11-14",
-      "open": true,
-      "recovered_paise": 3000,
-      "reversal_deadline": "2026-11-06",
-      "rule": "RBI-TAT-UPI-4B",
-      "summary": "Synthetic evidence indicates a late or outstanding reversal; recipient and outstanding compensation are not established.",
-      "timeline": [
-        {
-          "date": "2026-11-01",
-          "label": "Debit recorded",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-03",
-          "label": "Linked reversal posted",
-          "row": "R0003"
-        },
-        {
-          "date": "2026-11-06",
-          "label": "RBI reversal deadline in fixture",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0002"
-        }
-      ]
-    },
-    {
-      "found_paise": 7800,
-      "id": "duplicate_debit-000-R0003",
-      "kind": "duplicate_debit",
+      "found_paise": 0,
+      "id": "case-16ffb6bace-R0002",
+      "illustrative_delay_paise": 0,
+      "kind": "unwanted_autopay",
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
       "reversal_deadline": null,
-      "rule": "FIXTURE-DUPLICATE",
-      "summary": "Multiple posted debits share the same reference and amount; verify with the provider.",
+      "rule": "FIXTURE-UNWANTED",
+      "summary": "Debit after the fixture user marked this mandate unwanted; revocation and entitlement are not established.",
       "timeline": [
         {
-          "date": "2026-11-01",
+          "date": "2026-11-08",
           "label": "Debit recorded",
-          "row": "R0003"
+          "row": "R0002"
         },
         {
           "date": "2026-11-13",
           "label": "Evidence flagged by detector",
-          "row": "R0003"
+          "row": "R0002"
         }
       ]
     },
     {
-      "found_paise": 7800,
-      "id": "duplicate_debit-001-R0003",
-      "kind": "duplicate_debit",
-      "next_review": "2026-11-14",
-      "open": true,
-      "recovered_paise": 0,
-      "reversal_deadline": null,
-      "rule": "FIXTURE-DUPLICATE",
-      "summary": "Multiple posted debits share the same reference and amount; verify with the provider.",
-      "timeline": [
-        {
-          "date": "2026-11-01",
-          "label": "Debit recorded",
-          "row": "R0003"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0003"
-        }
-      ]
-    },
-    {
-      "found_paise": 7800,
-      "id": "duplicate_debit-002-R0003",
-      "kind": "duplicate_debit",
-      "next_review": "2026-11-14",
-      "open": true,
-      "recovered_paise": 0,
-      "reversal_deadline": null,
-      "rule": "FIXTURE-DUPLICATE",
-      "summary": "Multiple posted debits share the same reference and amount; verify with the provider.",
-      "timeline": [
-        {
-          "date": "2026-11-01",
-          "label": "Debit recorded",
-          "row": "R0003"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0003"
-        }
-      ]
-    },
-    {
-      "found_paise": 7800,
-      "id": "duplicate_debit-003-R0003",
-      "kind": "duplicate_debit",
-      "next_review": "2026-11-14",
-      "open": true,
-      "recovered_paise": 0,
-      "reversal_deadline": null,
-      "rule": "FIXTURE-DUPLICATE",
-      "summary": "Multiple posted debits share the same reference and amount; verify with the provider.",
-      "timeline": [
-        {
-          "date": "2026-11-01",
-          "label": "Debit recorded",
-          "row": "R0003"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0003"
-        }
-      ]
-    },
-    {
-      "found_paise": 7800,
-      "id": "duplicate_debit-004-R0003",
-      "kind": "duplicate_debit",
-      "next_review": "2026-11-14",
-      "open": true,
-      "recovered_paise": 0,
-      "reversal_deadline": null,
-      "rule": "FIXTURE-DUPLICATE",
-      "summary": "Multiple posted debits share the same reference and amount; verify with the provider.",
-      "timeline": [
-        {
-          "date": "2026-11-01",
-          "label": "Debit recorded",
-          "row": "R0003"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0003"
-        }
-      ]
-    },
-    {
-      "found_paise": 7800,
-      "id": "duplicate_debit-005-R0003",
-      "kind": "duplicate_debit",
-      "next_review": "2026-11-14",
-      "open": true,
-      "recovered_paise": 0,
-      "reversal_deadline": null,
-      "rule": "FIXTURE-DUPLICATE",
-      "summary": "Multiple posted debits share the same reference and amount; verify with the provider.",
-      "timeline": [
-        {
-          "date": "2026-11-01",
-          "label": "Debit recorded",
-          "row": "R0003"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0003"
-        }
-      ]
-    },
-    {
-      "found_paise": 1,
-      "id": "fee_mismatch-000-R0002",
+      "found_paise": 281,
+      "id": "case-1b7189c360-R0002",
+      "illustrative_delay_paise": 0,
       "kind": "fee_mismatch",
       "next_review": "2026-11-14",
       "open": true,
@@ -342,6 +118,132 @@
           "date": "2026-11-05",
           "label": "Debit recorded",
           "row": "R0002"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0002"
+        }
+      ]
+    },
+    {
+      "found_paise": 7800,
+      "id": "case-35cf1e28b4-R0002",
+      "illustrative_delay_paise": 70000,
+      "kind": "delayed_upi",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 7800,
+      "reversal_deadline": "2026-11-02",
+      "rule": "RBI-TAT-UPI-4A",
+      "summary": "Synthetic evidence indicates a late or outstanding reversal; recipient and outstanding compensation are not established.",
+      "timeline": [
+        {
+          "date": "2026-11-01",
+          "label": "Debit recorded",
+          "row": "R0002"
+        },
+        {
+          "date": "2026-11-02",
+          "label": "RBI reversal deadline in fixture",
+          "row": "R0002"
+        },
+        {
+          "date": "2026-11-09",
+          "label": "Linked reversal posted",
+          "row": "R0003"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0002"
+        }
+      ]
+    },
+    {
+      "found_paise": 7800,
+      "id": "case-376ad00f5f-R0002",
+      "illustrative_delay_paise": 110000,
+      "kind": "delayed_upi",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 3000,
+      "reversal_deadline": "2026-11-02",
+      "rule": "RBI-TAT-UPI-4A",
+      "summary": "Synthetic evidence indicates a late or outstanding reversal; recipient and outstanding compensation are not established.",
+      "timeline": [
+        {
+          "date": "2026-11-01",
+          "label": "Debit recorded",
+          "row": "R0002"
+        },
+        {
+          "date": "2026-11-02",
+          "label": "RBI reversal deadline in fixture",
+          "row": "R0002"
+        },
+        {
+          "date": "2026-11-03",
+          "label": "Linked reversal posted",
+          "row": "R0003"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0002"
+        }
+      ]
+    },
+    {
+      "found_paise": 1,
+      "id": "case-469d931768-R0002",
+      "illustrative_delay_paise": 0,
+      "kind": "fee_mismatch",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 0,
+      "reversal_deadline": null,
+      "rule": "FIXTURE-TARIFF",
+      "summary": "Charge exceeds the fictional tariff; check the real schedule and applicability.",
+      "timeline": [
+        {
+          "date": "2026-11-05",
+          "label": "Debit recorded",
+          "row": "R0002"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0002"
+        }
+      ]
+    },
+    {
+      "found_paise": 7800,
+      "id": "case-4a815048d1-R0002",
+      "illustrative_delay_paise": 30000,
+      "kind": "delayed_upi",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 7800,
+      "reversal_deadline": "2026-11-06",
+      "rule": "RBI-TAT-UPI-4B",
+      "summary": "Synthetic evidence indicates a late or outstanding reversal; recipient and outstanding compensation are not established.",
+      "timeline": [
+        {
+          "date": "2026-11-01",
+          "label": "Debit recorded",
+          "row": "R0002"
+        },
+        {
+          "date": "2026-11-06",
+          "label": "RBI reversal deadline in fixture",
+          "row": "R0002"
+        },
+        {
+          "date": "2026-11-09",
+          "label": "Linked reversal posted",
+          "row": "R0003"
         },
         {
           "date": "2026-11-13",
@@ -352,7 +254,8 @@
     },
     {
       "found_paise": 71,
-      "id": "fee_mismatch-001-R0002",
+      "id": "case-4bf239ca66-R0002",
+      "illustrative_delay_paise": 0,
       "kind": "fee_mismatch",
       "next_review": "2026-11-14",
       "open": true,
@@ -374,8 +277,105 @@
       ]
     },
     {
-      "found_paise": 141,
-      "id": "fee_mismatch-002-R0002",
+      "found_paise": 7800,
+      "id": "case-4f158a7bd3-R0003",
+      "illustrative_delay_paise": 0,
+      "kind": "duplicate_debit",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 0,
+      "reversal_deadline": null,
+      "rule": "FIXTURE-DUPLICATE",
+      "summary": "Multiple posted debits share the same reference and amount; verify with the provider.",
+      "timeline": [
+        {
+          "date": "2026-11-01",
+          "label": "Debit recorded",
+          "row": "R0003"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0003"
+        }
+      ]
+    },
+    {
+      "found_paise": 7800,
+      "id": "case-511c00a88d-R0003",
+      "illustrative_delay_paise": 0,
+      "kind": "duplicate_debit",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 0,
+      "reversal_deadline": null,
+      "rule": "FIXTURE-DUPLICATE",
+      "summary": "Multiple posted debits share the same reference and amount; verify with the provider.",
+      "timeline": [
+        {
+          "date": "2026-11-01",
+          "label": "Debit recorded",
+          "row": "R0003"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0003"
+        }
+      ]
+    },
+    {
+      "found_paise": 0,
+      "id": "case-5fde7f118d-R0002",
+      "illustrative_delay_paise": 0,
+      "kind": "unwanted_autopay",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 0,
+      "reversal_deadline": null,
+      "rule": "FIXTURE-UNWANTED",
+      "summary": "Debit after the fixture user marked this mandate unwanted; revocation and entitlement are not established.",
+      "timeline": [
+        {
+          "date": "2026-11-08",
+          "label": "Debit recorded",
+          "row": "R0002"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0002"
+        }
+      ]
+    },
+    {
+      "found_paise": 0,
+      "id": "case-6ee9b37d57-R0002",
+      "illustrative_delay_paise": 0,
+      "kind": "unwanted_autopay",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 0,
+      "reversal_deadline": null,
+      "rule": "FIXTURE-UNWANTED",
+      "summary": "Debit after the fixture user marked this mandate unwanted; revocation and entitlement are not established.",
+      "timeline": [
+        {
+          "date": "2026-11-08",
+          "label": "Debit recorded",
+          "row": "R0002"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0002"
+        }
+      ]
+    },
+    {
+      "found_paise": 351,
+      "id": "case-827d1debb6-R0002",
+      "illustrative_delay_paise": 0,
       "kind": "fee_mismatch",
       "next_review": "2026-11-14",
       "open": true,
@@ -398,7 +398,8 @@
     },
     {
       "found_paise": 211,
-      "id": "fee_mismatch-003-R0002",
+      "id": "case-8a4f207c9e-R0002",
+      "illustrative_delay_paise": 0,
       "kind": "fee_mismatch",
       "next_review": "2026-11-14",
       "open": true,
@@ -420,8 +421,139 @@
       ]
     },
     {
-      "found_paise": 281,
-      "id": "fee_mismatch-004-R0002",
+      "found_paise": 7800,
+      "id": "case-8ccbf3f747-R0002",
+      "illustrative_delay_paise": 70000,
+      "kind": "delayed_upi",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 3000,
+      "reversal_deadline": "2026-11-06",
+      "rule": "RBI-TAT-UPI-4B",
+      "summary": "Synthetic evidence indicates a late or outstanding reversal; recipient and outstanding compensation are not established.",
+      "timeline": [
+        {
+          "date": "2026-11-01",
+          "label": "Debit recorded",
+          "row": "R0002"
+        },
+        {
+          "date": "2026-11-03",
+          "label": "Linked reversal posted",
+          "row": "R0003"
+        },
+        {
+          "date": "2026-11-06",
+          "label": "RBI reversal deadline in fixture",
+          "row": "R0002"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0002"
+        }
+      ]
+    },
+    {
+      "found_paise": 7800,
+      "id": "case-9dd28b3c07-R0003",
+      "illustrative_delay_paise": 0,
+      "kind": "duplicate_debit",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 0,
+      "reversal_deadline": null,
+      "rule": "FIXTURE-DUPLICATE",
+      "summary": "Multiple posted debits share the same reference and amount; verify with the provider.",
+      "timeline": [
+        {
+          "date": "2026-11-01",
+          "label": "Debit recorded",
+          "row": "R0003"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0003"
+        }
+      ]
+    },
+    {
+      "found_paise": 0,
+      "id": "case-9fdcb6226f-R0002",
+      "illustrative_delay_paise": 0,
+      "kind": "unwanted_autopay",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 0,
+      "reversal_deadline": null,
+      "rule": "FIXTURE-UNWANTED",
+      "summary": "Debit after the fixture user marked this mandate unwanted; revocation and entitlement are not established.",
+      "timeline": [
+        {
+          "date": "2026-11-08",
+          "label": "Debit recorded",
+          "row": "R0002"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0002"
+        }
+      ]
+    },
+    {
+      "found_paise": 0,
+      "id": "case-c2aeafa7a2-R0002",
+      "illustrative_delay_paise": 0,
+      "kind": "unwanted_autopay",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 0,
+      "reversal_deadline": null,
+      "rule": "FIXTURE-UNWANTED",
+      "summary": "Debit after the fixture user marked this mandate unwanted; revocation and entitlement are not established.",
+      "timeline": [
+        {
+          "date": "2026-11-08",
+          "label": "Debit recorded",
+          "row": "R0002"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0002"
+        }
+      ]
+    },
+    {
+      "found_paise": 7800,
+      "id": "case-eb3192a1d8-R0003",
+      "illustrative_delay_paise": 0,
+      "kind": "duplicate_debit",
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 0,
+      "reversal_deadline": null,
+      "rule": "FIXTURE-DUPLICATE",
+      "summary": "Multiple posted debits share the same reference and amount; verify with the provider.",
+      "timeline": [
+        {
+          "date": "2026-11-01",
+          "label": "Debit recorded",
+          "row": "R0003"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0003"
+        }
+      ]
+    },
+    {
+      "found_paise": 141,
+      "id": "case-f04a541f76-R0002",
+      "illustrative_delay_paise": 0,
       "kind": "fee_mismatch",
       "next_review": "2026-11-14",
       "open": true,
@@ -443,31 +575,9 @@
       ]
     },
     {
-      "found_paise": 351,
-      "id": "fee_mismatch-005-R0002",
-      "kind": "fee_mismatch",
-      "next_review": "2026-11-14",
-      "open": true,
-      "recovered_paise": 0,
-      "reversal_deadline": null,
-      "rule": "FIXTURE-TARIFF",
-      "summary": "Charge exceeds the fictional tariff; check the real schedule and applicability.",
-      "timeline": [
-        {
-          "date": "2026-11-05",
-          "label": "Debit recorded",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0002"
-        }
-      ]
-    },
-    {
       "found_paise": 0,
-      "id": "unwanted_autopay-000-R0002",
+      "id": "case-f23aa7c5bc-R0002",
+      "illustrative_delay_paise": 0,
       "kind": "unwanted_autopay",
       "next_review": "2026-11-14",
       "open": true,
@@ -489,111 +599,25 @@
       ]
     },
     {
-      "found_paise": 0,
-      "id": "unwanted_autopay-001-R0002",
-      "kind": "unwanted_autopay",
+      "found_paise": 7800,
+      "id": "case-ff83dfa889-R0002",
+      "illustrative_delay_paise": 70000,
+      "kind": "delayed_upi",
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
-      "reversal_deadline": null,
-      "rule": "FIXTURE-UNWANTED",
-      "summary": "Debit after the fixture user marked this mandate unwanted; revocation and entitlement are not established.",
+      "reversal_deadline": "2026-11-06",
+      "rule": "RBI-TAT-UPI-4B",
+      "summary": "Synthetic evidence indicates a late or outstanding reversal; recipient and outstanding compensation are not established.",
       "timeline": [
         {
-          "date": "2026-11-08",
+          "date": "2026-11-01",
           "label": "Debit recorded",
           "row": "R0002"
         },
         {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0002"
-        }
-      ]
-    },
-    {
-      "found_paise": 0,
-      "id": "unwanted_autopay-002-R0002",
-      "kind": "unwanted_autopay",
-      "next_review": "2026-11-14",
-      "open": true,
-      "recovered_paise": 0,
-      "reversal_deadline": null,
-      "rule": "FIXTURE-UNWANTED",
-      "summary": "Debit after the fixture user marked this mandate unwanted; revocation and entitlement are not established.",
-      "timeline": [
-        {
-          "date": "2026-11-08",
-          "label": "Debit recorded",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0002"
-        }
-      ]
-    },
-    {
-      "found_paise": 0,
-      "id": "unwanted_autopay-003-R0002",
-      "kind": "unwanted_autopay",
-      "next_review": "2026-11-14",
-      "open": true,
-      "recovered_paise": 0,
-      "reversal_deadline": null,
-      "rule": "FIXTURE-UNWANTED",
-      "summary": "Debit after the fixture user marked this mandate unwanted; revocation and entitlement are not established.",
-      "timeline": [
-        {
-          "date": "2026-11-08",
-          "label": "Debit recorded",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0002"
-        }
-      ]
-    },
-    {
-      "found_paise": 0,
-      "id": "unwanted_autopay-004-R0002",
-      "kind": "unwanted_autopay",
-      "next_review": "2026-11-14",
-      "open": true,
-      "recovered_paise": 0,
-      "reversal_deadline": null,
-      "rule": "FIXTURE-UNWANTED",
-      "summary": "Debit after the fixture user marked this mandate unwanted; revocation and entitlement are not established.",
-      "timeline": [
-        {
-          "date": "2026-11-08",
-          "label": "Debit recorded",
-          "row": "R0002"
-        },
-        {
-          "date": "2026-11-13",
-          "label": "Evidence flagged by detector",
-          "row": "R0002"
-        }
-      ]
-    },
-    {
-      "found_paise": 0,
-      "id": "unwanted_autopay-005-R0002",
-      "kind": "unwanted_autopay",
-      "next_review": "2026-11-14",
-      "open": true,
-      "recovered_paise": 0,
-      "reversal_deadline": null,
-      "rule": "FIXTURE-UNWANTED",
-      "summary": "Debit after the fixture user marked this mandate unwanted; revocation and entitlement are not established.",
-      "timeline": [
-        {
-          "date": "2026-11-08",
-          "label": "Debit recorded",
+          "date": "2026-11-06",
+          "label": "RBI reversal deadline in fixture",
           "row": "R0002"
         },
         {
@@ -607,8 +631,9 @@
   "schema_version": 1,
   "synthetic": true,
   "totals": {
+    "delay_paise": 460000,
     "found_paise": 94656,
-    "open_cases": 22,
+    "open_cases": 24,
     "recovered_paise": 21600
   }
 }

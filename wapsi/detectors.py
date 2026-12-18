@@ -33,21 +33,64 @@ class Tariff:
     allowed_paise: int
 
 
+@dataclass(frozen=True)
+class Pending:
+    kind: str
+    row_id: str
+    deadline: date
+    days_until_deadline: int
+    summary: str
+
+
+def pending(statement: Statement, as_of: date) -> list[Pending]:
+    """Failed payments with no reversal yet whose deadline has not passed.
+
+    The detectors report claims that are already late. A payment that failed two days
+    ago, with a T+5 deadline, is not a claim yet, and saying nothing about it hides the
+    case until it is late. This reports it as pending instead.
+    """
+    table = json.loads(RULE_PATH.read_text(encoding="utf-8"))
+    effective = date.fromisoformat(table["source"]["effective_from"])
+    rules = {item["kind"]: item for item in table["cases"]}
+    credited: dict[str, int] = defaultdict(int)
+    for row in statement.rows:
+        if row.direction == "reversal" and row.status == "posted" and row.date <= as_of:
+            credited[row.reverses_row] += row.amount_paise
+    found: list[Pending] = []
+    for row in statement.rows:
+        if row.direction != "debit" or row.status != "failed" or not row.domestic or row.date > as_of:
+            continue
+        if row.date < effective:
+            continue
+        rule = rules.get(row.rail)
+        if not rule or row.evidence != rule["evidence"]:
+            continue
+        if credited[row.row_id] >= row.amount_paise:
+            continue
+        deadline = row.date + timedelta(days=rule["days"])
+        if deadline >= as_of:
+            found.append(Pending("delayed_upi", row.row_id, deadline, (deadline - as_of).days,
+                                 "Deadline not yet reached and no reversal seen; nothing to claim yet."))
+    return sorted(found, key=lambda item: (item.deadline, item.row_id))
+
+
 def detect(statement: Statement, as_of: date, *, tariffs: tuple[Tariff, ...] = (),
            unwanted: dict[str, date] | None = None) -> list[Lead]:
     table = json.loads(RULE_PATH.read_text(encoding="utf-8"))
     effective = date.fromisoformat(table["source"]["effective_from"])
     rules = {item["kind"]: item for item in table["cases"]}
-    cutoff = min(as_of, statement.coverage_end)
+    # A claim can arise in the last days of a statement and surface months later, so the
+    # cut-off is the as-of date, not the end of the statement's coverage.
+    cutoff = as_of
     reversals: dict[str, list[Transaction]] = defaultdict(list)
-    compensation: set[str] = set()
+    compensation: dict[str, int] = defaultdict(int)
     for row in statement.rows:
         if row.date > cutoff or row.status != "posted":
             continue
         if row.direction == "reversal":
             reversals[row.reverses_row].append(row)
         elif row.direction == "compensation":
-            compensation.add(row.reverses_row)
+            compensation[row.reverses_row] += row.amount_paise
 
     duplicate_groups: dict[tuple, list[Transaction]] = defaultdict(list)
     leads: list[Lead] = []
@@ -68,8 +111,10 @@ def detect(statement: Statement, as_of: date, *, tariffs: tuple[Tariff, ...] = (
                         settled_date = credit.date
                         break
                 delay = max(0, ((settled_date or cutoff) - deadline).days)
-                if delay and (outstanding or row.row_id not in compensation):
-                    estimate = None if row.row_id in compensation else delay * rule["daily_compensation_paise"]
+                owed = delay * rule["daily_compensation_paise"]
+                unpaid = max(0, owed - compensation.get(row.row_id, 0))
+                if delay and (outstanding or unpaid):
+                    estimate = unpaid or None
                     leads.append(Lead("delayed_upi", row.row_id, tuple(r.row_id for r in credits), rule["id"],
                                       "Synthetic evidence indicates a late or outstanding reversal; recipient and outstanding compensation are not established.",
                                       outstanding, estimate, deadline))

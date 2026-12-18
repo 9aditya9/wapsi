@@ -2,7 +2,9 @@
 
 An agent that finds money that banks and payment apps owe you (failed payments not reversed, duplicate debits, wrong charges, unwanted autopay) and runs the complaint until it is resolved or escalated to RBI.
 
-> **Status: planning. No code yet.** This repo holds the plan and this README. The plan is in [PLAN.md](PLAN.md).
+> **Status: the spine runs on synthetic data.** Rule table, statement parser, four detectors, eval and
+> dashboard are built and tested; the case agent, retrieval and the database work are not. Every number
+> here comes from fixtures written for the purpose, not from a real statement. See [PROTOTYPE.md](PROTOTYPE.md).
 
 Next step: milestone 1. Read the RBI circular and the Ombudsman scheme text, then build the rule table and the four detectors.
 

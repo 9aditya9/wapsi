@@ -41,13 +41,48 @@ class Spine(unittest.TestCase):
         self.assertEqual(late.illustrative_delay_paise, 30000)
         self.assertEqual(late.open_principal_paise, 0)
 
-    def test_as_of_excludes_future_credits_and_caps_at_coverage(self):
+    def test_as_of_excludes_future_credits(self):
         future = self.run_case("delayed_upi", i=1, as_of=DAY + timedelta(days=7))[0][0]
         self.assertEqual(future.open_principal_paise, 7800)
         self.assertEqual(future.illustrative_delay_paise, 20000)
-        beyond = self.run_case("delayed_upi", as_of=DAY + timedelta(days=90))[0]
-        self.assertEqual(beyond, self.run_case("delayed_upi")[0])
         self.assertEqual(self.run_case("delayed_upi", i=2)[0][0].open_principal_paise, 4800)
+
+    def test_a_claim_keeps_accruing_after_the_statement_closes(self):
+        # The statement ends at CUTOFF; the claim does not. This is the last-days case the
+        # review found: a delay that grows after coverage ends must still be reported.
+        at_close = self.run_case("delayed_upi", as_of=CUTOFF)[0][0]
+        later = self.run_case("delayed_upi", as_of=CUTOFF + timedelta(days=10))[0][0]
+        self.assertEqual(later.deadline, at_close.deadline)
+        self.assertGreater(later.illustrative_delay_paise, at_close.illustrative_delay_paise)
+
+    def test_a_claim_inside_its_deadline_is_reported_as_pending_not_dropped(self):
+        from wapsi.detectors import pending
+        text, _ = fixture(0, "delayed_upi")
+        statement = parse_text(text)
+        early = pending(statement, DAY + timedelta(days=1))
+        self.assertEqual([(item.kind, item.row_id) for item in early], [("delayed_upi", "R0002")])
+        self.assertEqual(early[0].days_until_deadline, 0)
+        self.assertEqual(self.run_case("delayed_upi", as_of=DAY + timedelta(days=1))[0], [])
+
+    def test_a_partial_compensation_does_not_settle_the_claim(self):
+        from wapsi.detectors import detect
+        text, labels = fixture(0, "delayed_upi")
+        rows = [row.split(",") for row in text.splitlines() if row.startswith("R")]
+        late = next(row for row in rows if row[0] == labels[0]["row_id"])
+        compensation = list(late)
+        compensation[0] = "R0900"
+        compensation[2] = "compensation"
+        compensation[4] = "posted"
+        compensation[5] = "5000"
+        compensation[10] = late[0]
+        compensation[6] = ""
+        lines = text.splitlines()
+        index = lines.index(",".join(late))
+        lines.insert(index + 1, ",".join(compensation))
+        options = policy_from({"tariffs": TARIFFS, "unwanted": UNWANTED})
+        lead = detect(parse_text("\n".join(lines)), CUTOFF, tariffs=options[0], unwanted=options[1])[0]
+        owed = (CUTOFF - lead.deadline).days * 10000
+        self.assertEqual(lead.illustrative_delay_paise, owed - 5000)
 
     def test_fee_is_not_guessed_when_tariff_ambiguous(self):
         self.assertEqual(self.run_case("fee_mismatch", tariffs=TARIFFS + TARIFFS)[0], [])

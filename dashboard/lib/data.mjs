@@ -12,10 +12,11 @@ export function validateDataset(input) {
     throw new Error('Expected the Wapsi synthetic evidence export.');
   }
   const found = new Set();
-  const totals = { found_paise: 0, recovered_paise: 0, open_cases: 0 };
+  const totals = { found_paise: 0, recovered_paise: 0, delay_paise: 0, open_cases: 0 };
   for (const row of input.cases) {
     if (!row || !boundedText(row.id) || found.has(row.id) || !kinds.has(row.kind) || typeof row.open !== 'boolean' ||
         !money(row.found_paise) || !money(row.recovered_paise) || row.recovered_paise > row.found_paise ||
+        !money(row.illustrative_delay_paise) ||
         !boundedText(row.rule) || !boundedText(row.summary) ||
         !(row.reversal_deadline === null || dateLike(row.reversal_deadline)) ||
         !(row.open ? dateLike(row.next_review) : row.next_review === null) ||
@@ -26,9 +27,10 @@ export function validateDataset(input) {
     found.add(row.id);
     totals.found_paise += row.found_paise;
     totals.recovered_paise += row.recovered_paise;
+    totals.delay_paise += row.illustrative_delay_paise;
     totals.open_cases += Number(row.open);
   }
-  if (!money(totals.found_paise) || !money(totals.recovered_paise) || !input.totals ||
+  if (!money(totals.found_paise) || !money(totals.recovered_paise) || !money(totals.delay_paise) || !input.totals ||
       Object.keys(totals).some(key => totals[key] !== input.totals[key])) {
     throw new Error('Export totals do not match the displayed cases.');
   }
