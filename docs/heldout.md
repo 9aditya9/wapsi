@@ -76,6 +76,41 @@ Written down by the author, because the format does not settle them:
 Each of these is a question the product has to answer explicitly. Where the tool and the
 fixture disagree, the disagreement is recorded above rather than smoothed away.
 
+## Third run: after the fixes, no adapter
+
+Not blind: these fixes were written knowing what the first two runs found, so this number
+is a regression check, not a fresh measurement. Same twelve files, read directly, no
+adapter code. One input was supplied, because a deployment needs it and the files do not
+carry it: the bank's published fee schedule from the fixture README. The mandate flag dates
+are read out of the statement itself.
+
+| measure | result |
+| --- | --- |
+| statements read | 12 of 12 |
+| planted issues found | 6 of 6 |
+| false alerts on the 6 clean statements | 0 |
+| money exact | 6 of 6 |
+
+| statement | planted | owed | tool said |
+| --- | --- | --- | --- |
+| S01 | missing reversal, R0003 | 290000 | 290000 |
+| S02 | late reversal, R0001 | 70000 | 70000 |
+| S03 | duplicate debit, R0003 | 34900 | 34900 |
+| S04 | fee above schedule, R0002 | 5400 | 5400 |
+| S05 | unwanted mandate debit, R0006 | 29900 | 29900 |
+| S06 | late reversal short-paid, R0001 | 30000 | 30000 |
+
+What changed: the parser reads a plain CSV in the same columns with no envelope; the rail
+is decided from the data (a mandate code means an autopay, an empty or personal merchant
+field a transfer, a brand or MCC code a merchant payment, and a genuinely ambiguous failure
+is refused); an evidence phrase is corroboration rather than a precondition; an unwanted
+mandate debit reports what the debit took; domestic flags are read as true or false as well
+as yes or no; and a mandate flag date printed in a remark is read from the statement.
+
+What this does not show: the twelve files were still chosen by someone else, the fixes were
+written with the answers in hand, and twelve statements is a small sample. The blind number
+at the top of this file is the one that describes the tool as it shipped.
+
 ## Not in the repo
 
 The twelve statements and their labels are not committed. This file records what they
