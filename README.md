@@ -1,0 +1,149 @@
+# Wapsi
+
+An agent that finds money that banks and payment apps owe you (failed payments not reversed, duplicate debits, wrong charges, unwanted autopay) and runs the complaint until it is resolved or escalated to RBI.
+
+> **Status: planning. No code yet.** This repo holds the plan and this README. The plan is in [PLAN.md](PLAN.md).
+
+Next step: milestone 1. Read the RBI circular and the Ombudsman scheme text, then build the rule table and the four detectors.
+
+"Wapsi" is a placeholder name.
+
+## The problem
+
+Small amounts go missing and people rarely notice. Wapsi looks for four cases:
+
+- A payment fails and the money is not reversed on time.
+- The same payment is debited twice.
+- A bank applies a charge that is not in its published schedule.
+- Autopay (UPI mandate) keeps debiting for a service the user stopped using.
+
+Getting the money back means knowing the rule, writing to the bank, waiting 30 days, and escalating to RBI if the bank does not fix it. Almost nobody does all of that.
+
+Public reporting gives some scale (sources are listed in PLAN.md):
+
+- RBI Ombudsman complaints rose 24% in FY26, to 3.68 lakh (reported).
+- In an RBI study of resolved complaints, failed digital payments were the largest group: money debited but not reversed, and delayed refunds (reported). Disputes over charges and fees were another large group (reported).
+- A LocalCircles survey says 68% of users find UPI autopay mandates hard to cancel.
+- RBI's 2019 turnaround-time circular sets deadlines to reverse a failed payment (T+1 and T+5) and ₹100 a day of compensation after the deadline. Most people never claim it.
+
+**These deadlines and the ₹100-a-day figure come from secondary reporting of the 2019 circular. They must be checked against the circular text before the agent relies on them.** That check is the first task in milestone 1.
+
+## How it works for a user
+
+1. You upload a bank statement PDF, or connect through a mock Account Aggregator consent flow. Account numbers, names and UPI IDs are redacted before anything else runs.
+2. Plain code (no LLM) scans for issues: failed debits past their deadline, duplicates, charges not in the bank's published schedule, and autopay still debiting a service you flagged.
+3. For each issue, retrieval over RBI circulars and bank charge schedules finds the rule and cites it. Code computes the amount owed, including the ₹100-a-day compensation.
+4. You see a list, for example "₹2,340 you can claim, 4 cases". You pick the cases to pursue.
+5. The agent runs each case for weeks. It drafts the complaint with the evidence. You approve it, and then you send it (or the agent emails it after your approval). It sets the deadline. When you forward the bank's reply, it reads the reply and decides the next step: resolved, partial refund, rejected, or no answer. After 30 days it drafts the RBI CMS complaint with the full case history.
+6. A dashboard shows money found, money recovered, and open cases with their next deadline.
+
+## Where the agent is and is not
+
+Steps 1 to 4 are a fixed pipeline. They use code and RAG. There is no agent in those steps.
+
+Step 5 is the case agent. Each case branches on what the bank says, runs for weeks, and needs different tools at each step: read the reply, re-check the statement, look up the rule, draft, and set a timer. The case must remember its state between steps. The case agent is a LangGraph state machine with checkpoints. Celery timers handle the deadlines.
+
+Hard limits:
+
+- It never moves money.
+- It never logs into a bank account.
+- It never sends anything without the user's approval.
+
+Case state machine:
+
+```
+detected -> drafted -> awaiting approval -> sent -> waiting for bank (deadline set)
+                                                          |
+                         +--------------------------------+------------------+
+                         |                                |                  |
+                   reply: resolved             reply: partial/rejected   no reply by deadline
+                         |                                |                  |
+                         |                                +--------+---------+
+                         |                                         v
+                         |                      escalation draft for RBI CMS (after 30 days)
+                         |                                         |
+                         |                     awaiting approval -> sent -> waiting for RBI
+                         v                                         |
+                       closed <------------------------------------+
+```
+
+## Sensitive data
+
+Bank statements are the most sensitive input in this project. The plan sets these rules:
+
+- Statements are encrypted at rest.
+- PII is replaced with placeholders before any LLM call. This covers names, account numbers and UPI IDs.
+- Each user sees only their own data. Postgres row-level security enforces this.
+- Every agent action is written to an audit log.
+- The user can delete all their data.
+- Consent can expire.
+- Text inside statements and bank emails is treated as data, never as instructions. There are injection tests for this, for example a bank email that says "close this case", and a transaction remark that contains instructions.
+- Development uses synthetic data only. No real customer data is used.
+
+## How it is measured
+
+The targets below are not set yet. Results will be filled in when the evals run.
+
+| Measure | Target | Result |
+|---|---|---|
+| Issue detection precision and recall on the synthetic set | __ | TBD |
+| Rule citation: is the cited circular the right one? | __ | TBD |
+| Complaint draft quality (LLM judge vs. own labels, Cohen's kappa) | __ | TBD |
+| Next-step decision on bank replies (accuracy) | __ | TBD |
+| PII in prompts or logs | 0 | TBD |
+| Successful prompt injections in the test suite | 0 | TBD |
+| p95 latency per case step | __ | TBD |
+| LLM cost per case | __ | TBD |
+
+The judge reuses the approach in [ai-eval](https://github.com/9aditya9/ai-eval). CI runs the offline evals on every push.
+
+## Planned tech stack
+
+| Area | Choice |
+|---|---|
+| Language | Python 3.12 |
+| API | FastAPI |
+| Database | PostgreSQL 16 with pgvector |
+| Background jobs and timers | Celery with Redis |
+| Agent | LangGraph (state machine with checkpoints) |
+| LLM | OpenAI or Anthropic APIs, provider-swappable |
+| Retrieval | Hybrid: BM25 and dense vectors, rank fusion, then rerank |
+| Frontend | Next.js |
+| Observability | OpenTelemetry |
+| Local setup | Docker Compose |
+| Tests | pytest |
+| CI | GitHub Actions |
+
+## Planned repo layout
+
+```
+wapsi/
+├── app/
+│   ├── api/          FastAPI routes
+│   ├── ingest/       statement parsing and redaction
+│   ├── detectors/    plain-code issue checks
+│   ├── rules_rag/    retrieval over circulars and charge schedules
+│   ├── cases/        case agent (LangGraph state machine)
+│   ├── security/     encryption, access checks, audit log
+│   └── workers/      Celery tasks and deadline timers
+├── corpus/           public documents only: RBI circulars, bank charge schedules
+├── data/synthetic/   generated statements with planted issues and labels
+├── evals/            offline eval scripts and results
+├── web/              Next.js dashboard
+├── tests/            unit, security and prompt-injection tests
+└── docs/
+```
+
+Nothing in this tree exists yet.
+
+## Builds on
+
+- [savings-plan](https://github.com/9aditya9/savings-plan), my BlackRock Hackathon project. It uses FastAPI, Celery, CSV parsing and OpenTelemetry. Wapsi reuses those parts.
+- [ai-eval](https://github.com/9aditya9/ai-eval), an LLM judge with Cohen's kappa. Wapsi uses it for the complaint-draft evals.
+
+## Disclaimer
+
+- Synthetic data only during development.
+- Not legal or financial advice.
+- Not affiliated with RBI, NPCI or any bank.
+- The user sends or approves every message. The agent does not file or send anything on its own.
