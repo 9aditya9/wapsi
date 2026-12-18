@@ -1,0 +1,155 @@
+{
+  "planted": {
+    "expected": 24,
+    "found": 24,
+    "recall": 1.0,
+    "per_kind": {
+      "delayed_upi": {
+        "expected": 6,
+        "found": 6
+      },
+      "duplicate_debit": {
+        "expected": 6,
+        "found": 6
+      },
+      "fee_mismatch": {
+        "expected": 6,
+        "found": 6
+      },
+      "unwanted_autopay": {
+        "expected": 6,
+        "found": 6
+      }
+    }
+  },
+  "adversarial": {
+    "variants": 15,
+    "false_positives": 0,
+    "missed": 0,
+    "false_positive_rate": 0.0,
+    "results": [
+      {
+        "name": "same_amount_next_day",
+        "targets": "duplicate_debit",
+        "why": "two debits of one amount, different reference and merchant",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      },
+      {
+        "name": "same_amount_same_day_new_reference",
+        "targets": "duplicate_debit",
+        "why": "amounts match but the reference does not",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      },
+      {
+        "name": "fee_exactly_at_tariff",
+        "targets": "fee_mismatch",
+        "why": "the charge equals the allowed amount, so nothing is excess",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      },
+      {
+        "name": "fee_below_tariff",
+        "targets": "fee_mismatch",
+        "why": "below the allowed amount",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      },
+      {
+        "name": "reversal_on_t1_against_t5_rule",
+        "targets": "delayed_upi",
+        "why": "reversed inside the 5-day deadline for a merchant payment",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      },
+      {
+        "name": "reversal_on_the_deadline_day",
+        "targets": "delayed_upi",
+        "why": "the deadline is the last day on which a reversal is still on time",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      },
+      {
+        "name": "partial_reversal_on_the_deadline_day",
+        "targets": "delayed_upi",
+        "why": "money is still owed, but nothing is late yet",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      },
+      {
+        "name": "reversal_and_compensation_already_paid",
+        "targets": "delayed_upi",
+        "why": "late, but the account was already made whole",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      },
+      {
+        "name": "mandate_flagged_after_the_debit",
+        "targets": "unwanted_autopay",
+        "why": "the user flagged it two days after the debit, so this debit was not unwanted",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      },
+      {
+        "name": "autopay_without_a_mandate_code",
+        "targets": "unwanted_autopay",
+        "why": "there is no mandate to have been flagged",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      },
+      {
+        "name": "international_failed_transfer",
+        "targets": "delayed_upi",
+        "why": "the circular's deadlines cover domestic transactions",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      },
+      {
+        "name": "transfer_with_the_other_rail_evidence",
+        "targets": "delayed_upi",
+        "why": "the evidence does not match the rail the rule belongs to",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      },
+      {
+        "name": "reversal_of_a_different_row",
+        "targets": "delayed_upi",
+        "why": "the credit exists but settles another transaction, so this debit is still owed: one lead is correct",
+        "expected": 1,
+        "actual": 1,
+        "kinds": [
+          "delayed_upi"
+        ]
+      },
+      {
+        "name": "reversal_looks_like_a_second_debit",
+        "targets": "duplicate_debit",
+        "why": "the second row is the money coming back",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      },
+      {
+        "name": "busy_statement_of_lookalikes",
+        "targets": "all four",
+        "why": "every row here is a near miss, stacked so grouping and deadlines have to stay honest",
+        "expected": 0,
+        "actual": 0,
+        "kinds": []
+      }
+    ]
+  }
+}
