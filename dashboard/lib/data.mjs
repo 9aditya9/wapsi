@@ -1,0 +1,51 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const kinds = new Set(['delayed_upi', 'duplicate_debit', 'fee_mismatch', 'unwanted_autopay']);
+const dateLike = value => typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value);
+const money = value => Number.isSafeInteger(value) && value >= 0;
+const boundedText = value => typeof value === 'string' && value.length > 0 && value.length <= 500;
+
+export function validateDataset(input) {
+  if (!input || input.schema_version !== 1 || input.synthetic !== true || !dateLike(input.as_of) ||
+      !Array.isArray(input.cases) || input.cases.length > 1000) {
+    throw new Error('Expected the Wapsi synthetic evidence export.');
+  }
+  const found = new Set();
+  const totals = { found_paise: 0, recovered_paise: 0, open_cases: 0 };
+  for (const row of input.cases) {
+    if (!row || !boundedText(row.id) || found.has(row.id) || !kinds.has(row.kind) || typeof row.open !== 'boolean' ||
+        !money(row.found_paise) || !money(row.recovered_paise) || row.recovered_paise > row.found_paise ||
+        !boundedText(row.rule) || !boundedText(row.summary) ||
+        !(row.reversal_deadline === null || dateLike(row.reversal_deadline)) ||
+        !(row.open ? dateLike(row.next_review) : row.next_review === null) ||
+        !Array.isArray(row.timeline) || row.timeline.length === 0 || row.timeline.length > 80 ||
+        row.timeline.some(event => !event || !dateLike(event.date) || !boundedText(event.label) || !boundedText(event.row))) {
+      throw new Error('Invalid case in the synthetic evidence export.');
+    }
+    found.add(row.id);
+    totals.found_paise += row.found_paise;
+    totals.recovered_paise += row.recovered_paise;
+    totals.open_cases += Number(row.open);
+  }
+  if (!money(totals.found_paise) || !money(totals.recovered_paise) || !input.totals ||
+      Object.keys(totals).some(key => totals[key] !== input.totals[key])) {
+    throw new Error('Export totals do not match the displayed cases.');
+  }
+  return { ...input, totals };
+}
+
+export async function loadDataset() {
+  const path = process.env.WAPSI_DATASET || resolve(process.cwd(), '../evals/dashboard.json');
+  return validateDataset(JSON.parse(await readFile(path, 'utf8')));
+}
+
+export const currency = paise => new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR', minimumFractionDigits: 2,
+}).format(paise / 100);
+
+export function displayDate(value) {
+  return value ? new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric',
+  }).format(new Date(`${value}T12:00:00Z`)) : 'Not set';
+}
