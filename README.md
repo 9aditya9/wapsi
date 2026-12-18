@@ -2,11 +2,24 @@
 
 An agent that finds money that banks and payment apps owe you (failed payments not reversed, duplicate debits, wrong charges, unwanted autopay) and runs the complaint until it is resolved or escalated to RBI.
 
-> **Status: the spine runs on synthetic data.** Rule table, statement parser, four detectors, eval and
-> dashboard are built and tested; the case agent, retrieval and the database work are not. Every number
-> here comes from fixtures written for the purpose, not from a real statement. See [PROTOTYPE.md](PROTOTYPE.md).
+> **Status: the spine runs on synthetic data.** Rule table, parser, four detectors, eval, retrieval,
+> dashboard, case state machine and the database policies are built and tested. Sending a complaint,
+> a bank integration and key management are not. Every number here comes from generated statements.
+> See [docs/heldout.md](docs/heldout.md) for the test set a stranger wrote, and [PROTOTYPE.md](PROTOTYPE.md)
+> for the design decisions.
 
-Next step: milestone 1. Read the RBI circular and the Ombudsman scheme text, then build the rule table and the four detectors.
+## What the tests say
+
+| Measurement | Result |
+| --- | --- |
+| Our own fixtures | 24 of 24 planted issues, 0 extra alerts on clean statements, 132 of 132 identifiers absent from output |
+| Hand-built look-alikes | 15 statements built to resemble issues, 0 false alerts |
+| Realistic positives | 9 of 9, and the set is now saturated, so it can no longer discriminate |
+| Held-out set, blind, as shipped | 0 of 6 issues found: every statement refused, because the parser demanded an envelope |
+| Held-out set, after the fixes, no adapter | 6 of 6, money exact, 0 false alerts on 6 clean, and no longer blind |
+
+The blind zero is the number that describes the tool as it shipped. The six is a regression check
+written with the answers in hand. Both are recorded in [docs/heldout.md](docs/heldout.md).
 
 "Wapsi" is a placeholder name.
 
