@@ -145,7 +145,9 @@ def variants() -> list[dict]:
     _row(rows, plus=1, rail="upi_transfer", status="failed", ref="LOOK-J-1",
          evidence="merchant_confirmation_not_received")
     add("transfer_with_the_other_rail_evidence", "delayed_upi",
-        "the evidence does not match the rail the rule belongs to", rows, 1 + transfer["days"] + 3)
+        "the evidence does not match the rail, but the payment is still late: one lead is correct "
+        "now that evidence is corroboration rather than a precondition",
+        rows, 1 + transfer["days"] + 3, expect=1)
 
     # 13. A reversal that points at a different row than the failed debit.
     rows = _rows()

@@ -55,7 +55,9 @@ def fixture(index: int, kind: str) -> tuple[str, list[dict[str, str]]]:
     row(plus=3, rail="upi_transfer", direction="reversal", link=on_time)
     row(rail="upi_transfer", status="failed", evidence="beneficiary_not_credited", domestic="no")
     row(plus=12, rail="upi_transfer", status="failed", evidence="beneficiary_not_credited")
-    row(status="failed", rail="upi_merchant", evidence="")
+    # Inside its deadline, so it is a control rather than a claim: the evidence phrase is
+    # no longer what keeps a failed payment quiet.
+    row(plus=11, status="failed", rail="upi_merchant", evidence="")
     # Same reference and merchant, but well outside the duplicate tolerance: a control,
     # not a second leg. The tolerance is a rupee, so this sits at five.
     row(ref=f"DEMO-BASE-{index}", plus=1, amount=8400)

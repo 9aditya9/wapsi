@@ -119,10 +119,12 @@
       {
         "name": "transfer_with_the_other_rail_evidence",
         "targets": "delayed_upi",
-        "why": "the evidence does not match the rail the rule belongs to",
-        "expected": 0,
-        "actual": 0,
-        "kinds": []
+        "why": "the evidence does not match the rail, but the payment is still late: one lead is correct now that evidence is corroboration rather than a precondition",
+        "expected": 1,
+        "actual": 1,
+        "kinds": [
+          "delayed_upi"
+        ]
       },
       {
         "name": "reversal_of_a_different_row",

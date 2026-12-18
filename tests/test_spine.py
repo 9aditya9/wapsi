@@ -88,9 +88,9 @@ class Spine(unittest.TestCase):
         self.assertEqual(self.run_case("fee_mismatch", tariffs=TARIFFS + TARIFFS)[0], [])
         self.assertEqual(self.run_case("fee_mismatch", tariffs=[])[0], [])
 
-    def test_autopay_flag_does_not_claim_the_charge_is_owed(self):
+    def test_autopay_flag_reports_what_the_debit_took(self):
         lead = self.run_case("unwanted_autopay")[0][0]
-        self.assertIsNone(lead.open_principal_paise)
+        self.assertEqual(lead.open_principal_paise, 3201)
         self.assertIsNone(lead.illustrative_delay_paise)
         self.assertEqual(self.run_case("unwanted_autopay", unwanted={})[0], [])
 

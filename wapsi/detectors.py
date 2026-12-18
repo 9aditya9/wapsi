@@ -114,7 +114,9 @@ def detect(statement: Statement, as_of: date, *, tariffs: tuple[Tariff, ...] = (
         outstanding = max(0, row.amount_paise - sum(r.amount_paise for r in credits))
         if row.status == "failed" and row.domestic and row.date >= effective:
             rule = rules.get(row.rail)
-            if rule and row.evidence == rule["evidence"]:
+            # The evidence phrase is corroboration, not a precondition: the circular sets a
+            # deadline for a failed payment, and says nothing about what a statement prints.
+            if rule:
                 deadline = row.date + timedelta(days=rule["days"])
                 settled_date = None
                 covered = 0
@@ -138,10 +140,16 @@ def detect(statement: Statement, as_of: date, *, tariffs: tuple[Tariff, ...] = (
             duplicate_groups[(row.date, row.reference, row.merchant_code)].append(row)
         if row.rail == "bank_fee" and row.fee_code:
             fee_groups[(row.date, row.fee_code)].append(row)
-        flagged_on = (unwanted or {}).get(row.mandate_code)
+        statement_flags = {}
+        for other in statement.rows:
+            if other.mandate_code and other.mandate_flagged_on:
+                known = statement_flags.get(other.mandate_code)
+                statement_flags[other.mandate_code] = other.mandate_flagged_on if known is None else min(known, other.mandate_flagged_on)
+        flagged_on = (unwanted or {}).get(row.mandate_code) or statement_flags.get(row.mandate_code)
         if row.rail == "upi_autopay" and flagged_on is not None and flagged_on < row.date:
             leads.append(Lead("unwanted_autopay", row.row_id, tuple(r.row_id for r in credits), "FIXTURE-UNWANTED",
-                              "Debit after the fixture user marked this mandate unwanted; revocation and entitlement are not established."))
+                              "Debit after the fixture user marked this mandate unwanted; the debit is what was taken, revocation is not established.",
+                              outstanding))
     for rows in duplicate_groups.values():
         ordered = sorted(rows, key=lambda row: (row.amount_paise, row.row_id))
         cluster: list[Transaction] = []

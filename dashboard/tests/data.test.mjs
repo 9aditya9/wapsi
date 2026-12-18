@@ -5,7 +5,7 @@ import { loadDataset, validateDataset, currency, displayDate } from '../lib/data
 test('binds displayed data to the synthetic evaluation cases', async () => {
   const data = await loadDataset();
   assert.equal(data.synthetic, true);
-  assert.equal(data.totals.found_paise, 94656);
+  assert.equal(data.totals.found_paise, 113877);
   assert.equal(data.totals.recovered_paise, 21600);
   assert.equal(data.totals.delay_paise, 460000);
   assert.equal(data.totals.open_cases, 24);
