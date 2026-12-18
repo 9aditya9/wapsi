@@ -56,8 +56,11 @@ def fixture(index: int, kind: str) -> tuple[str, list[dict[str, str]]]:
     row(rail="upi_transfer", status="failed", evidence="beneficiary_not_credited", domestic="no")
     row(plus=12, rail="upi_transfer", status="failed", evidence="beneficiary_not_credited")
     row(status="failed", rail="upi_merchant", evidence="")
-    row(ref=f"DEMO-BASE-{index}", plus=1, amount=7900)
-    refunded = row(plus=4, rail="bank_fee", amount=4000, fee="FEE_MONTHLY")
+    # Same reference and merchant, but well outside the duplicate tolerance: a control,
+    # not a second leg. The tolerance is a rupee, so this sits at five.
+    row(ref=f"DEMO-BASE-{index}", plus=1, amount=8400)
+    # A refunded fee of a different code, so it cannot join a planted fee group.
+    refunded = row(plus=4, rail="bank_fee", amount=4000, fee="FEE_REFUND")
     row(plus=5, rail="bank_fee", direction="reversal", link=refunded, amount=4000)
     row(plus=7, rail="bank_fee", amount=2000, fee="FEE_MONTHLY")
     row(plus=7, rail="bank_fee", amount=8000, fee="FEE_UNKNOWN")
