@@ -17,6 +17,71 @@ DIRECTIONS = {"debit", "reversal", "compensation"}
 RAILS = {"upi_transfer", "upi_merchant", "upi_autopay", "bank_fee", "other"}
 STATUSES = {"posted", "failed", "pending"}
 EVIDENCE = {"", "beneficiary_not_credited", "merchant_confirmation_not_received"}
+
+# Statements print these fields the way a bank prints them, not the way the fixtures write them.
+STATUS_ALIASES = {"posted": "posted", "success": "posted", "successful": "posted", "completed": "posted",
+                  "failed": "failed", "failure": "failed", "unsuccessful": "failed", "declined": "failed",
+                  "pending": "pending", "processing": "pending", "in progress": "pending"}
+RAIL_ALIASES = {"upi transfer": "upi_transfer", "upi_transfer": "upi_transfer", "imps": "other", "neft": "other",
+                "rtgs": "other", "card": "other", "atm": "other", "pos": "other",
+                "upi merchant": "upi_merchant", "upi_merchant": "upi_merchant",
+                "upi autopay": "upi_autopay", "upi mandate": "upi_autopay", "upi_autopay": "upi_autopay",
+                "fee": "bank_fee", "fees": "bank_fee", "charges": "bank_fee", "bank fee": "bank_fee",
+                "bank charges": "bank_fee", "service charge": "bank_fee", "service charges": "bank_fee",
+                "bank_fee": "bank_fee", "other": "other"}
+# A statement says UPI; the evidence is what tells a transfer from a merchant payment.
+RAIL_FAMILIES = {"upi"}
+FAMILY_BY_EVIDENCE = {"beneficiary_not_credited": "upi_transfer",
+                      "merchant_confirmation_not_received": "upi_merchant"}
+EVIDENCE_PHRASES = {
+    "beneficiary_not_credited": (
+        "beneficiary_not_credited", "beneficiary account not credited", "beneficiary not credited",
+        "beneficiary account was not credited", "not credited to beneficiary", "amount not credited to beneficiary",
+        "credit not received by beneficiary"),
+    "merchant_confirmation_not_received": (
+        "merchant_confirmation_not_received", "merchant confirmation not received",
+        "confirmation not received at merchant", "confirmation not received at merchant location",
+        "no confirmation from merchant", "merchant did not confirm", "confirmation pending at merchant"),
+}
+MERCHANT_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9 &._'/-]{0,39}")
+CODE_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,27}")
+
+
+def _phrase(value: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", value.casefold()).split())
+
+
+def canonical_status(value: str) -> str:
+    status = STATUS_ALIASES.get(_phrase(value))
+    if status is None:
+        raise ValueError
+    return status
+
+
+def canonical_evidence(value: str) -> str:
+    phrase = _phrase(value)
+    if not phrase:
+        return ""
+    for canonical, forms in EVIDENCE_PHRASES.items():
+        if phrase in {_phrase(form) for form in forms}:
+            return canonical
+    raise ValueError
+
+
+def canonical_rail(value: str, evidence: str, status: str) -> str:
+    phrase = _phrase(value)
+    if phrase in RAIL_FAMILIES:
+        resolved = FAMILY_BY_EVIDENCE.get(evidence)
+        if resolved:
+            return resolved
+        if status == "failed":
+            # Which deadline applies depends on the rail, so an ambiguous failure is not guessed.
+            raise ValueError
+        return "other"
+    rail = RAIL_ALIASES.get(phrase)
+    if rail is None:
+        raise ValueError
+    return rail
 MAX_BYTES = 2_000_000
 
 
@@ -67,6 +132,7 @@ def parse_text(text: str) -> Statement:
         raise LayoutError("Missing statement terminator or too many records")
     rows: list[Transaction] = []
     references: dict[str, str] = {}
+    merchants: dict[str, str] = {}
     seen: set[str] = set()
     for lineno, parts in enumerate(csv.reader(lines[5:-1]), 6):
         try:
@@ -80,16 +146,16 @@ def parse_text(text: str) -> Statement:
                 raise ValueError
             if not start <= day <= end or not re.fullmatch(r"[1-9][0-9]{0,11}", amount):
                 raise ValueError
-            if (x["direction"] not in DIRECTIONS or x["rail"] not in RAILS or
-                x["status"] not in STATUSES or x["domestic"] not in {"yes", "no"} or x["evidence"] not in EVIDENCE):
+            if x["direction"] not in DIRECTIONS or x["domestic"] not in {"yes", "no"}:
                 raise ValueError
-            for name in ("merchant_code", "fee_code", "mandate_code"):
-                if not re.fullmatch(r"[A-Z0-9_-]{0,28}", x[name]):
-                    raise ValueError
-            # Only synthetic fixture codes enter policy matching or downstream evidence.
-            if (x["merchant_code"] and not x["merchant_code"].startswith("SHOP_")) or (
-                x["fee_code"] and not x["fee_code"].startswith("FEE_")) or (
-                x["mandate_code"] and not x["mandate_code"].startswith("MANDATE_")):
+            status = canonical_status(x["status"])
+            evidence = canonical_evidence(x["evidence"])
+            rail = canonical_rail(x["rail"], evidence, status)
+            if (x["fee_code"] and not CODE_PATTERN.fullmatch(x["fee_code"])) or (
+                x["mandate_code"] and not CODE_PATTERN.fullmatch(x["mandate_code"])):
+                raise ValueError
+            # A merchant field can carry a name, so it is aliased rather than passed through.
+            if x["merchant_code"] and not MERCHANT_PATTERN.fullmatch(x["merchant_code"]):
                 raise ValueError
             raw_ref = x["reference"]
             if len(raw_ref) > 70 or any(ord(c) < 32 for c in raw_ref):
@@ -102,9 +168,12 @@ def parse_text(text: str) -> Statement:
             if (x["direction"] != "debit") != bool(reversal):
                 raise ValueError
             seen.add(row_id)
-            rows.append(Transaction(row_id, day, x["direction"], x["rail"], x["status"], int(amount),
-                                    alias, x["merchant_code"], x["fee_code"], x["mandate_code"], reversal,
-                                    x["domestic"] == "yes", x["evidence"]))
+            merchant = merchants.setdefault(x["merchant_code"].strip().casefold(), f"MER-{len(merchants)+1:04d}") \
+                if x["merchant_code"].strip() else ""
+            rows.append(Transaction(row_id, day, x["direction"], rail, status, int(amount),
+                                    alias, merchant, x["fee_code"].strip().upper(),
+                                    x["mandate_code"].strip().upper(), reversal,
+                                    x["domestic"] == "yes", evidence))
         except (ValueError, KeyError):
             raise LayoutError(f"Invalid synthetic transaction at logical line {lineno}") from None
     index = {row.row_id: row for row in rows}

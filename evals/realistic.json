@@ -1,55 +1,63 @@
 {
   "cases": 10,
   "positives": 9,
-  "detected": 2,
+  "detected": 6,
   "missed": 3,
-  "rejected": 5,
-  "recall": 0.22,
+  "rejected": 0,
+  "recall": 0.67,
   "controls": 1,
-  "controls_rejected": 1,
+  "controls_flagged": 0,
   "results": [
     {
       "name": "status_in_capitals",
       "truth": "delayed_upi on R0001",
-      "outcome": "rejected by the parser",
-      "leads": [],
-      "detail": "Invalid synthetic transaction at logical line 6",
+      "outcome": "detected",
+      "leads": [
+        "delayed_upi R0001"
+      ],
+      "detail": "",
       "control": false,
       "why_this_is_realistic": "banks print FAILED, not failed"
     },
     {
       "name": "evidence_as_a_phrase",
       "truth": "delayed_upi on R0001",
-      "outcome": "rejected by the parser",
-      "leads": [],
-      "detail": "Invalid synthetic transaction at logical line 6",
+      "outcome": "detected",
+      "leads": [
+        "delayed_upi R0001"
+      ],
+      "detail": "",
       "control": false,
       "why_this_is_realistic": "the same fact, written the way a statement writes it"
     },
     {
       "name": "fee_code_without_prefix",
       "truth": "fee_mismatch on R0001",
-      "outcome": "rejected by the parser",
-      "leads": [],
-      "detail": "Invalid synthetic transaction at logical line 6",
+      "outcome": "detected",
+      "leads": [
+        "fee_mismatch R0001"
+      ],
+      "detail": "",
       "control": false,
       "why_this_is_realistic": "the schedule calls it MNTFEE, not FEE_MONTHLY"
     },
     {
       "name": "merchant_name_not_a_code",
       "truth": "clean statement, no issue",
-      "outcome": "rejected by the parser",
+      "outcome": "clean",
       "leads": [],
-      "detail": "Invalid synthetic transaction at logical line 6",
+      "detail": "",
       "control": true,
       "why_this_is_realistic": "real statements carry names, and this one is a control"
     },
     {
       "name": "rail_named_upi",
       "truth": "delayed_upi on R0001",
-      "outcome": "rejected by the parser",
-      "leads": [],
-      "detail": "Invalid synthetic transaction at logical line 6",
+      "outcome": "detected",
+      "leads": [
+        "delayed_upi R0001"
+      ],
+      "detail": "",
       "control": false,
       "why_this_is_realistic": "a statement says UPI, not upi_transfer"
     },
