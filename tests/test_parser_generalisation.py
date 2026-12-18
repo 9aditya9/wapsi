@@ -1,4 +1,5 @@
 """The parser reads a statement the way a bank prints it, and still fails closed."""
+import csv
 import json
 import unittest
 from dataclasses import asdict
@@ -99,6 +100,20 @@ class FreeTextIsAliased(unittest.TestCase):
     def test_a_merchant_field_that_is_not_a_name_or_a_code_fails_closed(self):
         with self.assertRaises(LayoutError):
             parse_text(statement(row(merchant="ACME\x00STORE")))
+
+    def test_an_unreadable_byte_sequence_fails_closed_in_every_field(self):
+        for field in ("merchant", "ref", "evidence", "status"):
+            with self.subTest(field=field):
+                with self.assertRaises(LayoutError) as caught:
+                    parse_text(statement(row(**{field: "ACME\x00STORE"})))
+                self.assertNotIn("ACME", str(caught.exception))
+
+    def test_a_csv_reader_failure_becomes_a_fail_closed_rejection(self):
+        from unittest.mock import patch
+        with patch("wapsi.statement.csv.reader", side_effect=csv.Error("boom")):
+            with self.assertRaises(LayoutError) as caught:
+                parse_text(statement(row()))
+        self.assertNotIn("boom", str(caught.exception))
 
 
 if __name__ == "__main__":

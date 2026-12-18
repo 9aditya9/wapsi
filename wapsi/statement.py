@@ -130,11 +130,17 @@ def parse_text(text: str) -> Statement:
         raise LayoutError("Invalid statement coverage order")
     if lines[-1] != "END OF SYNTHETIC STATEMENT" or len(lines) > 10_006:
         raise LayoutError("Missing statement terminator or too many records")
+    if any("\x00" in line for line in lines):
+        raise LayoutError("Statement contains an unreadable byte sequence")
     rows: list[Transaction] = []
     references: dict[str, str] = {}
     merchants: dict[str, str] = {}
     seen: set[str] = set()
-    for lineno, parts in enumerate(csv.reader(lines[5:-1]), 6):
+    try:
+        records = list(csv.reader(lines[5:-1]))
+    except csv.Error:
+        raise LayoutError("Unreadable synthetic statement record") from None
+    for lineno, parts in enumerate(records, 6):
         try:
             if len(parts) != len(HEADER):
                 raise ValueError
