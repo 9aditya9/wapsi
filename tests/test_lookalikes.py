@@ -34,7 +34,7 @@ class AdversarialSet(unittest.TestCase):
         imports = [line.strip() for line in source.splitlines()
                    if line.strip().startswith(("import ", "from "))]
         self.assertFalse([line for line in imports if "detectors" in line or "fixtures" in line], imports)
-        self.assertIn("from .statement import", imports)
+        self.assertTrue([line for line in imports if line.startswith("from .statement import")], imports)
         self.assertTrue(RULES.exists())
 
     def test_the_scorer_can_fail(self):
