@@ -35,6 +35,7 @@
     "statements": 6,
     "statements_flagged": 0
   },
+  "pending_claims": 30,
   "redaction": {
     "markers_absent_after_parse": 132,
     "markers_planted": 132

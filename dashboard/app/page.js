@@ -30,6 +30,7 @@ export default async function Page({ searchParams }) {
     <div className="metrics">
       <Metric title="Money found" value={currency(data.totals.found_paise)} text="Flagged principal or fee excess, including principal already reversed." />
       <Metric title="Money recovered" value={currency(data.totals.recovered_paise)} text="Posted reversals observed in the fixtures. Nothing was sent or recovered by Wapsi." />
+      <Metric title="Compensation unpaid" value={currency(data.totals.delay_paise)} text="Illustrative delay compensation at Rs 100 a day past the deadline. Nothing has been claimed." />
       <Metric title="Open cases" value={data.totals.open_cases} text="Synthetic cases that still need a review." />
     </div>
     <section className="workbench">
@@ -40,7 +41,7 @@ export default async function Page({ searchParams }) {
              aria-current={chosen?.id === item.id ? 'true' : undefined}
              href={`/?${showAll ? 'view=all&' : ''}case=${encodeURIComponent(item.id)}#case-detail`}>
             <span><b>{labels[item.kind]}</b><small>{item.id}</small></span>
-            <span className="case-due"><b>{item.open ? displayDate(item.next_review) : 'Principal reversed'}</b><small>{item.open ? 'Next review' : 'Fixture status'}</small></span>
+            <span className="case-due"><b>{item.open ? displayDate(item.next_review) : 'Settled in fixtures'}</b><small>{item.open ? 'Next review' : 'Principal and compensation'}</small></span>
           </Link>)}
           {!visible.length && <p className="empty">Nothing in this view.</p>}
         </div>
@@ -50,7 +51,8 @@ export default async function Page({ searchParams }) {
           <p className="kicker">Case timeline</p><h2>{labels[chosen.kind]}</h2>
           <p className="summary">{chosen.summary}</p>
           <dl><div><dt>Reference</dt><dd>{chosen.rule}</dd></div><div><dt>Next demo review</dt><dd>{displayDate(chosen.next_review)}</dd></div>
-            <div><dt>Reversal deadline</dt><dd>{displayDate(chosen.reversal_deadline)}</dd></div></dl>
+            <div><dt>Reversal deadline</dt><dd>{displayDate(chosen.reversal_deadline)}</dd></div>
+            <div><dt>Compensation unpaid</dt><dd>{currency(chosen.illustrative_delay_paise)}</dd></div></dl>
           <ol className="timeline">{chosen.timeline.map((event, idx) => <li key={`${event.date}-${event.row}-${idx}`}>
             <time dateTime={event.date}>{displayDate(event.date)}</time><strong>{event.label}</strong><span>Evidence row {event.row}</span>
           </li>)}</ol>
