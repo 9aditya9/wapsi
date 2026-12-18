@@ -1,0 +1,44 @@
+{
+  "as_of": "2026-11-13",
+  "by_issue": {
+    "delayed_upi": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 6
+    },
+    "duplicate_debit": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 6
+    },
+    "fee_mismatch": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 6
+    },
+    "unwanted_autopay": {
+      "fn": 0,
+      "fp": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 6
+    }
+  },
+  "clean": {
+    "alerts": 0,
+    "statements": 6,
+    "statements_flagged": 0
+  },
+  "redaction": {
+    "markers_absent_after_parse": 132,
+    "markers_planted": 132
+  },
+  "statements": 30,
+  "synthetic": true
+}
