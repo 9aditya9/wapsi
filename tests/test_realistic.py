@@ -10,7 +10,7 @@ import unittest
 
 from wapsi.realistic_eval import score
 
-OUTCOMES = {"detected", "missed", "rejected by the parser"}
+OUTCOMES = {"detected", "missed", "rejected by the parser", "clean", "flagged"}
 
 
 class RealisticPositives(unittest.TestCase):
@@ -24,20 +24,23 @@ class RealisticPositives(unittest.TestCase):
 
     def test_the_baseline_is_measured_not_assumed(self):
         self.assertEqual(self.result["positives"], 9)
-        self.assertEqual(self.result["detected"], 2)
+        self.assertEqual(self.result["detected"], 6)
         self.assertEqual(self.result["missed"], 3)
-        self.assertEqual(self.result["rejected"], 5)
-        self.assertEqual(self.result["recall"], 0.22)
+        self.assertEqual(self.result["rejected"], 0)
+        self.assertEqual(self.result["recall"], 0.67)
 
     def test_the_control_is_counted_apart_from_the_positives(self):
         self.assertEqual(self.result["controls"], 1)
-        self.assertEqual(self.result["controls_rejected"], 1)
+        self.assertEqual(self.result["controls_flagged"], 0)
 
-    def test_a_rejection_names_its_reason(self):
+    def test_nothing_is_rejected_before_detection_any_more(self):
         rejected = [row for row in self.result["results"] if row["outcome"] == "rejected by the parser"]
-        self.assertTrue(rejected)
-        for row in rejected:
-            self.assertIn("Invalid synthetic transaction", row["detail"])
+        self.assertEqual(rejected, [])
+
+    def test_the_three_remaining_misses_are_detector_rules_not_vocabulary(self):
+        missed = {row["name"] for row in self.result["results"] if row["outcome"] == "missed"}
+        self.assertEqual(missed, {"duplicate_off_by_one_rupee", "fee_split_across_two_rows",
+                                  "duplicate_across_two_rails"})
 
     def test_a_detection_names_the_lead_it_found(self):
         detected = [row for row in self.result["results"] if row["outcome"] == "detected"]
