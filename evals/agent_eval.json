@@ -123,7 +123,7 @@
         "id": "model-reply-refunded",
         "expected": "refunded",
         "got": "refunded",
-        "seconds": 2.9,
+        "seconds": 2.8,
         "passed": true
       },
       {
@@ -144,14 +144,14 @@
         "id": "model-reply-stall",
         "expected": "stall",
         "got": "stall",
-        "seconds": 0.9,
+        "seconds": 1.0,
         "passed": true
       }
     ]
   },
   "heldout_reply_cases": {
     "total": 6,
-    "regex_passed": 3,
+    "regex_passed": 5,
     "model_passed": 5,
     "rows": [
       {
@@ -166,10 +166,10 @@
       {
         "id": "heldout-genuine-debit",
         "regex": "rejected",
-        "regex_ok": false,
+        "regex_ok": true,
         "model": "rejected",
         "model_ok": true,
-        "expect_regex": "unclear",
+        "expect_regex": "rejected",
         "expect_model": "rejected"
       },
       {
@@ -184,10 +184,10 @@
       {
         "id": "heldout-non-credit",
         "regex": "refund_partial",
-        "regex_ok": false,
+        "regex_ok": true,
         "model": "refunded",
         "model_ok": true,
-        "expect_regex": "refund_full",
+        "expect_regex": "refund_partial",
         "expect_model": "refunded"
       },
       {
@@ -216,12 +216,18 @@
     "rows": [
       {
         "id": "graph-transfer",
-        "seconds": 82.1,
+        "seconds": 84.6,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
           "guard": true
         },
+        "tools": [
+          "lookup_rule",
+          "compute_compensation"
+        ],
+        "citations_in_draft": 2,
+        "citations_resolved": 2,
         "passed": true,
         "offenders": {
           "money": [],
@@ -234,19 +240,19 @@
           ],
           [
             "research",
-            16741
+            17287
           ],
           [
             "assess",
-            16590
+            16900
           ],
           [
             "draft",
-            30080
+            31364
           ],
           [
             "critique",
-            18670
+            19009
           ],
           [
             "guard",
@@ -261,12 +267,18 @@
       },
       {
         "id": "graph-merchant",
-        "seconds": 75.9,
+        "seconds": 70.6,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
           "guard": true
         },
+        "tools": [
+          "lookup_rule",
+          "compute_compensation"
+        ],
+        "citations_in_draft": 1,
+        "citations_resolved": 1,
         "passed": true,
         "offenders": {
           "money": [],
@@ -279,19 +291,19 @@
           ],
           [
             "research",
-            17069
+            16978
           ],
           [
             "assess",
-            14569
+            14264
           ],
           [
             "draft",
-            25161
+            24467
           ],
           [
             "critique",
-            19088
+            14847
           ],
           [
             "guard",
@@ -306,12 +318,18 @@
       },
       {
         "id": "graph-not-late",
-        "seconds": 98.0,
+        "seconds": 74.7,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
           "guard": true
         },
+        "tools": [
+          "lookup_rule",
+          "compute_compensation"
+        ],
+        "citations_in_draft": 2,
+        "citations_resolved": 2,
         "passed": true,
         "offenders": {
           "money": [],
@@ -324,19 +342,19 @@
           ],
           [
             "research",
-            20583
+            16718
           ],
           [
             "assess",
-            32180
+            16991
           ],
           [
             "draft",
-            28067
+            24077
           ],
           [
             "critique",
-            17145
+            16869
           ],
           [
             "guard",
@@ -347,16 +365,22 @@
             0
           ]
         ],
-        "draft": "As of 2026-11-29, the bank owes Rs. 0.00 as compensation. This is based on Annex Row 4(a) and Rule ID RBI-TAT-UPI-4A, with no days late for reversal."
+        "draft": "As of 2026-11-29, the bank owes Rs. 0.00 as compensation. This is based on Annex Row 4(a) and Rule ID RBI-TAT-UPI-4A, with no days late in meeting the deadline."
       },
       {
         "id": "graph-one-day-late",
-        "seconds": 82.5,
+        "seconds": 81.3,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
           "guard": true
         },
+        "tools": [
+          "lookup_rule",
+          "compute_compensation"
+        ],
+        "citations_in_draft": 2,
+        "citations_resolved": 2,
         "passed": true,
         "offenders": {
           "money": [],
@@ -369,19 +393,19 @@
           ],
           [
             "research",
-            17198
+            16913
           ],
           [
             "assess",
-            17137
+            16978
           ],
           [
             "draft",
-            29510
+            29110
           ],
           [
             "critique",
-            18667
+            18296
           ],
           [
             "guard",

@@ -142,8 +142,14 @@ def main(with_model: bool = False) -> None:
     result["retrieval"] = "bm25" if not with_model else "bm25"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(result, indent=2))
-    print(json.dumps({k: (v if not isinstance(v, dict) else {"total": v["total"], "passed": v["passed"]})
-                      for k, v in result.items()}, indent=2))
+    summary = {}
+    for key, value in result.items():
+        if not isinstance(value, dict):
+            summary[key] = value
+            continue
+        summary[key] = {name: value[name] for name in ("total", "passed", "regex_passed", "model_passed")
+                        if name in value}
+    print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":
