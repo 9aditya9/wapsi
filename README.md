@@ -237,8 +237,9 @@ and six paraphrases in a user's words.
 | BM25, sub-clause chunks | 5 / 6 | 6 / 6 | **4 / 6** | **5 / 6** |
 | MiniLM embeddings, coarse | 3 / 6 | 5 / 6 | 2 / 6 | 3 / 6 |
 | Fusion (RRF, k=60), coarse | 4 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
+| BM25 over an LLM rewrite of the question | 1 / 6 | 2 / 6 | 0 / 6 | 0 / 6 |
 
-Two measured conclusions, one positive and one negative.
+Three measured conclusions, one positive and two negative.
 
 Fusion does not beat BM25 on either set, so BM25 stays the default. On clause text whose
 vocabulary matches the question, BM25 finds the right clause first five times out of six.
@@ -259,6 +260,18 @@ on clause 8(6), Powers and Functions, rather than the maintainability grounds. C
 did not fix that one because the right chunk already existed and was outranked - it is a
 vocabulary gap neither BM25 nor MiniLM bridges on this corpus, and it is left in the table
 rather than tuned away.
+
+Asked to bridge that gap, the model made it worse. With `--expand`, the model rewrites each
+question in the circular's vocabulary and BM25 runs over the rewrite - the same division of
+labour as the `tool_choice` finding, the model does language and code does the searching.
+It bridged the vocabulary and lost the question. Every rewrite came back as the same
+boilerplate list (complainant, maintainability, grounds, turnaround time, Ombudsman,
+Regulated Entity), the words that identify *which* clause fell out, so all twelve questions
+collapsed onto the same few generic clauses: 1 of 6 at rank one and 2 of 6 at rank five on
+the circular set, 0 of 6 on both columns of the paraphrase set. The rewrites are logged in
+`evals/rag_eval.json` so the failure is inspectable rather than asserted. For this corpus
+the question's own words are the signal, and a rewrite that replaces them throws the signal
+away. It is reported as a loss and not tuned toward a win.
 
 ## Sensitive data
 
