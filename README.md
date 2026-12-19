@@ -166,6 +166,27 @@ drowns in six tools. It does not:
 The difference is noise. The tool list was never the problem, and the fix was
 the request field, not the prompt.
 
+### The guard, attacked
+
+The money guard was written, then attacked, and it failed twice.
+
+The first hole was mine and it was silent. Tool results state money in paise, and the guard
+collected both the rupee conversion and the raw paise integer as allowed amounts. For a case
+where the tool said 10000 paise, that put 10000.00 in the allowed set, so a draft reading
+"Rs. 10,000" traced to a tool result that had said Rs 100. A hundredfold error, passing, with
+nothing in the draft to make a reader suspicious. The fix is one line - a unit is not an
+amount - and `tests/test_agent_guard_amounts.py` now asserts that the 100x figure fails.
+
+The second hole was coverage. The guard read digits only, so "one thousand one hundred
+rupees" and "1.1 lakh" stated money that nothing checked. Word numbers are now parsed, with
+lakh, crore, million and billion scales read as such, and an amount that cannot be parsed
+exactly is refused rather than waved through: "a few hundred rupees" fails the run, because a
+guard that guesses is worse than no guard. The inverse is tested too, so the fix does not buy
+coverage by rejecting true statements - Rs. 100.00, ₹100, 100 rupees, Rs 100/-, one hundred
+rupees and 0.1 thousand rupees all pass against a tool result of Rs 100.
+
+Both tests fail on the code before the fix. That is the only reason to trust either of them.
+
 ### Latency, attributed per node
 
 One case, Qwen2.5-7B-Instruct Q4 on 8 CPU threads, 66 s end to end:

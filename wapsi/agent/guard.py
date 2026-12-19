@@ -29,6 +29,90 @@ def normalise(value: str) -> str:
         return ""
 
 
+# Amounts written as words. A guard that only reads digits misses "one thousand
+# one hundred rupees" and "1.1 lakh", which is a silent hole: the draft states
+# money and nothing checks it. Words are parsed here, and a phrase that cannot be
+# parsed exactly is refused rather than waved through, because a guard that
+# guesses is worse than no guard.
+_UNITS = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+    "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+    "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17,
+    "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40,
+    "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+}
+_SCALES = {"hundred": 100, "thousand": 1000, "lakh": 100000, "lakhs": 100000,
+           "lac": 100000, "lacs": 100000, "crore": 10000000, "crores": 10000000,
+           "million": 1000000, "billion": 1000000000}
+# Words that mean "some amount" rather than an amount. Refused, not ignored.
+_VAGUE = {"few", "several", "many", "some", "couple", "hundreds", "thousands",
+          "lakhs", "crores", "about", "around", "roughly", "approximately",
+          "nearly", "almost"}
+
+_WORDS_BEFORE = re.compile(r"\b((?:[A-Za-z]+[\s-]+){0,5}[A-Za-z]+)\s+(rupees?|paise|inr)\b", re.IGNORECASE)
+_WORDS_AFTER = re.compile(r"(?:₹|\brs\.?|\binr)\s*((?:[A-Za-z]+[\s-]+){0,5}[A-Za-z]+)", re.IGNORECASE)
+_SCALED = re.compile(r"\b(\d+(?:\.\d+)?)\s*(lakhs?|lacs?|crores?|million|billion)\b", re.IGNORECASE)
+
+
+def _words_to_value(tokens: list[str]) -> int | None:
+    """Parse English number words to an integer, or None if they are not a number."""
+    total = 0
+    current = 0
+    seen = False
+    for token in tokens:
+        word = token.strip("-,.").casefold()
+        if not word:
+            continue
+        if word in ("a", "an"):
+            current += 1
+            seen = True
+        elif word in _UNITS:
+            current += _UNITS[word]
+            seen = True
+        elif word in _SCALES:
+            scale = _SCALES[word]
+            if scale >= 1000:
+                total += (current or 1) * scale
+                current = 0
+            else:
+                current = (current or 1) * scale
+            seen = True
+        elif word == "and":
+            continue
+        else:
+            return None
+    return total + current if seen else None
+
+
+def _word_amounts(text: str) -> list[str]:
+    """Amounts written as words, plus a refusal marker for ambiguous ones."""
+    found: list[str] = []
+    for match in _WORDS_BEFORE.finditer(text or ""):
+        phrase = match.group(1)
+        unit = match.group(2).casefold()
+        # "0.1 thousand rupees" and "1.1 lakh rupees" are digit-scaled amounts:
+        # the scaled pattern reads them exactly, so the word parser must not read
+        # "thousand" alone and call it a thousand rupees.
+        prefix = (text or "")[:match.start(1)].rstrip()
+        if prefix and (prefix[-1].isdigit() or prefix[-1] in ".,/"):
+            continue
+        tokens = phrase.replace("-", " ").split()
+        if any(token.casefold().strip("-,.") in _VAGUE for token in tokens):
+            found.append(f"ambiguous amount: {' '.join(tokens)}")
+            continue
+        for start in range(len(tokens)):
+            value = _words_to_value(tokens[start:])
+            if value is not None:
+                rupees = value / 100 if unit.startswith("paise") else value
+                found.append(normalise(str(rupees)))
+                break
+        else:
+            found.append(f"ambiguous amount: {' '.join(tokens)}")
+    for match in _SCALED.finditer(text or ""):
+        found.append(normalise(str(float(match.group(1)) * _SCALES[match.group(2).casefold().rstrip('s')])))
+    return found
+
+
 def amounts_in(text: str) -> list[str]:
     """Every amount the text states, normalised and de-duplicated in order."""
     found: list[str] = []
@@ -36,16 +120,24 @@ def amounts_in(text: str) -> list[str]:
         value = normalise(match.group("before") or match.group("after") or "")
         if value and value not in found:
             found.append(value)
+    for value in _word_amounts(text):
+        if value and value not in found:
+            found.append(value)
     return found
 
 
 def _paise_fields(payload: object, found: set[str]) -> None:
-    """Collect money a tool stated in paise, as rupees and as the raw number."""
+    """Collect money a tool stated in paise, as rupees only.
+
+    The raw paise integer is deliberately not added. It used to be, and that let a
+    draft state a figure a hundred times too large and pass: a tool result of
+    10000 paise (Rs 100) put "10000.00" in the allowed set, so "Rs. 10,000" traced
+    to it. A unit is not an amount.
+    """
     if isinstance(payload, dict):
         for key, value in payload.items():
             if isinstance(key, str) and "paise" in key.casefold() and isinstance(value, (int, float)):
                 found.add(normalise(str(int(value) / 100)))
-                found.add(normalise(str(int(value))))
             else:
                 _paise_fields(value, found)
     elif isinstance(payload, list):
