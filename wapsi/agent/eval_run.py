@@ -81,9 +81,55 @@ def run_graph_cases(model, tools) -> dict:
             "citations_resolved": len(cited) - len(unresolved_citations(state.get("draft", ""), evidence)),
             "passed": all(checks.values()), "offenders": offenders,
             "trace": [(entry["node"], entry.get("ms", 0)) for entry in state.get("trace", [])],
+            "trajectory": trajectory_score(state.get("trace", []), state.get("tools_called", []), checks),
             "draft": (state.get("draft") or "")[:400],
         })
     return {"total": len(rows), "passed": sum(row["passed"] for row in rows), "rows": rows}
+
+
+LIFECYCLE = ["ingest", "research", "assess", "draft", "critique", "guard", "close"]
+
+
+def trajectory_score(trace: list, tools: list[str], checks: dict) -> dict:
+    """Score the path a case took, not only its answer.
+
+    A case can pass on its answer while taking a path nobody would defend: the
+    rule looked up after the compensation, a draft rewritten three times, a
+    guard that only passed on the second try. This scores the route.
+    """
+    nodes = [entry[0] for entry in trace]
+    order_ok = True
+    cursor = 0
+    for node in nodes:
+        if node in LIFECYCLE:
+            index = LIFECYCLE.index(node)
+            if index < cursor:
+                order_ok = False
+            cursor = max(cursor, index)
+    looked_up = tools.index("lookup_rule") < tools.index("compute_compensation") \
+        if "lookup_rule" in tools and "compute_compensation" in tools else False
+    steps = {
+        "lifecycle_order": order_ok and set(nodes) >= set(LIFECYCLE),
+        "rule_before_compensation": looked_up,
+        "single_draft": nodes.count("draft") <= 1,
+        "decided": bool(checks.get("rule_chosen")) and bool(checks.get("owed_computed")),
+        "clean_close": (nodes[-1] if nodes else "") == "close",
+    }
+    return {"score": round(sum(steps.values()) / len(steps), 2), "steps": steps}
+
+
+def score_saved(path: str) -> None:
+    """Score the trajectory of an already-measured run, without touching the model."""
+    import json as _json
+    data = _json.loads(Path(path).read_text())
+    rows = data["graph_cases"]["rows"]
+    scores = []
+    for row in rows:
+        trace = [(node, 0) for node, _ms in row.get("trace", [])]
+        result = trajectory_score(trace, row.get("tools", []), row.get("checks", {}))
+        scores.append(result["score"])
+        print(f"{row['id']}: {result['score']}  {result['steps']}")
+    print(f"mean trajectory score: {round(sum(scores) / len(scores), 2)} over {len(scores)} cases")
 
 
 MODEL_REPLY_PROMPT = (
@@ -154,4 +200,7 @@ def main(with_model: bool = False) -> None:
 
 if __name__ == "__main__":
     import sys
-    main(with_model="--model" in sys.argv)
+    if "--score" in sys.argv:
+        score_saved(sys.argv[sys.argv.index("--score") + 1])
+    else:
+        main(with_model="--model" in sys.argv)

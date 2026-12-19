@@ -14,6 +14,7 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from wapsi.agent import guard
+from wapsi.agent.retrieval_tool import search_rules
 from wapsi.agent.tools import TOOLS
 
 SYSTEM = (
@@ -38,6 +39,7 @@ class CaseState(TypedDict, total=False):
     transaction_date: str
     already_paid_paise: int
     evidence: list[str]
+    clauses: list[str]
     draft: str
     critique: str
     attempts: int
@@ -114,13 +116,20 @@ def build_graph(model, tools=None, max_attempts: int = 2):
     def research(state: CaseState) -> CaseState:
         """One decision: which rule applies, and what does it entitle.
 
-        Rule and compensation are the same question, so they are one node and,
-        when the model is willing, one turn with two tool calls. If it calls
-        only one tool, a second turn uses that result to finish the decision.
+        The clause is retrieved in code, before the model speaks, because a
+        measured experiment showed what happens when the model is offered a
+        reader and a decider together: it prefers the reader and skips the rule
+        lookup (4/4 down to 1/4 on the same cases). Retrieval is therefore not a
+        choice the model makes. What it decides is which rule applies and what
+        that rule entitles, and the tools still compute the figure.
         """
+        retrieved = str(search_rules.invoke({"question": state["question"]}))
+        state.setdefault("clauses", []).append(retrieved)
+        _record(state, "research", "clause retrieved in code")
         messages = [
             ("system", SYSTEM),
             ("user", f"Case question: {state['question']}\nAs of {state['as_of']}. "
+                     f"Relevant clause text:\n{_compact([retrieved], 1)}\n"
                      "Call lookup_rule with the rail, then call compute_compensation with the same rail, "
                      "the transaction date and the as-of date. Both in this turn if you can."),
         ]
@@ -180,7 +189,8 @@ def build_graph(model, tools=None, max_attempts: int = 2):
         return state
 
     def guardrail(state: CaseState) -> CaseState:
-        passed, offenders = guard.check_answer(state.get("draft", ""), state.get("evidence", []))
+        passed, offenders = guard.check_answer(state.get("draft", ""), state.get("evidence", []),
+                                               citation_evidence=state.get("clauses", []))
         state["failed"] = not passed
         if not passed:
             parts = []

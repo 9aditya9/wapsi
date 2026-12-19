@@ -131,8 +131,15 @@ def unresolved_citations(text: str, evidence: list[str]) -> list[str]:
     return missing
 
 
-def check_answer(text: str, evidence: list[str]) -> tuple[bool, dict[str, list[str]]]:
-    """Return (passed, {"money": [...], "citations": [...]}) for an agent answer."""
+def check_answer(text: str, evidence: list[str],
+                 citation_evidence: list[str] | None = None) -> tuple[bool, dict[str, list[str]]]:
+    """Return (passed, {"money": [...], "citations": [...]}) for an agent answer.
+
+    `citation_evidence` lets a retrieved clause support a citation without
+    widening the money check: a clause that happens to state an amount must not
+    turn into a licence to quote it, because the figure for a case is computed,
+    not read off the regulation.
+    """
     money = untraceable(text, evidence)
-    citations = unresolved_citations(text, evidence)
+    citations = unresolved_citations(text, evidence + list(citation_evidence or []))
     return (not money and not citations), {"money": money, "citations": citations}
