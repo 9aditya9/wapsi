@@ -32,3 +32,24 @@ improves while the circular set drops, that is a trade of the same shape as fusi
 loses.
 
 Either way the row is reported as measured.
+
+## Outcome
+
+Run once, on both question sets, after this file was committed.
+
+| Retriever | Circular top-1 | top-5 | Paraphrase top-1 | top-5 |
+| --- | ---: | ---: | ---: | ---: |
+| BM25, sub-clause chunks (baseline) | 5 / 6 | 6 / 6 | 4 / 6 | 5 / 6 |
+| Append the rewrite | 4 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
+
+The falsifier fired: the circular set dropped, so appending dilutes the query the same way
+replacing did, and expansion loses on both counts. The paraphrase set did not improve, so
+the vocabulary gap is not what a rewrite of this kind closes on this corpus.
+
+The dilution has a direction, which is the useful part. The boilerplate the model appends -
+maintainability, grounds, turnaround time, Ombudsman - is densest in the generic clauses, so
+clause 12(3), "Initial Scrutiny, Maintainability and Registration of Complaints", outranks
+the clause that answers the question. The escalation question moved from clause 10(1)(f) to
+12(3); the award-acceptance paraphrase moved from 15(4) to 12(3); the known miss stayed a
+miss, moving only from clause 8(6) to 14(2). Expansion as a retrieval technique is closed on
+this corpus. It is not tuned further.

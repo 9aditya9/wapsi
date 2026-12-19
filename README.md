@@ -238,6 +238,7 @@ and six paraphrases in a user's words.
 | MiniLM embeddings, coarse | 3 / 6 | 5 / 6 | 2 / 6 | 3 / 6 |
 | Fusion (RRF, k=60), coarse | 4 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
 | BM25 over an LLM rewrite of the question | 1 / 6 | 2 / 6 | 0 / 6 | 0 / 6 |
+| BM25 over the question plus that rewrite (append) | 4 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
 
 Three measured conclusions, one positive and two negative.
 
@@ -271,7 +272,20 @@ collapsed onto the same few generic clauses: 1 of 6 at rank one and 2 of 6 at ra
 the circular set, 0 of 6 on both columns of the paraphrase set. The rewrites are logged in
 `evals/rag_eval.json` so the failure is inspectable rather than asserted. For this corpus
 the question's own words are the signal, and a rewrite that replaces them throws the signal
-away. It is reported as a loss and not tuned toward a win.
+away. The model is good at knowing what a word means and bad at knowing which words carry
+the lookup signal. It is reported as a loss and not tuned toward a win.
+
+The obvious repair was pre-registered and run once: append the rewrite to the question
+instead of replacing it, so the discriminative terms stay and the bridging vocabulary is
+added on top. It also loses, on both sets - 4 of 6 and 6 of 6 on the circular set, 3 of 6
+and 4 of 6 on the paraphrase set, every column at or below plain BM25 - and it loses in the
+direction the diagnosis predicts. The boilerplate the model appends (maintainability,
+grounds, turnaround time, Ombudsman) is densest in the generic clauses, so clause 12(3),
+"Initial Scrutiny, Maintainability and Registration of Complaints", climbs over the clause
+that actually answers the question: the append moved the escalation question from clause
+10(1)(f) to 12(3) and the award-acceptance paraphrase from 15(4) to 12(3). The hypothesis,
+its falsifiers and the outcome are in `evals/expansion_hypothesis.md`, and all twelve
+rewrites are in `evals/rag_expansion_rewrites.md` next to the table.
 
 ## Sensitive data
 
