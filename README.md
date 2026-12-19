@@ -224,32 +224,41 @@ is four model round trips at the prefill rate measured above.
 This is the **baseline**, measured against the existing BM25 retriever. Fusion comes next
 and will be reported as a delta on these same cases.
 
-### Retrieval: BM25, embeddings, and fusion, measured
+### Retrieval: BM25, embeddings, and fusion, measured twice
 
-`python -m wapsi.agent.rag_eval --embeddings` runs six citation questions over the
+`python -m wapsi.agent.rag_eval --embeddings` runs citation questions over the
 clause-level corpus (257 passages from the 2019 UPI circular and the 2026 Ombudsman
 Scheme) through three retrievers and checks whether the right clause comes back first.
+Two question sets: six written in the regulation's vocabulary, and six paraphrases in a
+user's words.
 
-| Retriever | Top-1 correct | Top-5 correct |
-| --- | ---: | ---: |
-| BM25 (existing) | 5 / 6 | 6 / 6 |
-| MiniLM embeddings | 3 / 6 | 5 / 6 |
-| Fusion (reciprocal rank, k=60) | 4 / 6 | 6 / 6 |
+| Retriever | Circular wording, top-1 | top-5 | User wording, top-1 | top-5 |
+| --- | ---: | ---: | ---: | ---: |
+| BM25 (existing) | 5 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
+| MiniLM embeddings | 3 / 6 | 5 / 6 | 2 / 6 | 3 / 6 |
+| Fusion (reciprocal rank, k=60) | 4 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
 
-Fusion did not beat BM25 here, and the numbers are reported as they came out. What
-happened: BM25 already finds the right clause at rank 1 for five of six questions,
-because these questions use the circular's own vocabulary ("beneficiary account not
-credited", "auto-reversal"). Embeddings alone do worse - they rank the Ombudsman's
-time-limit form above the maintainability clause that actually answers the question -
-and fusing the two lifts BM25's one miss into the top five but not into first place.
+Fusion did not beat BM25 on either set, so BM25 stays the default retriever and this is
+the reason written down rather than a variant hunted for after the fact.
 
-What this means rather than what it promises: on clause text with shared vocabulary,
-lexical retrieval is strong and adding embeddings buys coverage, not precision. The
-question this set does not ask is the one embeddings exist for - a question phrased in a
-user's words rather than the regulation's ("the bank sat on my money for a week, can I
-complain yet?"). That paraphrase set is the next measurement, and fusion will be judged
-on it rather than on this one.
+What the numbers say. On clause text written in the circular's own words, BM25 finds the
+right clause first five times out of six, because the question shares its vocabulary
+("beneficiary account not credited", "auto-reversal"). Embeddings alone do worse: asked
+when a complainant can escalate after silence, they return the Ombudsman's time-limit form
+rather than clause 10(1)(f), which is the clause that actually answers it. Fusing the two
+recovers BM25's miss into the top five but never lifts it into first place.
 
+Paraphrasing makes every retriever worse, which is the expected result and the useful one.
+BM25 falls from 5 to 3 at rank one, embeddings from 3 to 2, and fusion stays level with
+BM25. Both retrievers miss the same two paraphrases: "the bank has been silent on my
+complaint for a month" lands on clause 8(6) rather than the maintainability grounds, and
+"how long do I have to accept the money" lands on clause 15(5) rather than 15(4). Those
+are failures of clause granularity, not of ranking: the answer sits in a sub-clause the
+chunker treats as a sibling.
+
+The honest conclusion for the project: lexical retrieval is strong on a corpus whose
+questions are written in its own vocabulary, embeddings buy recall that this eval does not
+need, and the next real improvement is chunking, not fusion.
 
 ## Sensitive data
 

@@ -67,6 +67,74 @@
       }
     ]
   },
+  "bm25_paraphrase": {
+    "retriever": "bm25_paraphrase",
+    "top1": 3,
+    "top5": 4,
+    "total": 6,
+    "rows": [
+      {
+        "id": "p-transfer-money-back",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item a",
+          "clause 8(2): Powers and Functions",
+          "Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems"
+        ]
+      },
+      {
+        "id": "p-shop-no-confirmation",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item b",
+          "clause 1(2): Short Title, Commencement, Extent and Application",
+          "paragraph 7: This directive is issued under Section 10(2) read with Section 18 of t"
+        ]
+      },
+      {
+        "id": "p-bank-silent-month",
+        "top1": false,
+        "top5": false,
+        "got": [
+          "clause 8(6): Powers and Functions",
+          "clause 10(1)(a): Grounds for maintainability of a Complaint",
+          "clause 8(2): Powers and Functions"
+        ]
+      },
+      {
+        "id": "p-how-much-per-day",
+        "top1": false,
+        "top5": true,
+        "got": [
+          "annex row 5 (Aadhaar Enabled Payment System (includin) item a",
+          "annex row 6 (Aadhaar Payment Bridge System (APBS)) item a",
+          "annex row 3 (Immediate Payment System (IMPS)) item a"
+        ]
+      },
+      {
+        "id": "p-accept-award",
+        "top1": false,
+        "top5": false,
+        "got": [
+          "clause 15(5): Award by the RBI Ombudsman",
+          "clause 14(7): Resolution of Complaints",
+          "clause 14(6): Resolution of Complaints"
+        ]
+      },
+      {
+        "id": "p-imps-never-credited",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 3 (Immediate Payment System (IMPS)) item a",
+          "annex row 4 (Unified Payments Interface (UPI)) item a",
+          "annex form para 1: General Instructions covering the TAT :"
+        ]
+      }
+    ]
+  },
   "embeddings": {
     "retriever": "embeddings",
     "top1": 3,
@@ -199,6 +267,142 @@
           "annex row 3 (Immediate Payment System (IMPS)) item a",
           "annex form para 1: General Instructions covering the TAT :",
           "annex row 2 (Card Transaction) item a"
+        ]
+      }
+    ]
+  },
+  "embeddings_paraphrase": {
+    "retriever": "embeddings_paraphrase",
+    "top1": 2,
+    "top5": 3,
+    "total": 6,
+    "rows": [
+      {
+        "id": "p-transfer-money-back",
+        "top1": false,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item b",
+          "annex row 4 (Unified Payments Interface (UPI)) item a",
+          "clause 10(1)(f): Grounds for maintainability of a Complaint"
+        ]
+      },
+      {
+        "id": "p-shop-no-confirmation",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item b",
+          "annex row 4 (Unified Payments Interface (UPI)) item a",
+          "annex row 2 (Card Transaction) item b"
+        ]
+      },
+      {
+        "id": "p-bank-silent-month",
+        "top1": false,
+        "top5": false,
+        "got": [
+          "clause 11(1): Procedure for Filing a Complaint",
+          "clause 6(2): Centralised Receipt and Processing Centre",
+          "clause 10(1)(a): Grounds for maintainability of a Complaint"
+        ]
+      },
+      {
+        "id": "p-how-much-per-day",
+        "top1": false,
+        "top5": false,
+        "got": [
+          "paragraph 2: It has been observed that a large number of customer complaints emanat",
+          "annex row 3 (Immediate Payment System (IMPS)) item a",
+          "annex row 1 (Automated Teller Machines (ATMs) includi) item a"
+        ]
+      },
+      {
+        "id": "p-accept-award",
+        "top1": false,
+        "top5": false,
+        "got": [
+          "clause 15(5): Award by the RBI Ombudsman",
+          "clause 4(2): Appointment and Tenure of RBI Ombudsman and RBI Deputy Ombudsman",
+          "clause 20(2): Repeal of the Existing Schemes and Application to Pending Proceedings"
+        ]
+      },
+      {
+        "id": "p-imps-never-credited",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 3 (Immediate Payment System (IMPS)) item a",
+          "annex row 3 (Immediate Payment System (IMPS))",
+          "paragraph 4: It may be noted that :"
+        ]
+      }
+    ]
+  },
+  "fusion_paraphrase": {
+    "retriever": "fusion_paraphrase",
+    "top1": 3,
+    "top5": 4,
+    "total": 6,
+    "rows": [
+      {
+        "id": "p-transfer-money-back",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item a",
+          "annex row 4 (Unified Payments Interface (UPI)) item b",
+          "annex row 1 (Automated Teller Machines (ATMs) includi) item a"
+        ]
+      },
+      {
+        "id": "p-shop-no-confirmation",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item b",
+          "annex row 2 (Card Transaction) item b",
+          "annex row 2 (Card Transaction) item c"
+        ]
+      },
+      {
+        "id": "p-bank-silent-month",
+        "top1": false,
+        "top5": false,
+        "got": [
+          "clause 10(1)(a): Grounds for maintainability of a Complaint",
+          "clause 6(2): Centralised Receipt and Processing Centre",
+          "annex form para 6: Where / how to file a complaint"
+        ]
+      },
+      {
+        "id": "p-how-much-per-day",
+        "top1": false,
+        "top5": true,
+        "got": [
+          "annex row 3 (Immediate Payment System (IMPS)) item a",
+          "annex row 1 (Automated Teller Machines (ATMs) includi) item a",
+          "annex row 4 (Unified Payments Interface (UPI)) item a"
+        ]
+      },
+      {
+        "id": "p-accept-award",
+        "top1": false,
+        "top5": false,
+        "got": [
+          "clause 15(5): Award by the RBI Ombudsman",
+          "clause 14(7): Resolution of Complaints",
+          "clause 4(2): Appointment and Tenure of RBI Ombudsman and RBI Deputy Ombudsman"
+        ]
+      },
+      {
+        "id": "p-imps-never-credited",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 3 (Immediate Payment System (IMPS)) item a",
+          "annex form para 1: General Instructions covering the TAT :",
+          "annex row 4 (Unified Payments Interface (UPI)) item a"
         ]
       }
     ]

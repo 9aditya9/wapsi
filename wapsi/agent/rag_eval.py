@@ -32,9 +32,33 @@ CASES = [
 ]
 
 
-def score(name: str, search) -> dict:
+# The same six answers asked in a user's words rather than the regulation's.
+PARAPHRASE_CASES = [
+    {"id": "p-transfer-money-back",
+     "question": "My UPI transfer to a friend's account failed and the money never arrived. How long can the bank take to put it back?",
+     "expect": "annex row 4 (Unified Payments Interface (UPI)) item a"},
+    {"id": "p-shop-no-confirmation",
+     "question": "I paid a shop by UPI and they say they never got the confirmation. When should my money come back?",
+     "expect": "annex row 4 (Unified Payments Interface (UPI)) item b"},
+    {"id": "p-bank-silent-month",
+     "question": "The bank has been silent on my complaint for a month. Can I go to the RBI yet?",
+     "expect": "clause 10(1)(f)"},
+    {"id": "p-how-much-per-day",
+     "question": "How much does the bank pay me for each day it sits on a failed payment refund?",
+     "expect": "annex row 4 (Unified Payments Interface (UPI)) item a"},
+    {"id": "p-accept-award",
+     "question": "After the Ombudsman decides in my favour, how long do I have to accept the money?",
+     "expect": "clause 15(4)"},
+    {"id": "p-imps-never-credited",
+     "question": "Money left my account for an IMPS transfer and the other bank never credited it. What is the deadline?",
+     "expect": "annex row 3 (Immediate Payment System (IMPS)) item a"},
+]
+
+
+def score(name: str, search, cases=None) -> dict:
+    cases = cases or CASES
     rows, top1, top5 = [], 0, 0
-    for case in CASES:
+    for case in cases:
         hits = search(case["question"])
         locators = [hit.locator for hit in hits]
         hit1 = bool(locators) and locators[0].startswith(case["expect"])
@@ -42,16 +66,22 @@ def score(name: str, search) -> dict:
         top1 += hit1
         top5 += hit5
         rows.append({"id": case["id"], "top1": hit1, "top5": hit5, "got": locators[:3]})
-    return {"retriever": name, "top1": top1, "top5": top5, "total": len(CASES), "rows": rows}
+    return {"retriever": name, "top1": top1, "top5": top5, "total": len(cases), "rows": rows}
 
 
 def main() -> None:
     result = {"bm25": score("bm25", lambda q: rag.bm25(q, 5))}
+    result["bm25_paraphrase"] = score("bm25_paraphrase", lambda q: rag.bm25(q, 5), PARAPHRASE_CASES)
     if "--embeddings" in sys.argv:
         try:
             retriever = rag.EmbeddingRetriever.shared()
             result["embeddings"] = score("embeddings", lambda q: retriever.search(q, 5))
             result["fusion"] = score("fusion", lambda q: rag.fuse([rag.bm25(q, 10), retriever.search(q, 10)], 5))
+            result["embeddings_paraphrase"] = score("embeddings_paraphrase",
+                                                    lambda q: retriever.search(q, 5), PARAPHRASE_CASES)
+            result["fusion_paraphrase"] = score("fusion_paraphrase",
+                                                lambda q: rag.fuse([rag.bm25(q, 10), retriever.search(q, 10)], 5),
+                                                PARAPHRASE_CASES)
         except Exception as error:
             result["embeddings_error"] = f"{type(error).__name__}: {error}"
     out = Path("evals/rag_eval.json")
