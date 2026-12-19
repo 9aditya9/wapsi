@@ -99,9 +99,10 @@ detected -> drafted -> awaiting approval -> sent -> waiting for bank (deadline s
 
 *70 seconds, no sound, real pace. One case through the graph: each node's bar fills at the
 speed the laptop actually took, with the per-node latency table filling in beside it and the
-guard's verdict at the end. The trace is captured by `docs/capture_demo.py` and drawn by
-`docs/render_demo.py` from the timings that run recorded, so nothing in it is mocked or
-retimed - the video is 67 seconds of model time plus a three-second hold.*
+guard's verdict at the end. It is not a screen recording of a UI pretending to be fast, and it
+is not a mockup: `docs/capture_demo.py` runs the case and writes the trace with the timings
+that run produced, and `docs/render_demo.py` draws every frame from those timings. Both
+scripts are in the repo, so anyone can re-run them and check the bars against the numbers.*
 
 
 `wapsi/agent/` puts a model on top of the deterministic core without letting it
