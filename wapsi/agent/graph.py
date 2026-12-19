@@ -41,7 +41,6 @@ class CaseState(TypedDict, total=False):
     evidence: list[str]
     clauses: list[str]
     draft: str
-    critique: str
     attempts: int
     trace: list[dict[str, Any]]
     tools_called: list[str]
@@ -104,7 +103,7 @@ def _require_tools(model, messages, tools, node: str, state: CaseState) -> list[
     return results
 
 
-def build_graph(model, tools=None, max_attempts: int = 2):
+def build_graph(model, tools=None):
     """Compile the case graph around a LangChain chat model."""
     tools = tools or TOOLS
     by_name = {tool.name: tool for tool in tools}
@@ -173,21 +172,6 @@ def build_graph(model, tools=None, max_attempts: int = 2):
         _record(state, "draft", f"{len(text)} chars")
         return state
 
-    def critique(state: CaseState) -> CaseState:
-        messages = [
-            ("system", SYSTEM),
-            ("user", "Draft:\n" + state.get("draft", "") +
-                     "\n\nTool results:\n" + _compact(state.get("evidence", [])) +
-                     "\n\nList anything the draft states that the tool results do not support. "
-                     "Reply with PASS if everything is supported."),
-        ]
-        reply = model.invoke(messages)
-        text = reply.content if isinstance(reply.content, str) else str(reply.content)
-        state["critique"] = text
-        state["attempts"] = state.get("attempts", 0) + 1
-        _record(state, "critique", text[:160])
-        return state
-
     def guardrail(state: CaseState) -> CaseState:
         passed, offenders = guard.check_answer(state.get("draft", ""), state.get("evidence", []),
                                                citation_evidence=state.get("clauses", []))
@@ -205,11 +189,6 @@ def build_graph(model, tools=None, max_attempts: int = 2):
             state["failure"] = "; ".join(parts)
         _record(state, "guard", "pass" if passed else state["failure"])
         return state
-
-    def revise_or_finish(state: CaseState) -> str:
-        if state.get("failed") and state.get("attempts", 0) < max_attempts:
-            return "draft"
-        return "close"
 
     def close(state: CaseState) -> CaseState:
         _record(state, "close", "failed" if state.get("failed") else "done")
@@ -230,15 +209,14 @@ def build_graph(model, tools=None, max_attempts: int = 2):
 
     graph = StateGraph(CaseState)
     for name, node in (("ingest", ingest), ("research", research), ("assess", assess),
-                       ("draft", draft), ("critique", critique), ("guard", guardrail),
+                       ("draft", draft), ("guard", guardrail),
                        ("close", close)):
         graph.add_node(name, timed(name, node))
     graph.add_edge(START, "ingest")
     graph.add_edge("ingest", "research")
     graph.add_edge("research", "assess")
     graph.add_edge("assess", "draft")
-    graph.add_edge("draft", "critique")
-    graph.add_edge("critique", "guard")
-    graph.add_conditional_edges("guard", revise_or_finish, {"draft": "draft", "close": "close"})
+    graph.add_edge("draft", "guard")
+    graph.add_edge("guard", "close")
     graph.add_edge("close", END)
     return graph.compile()

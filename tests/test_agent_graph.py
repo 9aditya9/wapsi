@@ -71,3 +71,13 @@ def test_the_tools_compute_from_the_rule_table():
     result = pay.invoke({"rail": "upi_transfer", "transaction_date": "2026-11-18",
                          "as_of": "2026-11-30"})
     assert '"owed_paise": 110000' in result
+
+
+def test_the_graph_has_no_critique_step():
+    """The critique node changed nothing and cost a model call, so it was removed."""
+    model = ScriptedModel()
+    graph = build_graph(model)
+    state = graph.invoke({"question": "What does the bank owe?", "as_of": "2026-11-30"})
+    nodes = [step["node"] for step in state["trace"]]
+    assert "critique" not in nodes
+    assert nodes[-1] == "close"

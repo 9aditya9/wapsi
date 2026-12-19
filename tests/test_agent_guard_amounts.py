@@ -68,3 +68,19 @@ def test_legitimate_forms_still_pass():
     ]:
         passed, offenders = guard.check_answer(text, EVIDENCE)
         assert passed, (text, offenders)
+
+
+def test_the_gross_figure_is_not_allowed_when_the_tool_says_what_is_owed():
+    """Gross 1,100, paid 600, owed 500: stating the gross is true and wrong."""
+    evidence = [json.dumps({"gross_rupees": "1100.00", "paid_rupees": "600.00",
+                            "owed_rupees": "500.00"})]
+    passed, offenders = guard.check_answer("The bank owes you Rs. 1,100.00.", evidence)
+    assert not passed
+    assert "1100.00" in offenders["money"]
+
+
+def test_the_owed_figure_is_allowed():
+    evidence = [json.dumps({"gross_rupees": "1100.00", "paid_rupees": "600.00",
+                            "owed_rupees": "500.00"})]
+    passed, offenders = guard.check_answer("The bank owes you Rs. 500.00.", evidence)
+    assert passed, offenders

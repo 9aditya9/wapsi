@@ -145,7 +145,11 @@ def _paise_fields(payload: object, found: set[str]) -> None:
             _paise_fields(item, found)
 
 
-_MONEY_KEY = re.compile(r"(rupees?|amount|owed|paid|gross|fee)", re.IGNORECASE)
+# Only the figures a tool designated as quotable. A tool result can contain the
+# gross, the amount already paid and the amount still owed; a draft that states
+# the gross has stated a true number and the wrong one. The guard allows the
+# figures the tool marked for quoting, not every figure it happened to return.
+_MONEY_KEY = re.compile(r"^(owed_rupees|daily_compensation_rupees|quote_rupees)$", re.IGNORECASE)
 
 
 def _money_fields(payload: object, found: set[str]) -> None:
@@ -157,7 +161,7 @@ def _money_fields(payload: object, found: set[str]) -> None:
     """
     if isinstance(payload, dict):
         for key, value in payload.items():
-            if isinstance(key, str) and _MONEY_KEY.search(key) and "paise" not in key.casefold():
+            if isinstance(key, str) and _MONEY_KEY.match(key):
                 if isinstance(value, (int, float)):
                     found.add(normalise(str(value)))
                 elif isinstance(value, str):
@@ -217,6 +221,7 @@ _ANNEX = re.compile(
 _RULE_REF = re.compile(r"\brule\s*(?:id|no\.?|number)?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9./()-]{0,})", re.IGNORECASE)
 _CLAUSE = re.compile(
     r"\b(?:clause|paragraph|para|section)\s*([0-9]+(?:\.[0-9]+)*)"
+    r"\s*(?:\(\s*([0-9a-z]+)\s*\))?"
     r"\s*(?:\(\s*([0-9a-z]+)\s*\))?",
     re.IGNORECASE)
 
@@ -253,7 +258,7 @@ def citations_in(text: str) -> list[str]:
         else:
             add(_normalise_citation(value))
     for match in _CLAUSE.finditer(text or ""):
-        sub = match.group(2) or ""
+        sub = (match.group(2) or "") + (match.group(3) or "")
         add("clause" + _normalise_citation(match.group(1) + sub))
     return found
 

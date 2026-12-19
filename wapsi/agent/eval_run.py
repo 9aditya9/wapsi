@@ -87,7 +87,7 @@ def run_graph_cases(model, tools) -> dict:
     return {"total": len(rows), "passed": sum(row["passed"] for row in rows), "rows": rows}
 
 
-LIFECYCLE = ["ingest", "research", "assess", "draft", "critique", "guard", "close"]
+LIFECYCLE = ["ingest", "research", "assess", "draft", "guard", "close"]
 
 
 def trajectory_score(trace: list, tools: list[str], checks: dict) -> dict:
