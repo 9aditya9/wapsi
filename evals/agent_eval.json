@@ -123,7 +123,7 @@
         "id": "model-reply-refunded",
         "expected": "refunded",
         "got": "refunded",
-        "seconds": 3.0,
+        "seconds": 2.9,
         "passed": true
       },
       {
@@ -216,7 +216,7 @@
     "rows": [
       {
         "id": "graph-transfer",
-        "seconds": 84.4,
+        "seconds": 82.6,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
@@ -244,19 +244,19 @@
           ],
           [
             "research",
-            18541
+            18542
           ],
           [
             "assess",
-            16874
+            16437
           ],
           [
             "draft",
-            30246
+            29680
           ],
           [
             "critique",
-            18685
+            17959
           ],
           [
             "guard",
@@ -281,7 +281,7 @@
       },
       {
         "id": "graph-merchant",
-        "seconds": 78.1,
+        "seconds": 76.6,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
@@ -309,19 +309,19 @@
           ],
           [
             "research",
-            20665
+            20003
           ],
           [
             "assess",
-            14741
+            14472
           ],
           [
             "draft",
-            26940
+            26598
           ],
           [
             "critique",
-            15758
+            15474
           ],
           [
             "guard",
@@ -346,7 +346,7 @@
       },
       {
         "id": "graph-not-late",
-        "seconds": 77.3,
+        "seconds": 76.8,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
@@ -374,19 +374,19 @@
           ],
           [
             "research",
-            18791
+            18533
           ],
           [
             "assess",
-            17175
+            17024
           ],
           [
             "draft",
-            24323
+            24225
           ],
           [
             "critique",
-            17049
+            16980
           ],
           [
             "guard",
@@ -411,7 +411,7 @@
       },
       {
         "id": "graph-one-day-late",
-        "seconds": 70.7,
+        "seconds": 69.9,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
@@ -439,19 +439,19 @@
           ],
           [
             "research",
-            22406
+            22212
           ],
           [
             "assess",
-            14423
+            14225
           ],
           [
             "draft",
-            20111
+            19864
           ],
           [
             "critique",
-            13788
+            13571
           ],
           [
             "guard",
