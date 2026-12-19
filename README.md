@@ -95,6 +95,15 @@ detected -> drafted -> awaiting approval -> sent -> waiting for bank (deadline s
 
 ## The agent layer
 
+<a href="docs/demo-agentic.mp4"><img src="docs/demo-agentic-poster.png" alt="One case through the agent graph at real pace, with the per-node latency table beside it" width="720"></a>
+
+*70 seconds, no sound, real pace. One case through the graph: each node's bar fills at the
+speed the laptop actually took, with the per-node latency table filling in beside it and the
+guard's verdict at the end. The trace is captured by `docs/capture_demo.py` and drawn by
+`docs/render_demo.py` from the timings that run recorded, so nothing in it is mocked or
+retimed - the video is 67 seconds of model time plus a three-second hold.*
+
+
 `wapsi/agent/` puts a model on top of the deterministic core without letting it
 do arithmetic. The model reads, decides and drafts; every figure comes from a
 tool, and the run fails if the answer states one the tools did not return.
