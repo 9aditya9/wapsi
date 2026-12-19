@@ -11,7 +11,9 @@ import json
 import time
 from typing import Any, TypedDict
 
+from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
 
 from wapsi.agent import guard
 from wapsi.agent.retrieval_tool import search_rules
@@ -42,6 +44,7 @@ class CaseState(TypedDict, total=False):
     clauses: list[str]
     draft: str
     attempts: int
+    approval: str
     trace: list[dict[str, Any]]
     tools_called: list[str]
     failed: bool
@@ -106,8 +109,23 @@ def _require_tools(model, messages, tools, node: str, state: CaseState) -> list[
     return results
 
 
-def build_graph(model, tools=None, max_attempts: int = 2):
-    """Compile the case graph around a LangChain chat model."""
+def case_config(case_id: str) -> dict:
+    """The config that ties a case to its own checkpoint thread."""
+    return {"configurable": {"thread_id": case_id}}
+
+
+def build_graph(model, tools=None, max_attempts: int = 2, checkpointer=None,
+                require_approval: bool = False):
+    """Compile the case graph around a LangChain chat model.
+
+    With `require_approval`, the graph stops at a human gate using LangGraph's
+    own `interrupt()` and a checkpointer, instead of stopping by convention: the
+    run is durable at every node transition, and the approval is a resumable
+    pause rather than a draft left sitting in a variable. The Postgres case
+    table stays the audit record of what happened; the checkpointer is the
+    execution state that makes the pause and the resume possible. They are
+    different things and both are kept.
+    """
     tools = tools or TOOLS
     by_name = {tool.name: tool for tool in tools}
 
@@ -201,6 +219,28 @@ def build_graph(model, tools=None, max_attempts: int = 2):
         _record(state, "guard", "pass" if passed else state["failure"])
         return state
 
+    def approval(state: CaseState) -> CaseState:
+        """The human gate, as a LangGraph interrupt rather than a convention.
+
+        `interrupt()` raises out of the node and the checkpointer saves the run
+        where it stands, so the process can die here and resume later with
+        `Command(resume=...)`. Whatever the person answers comes back as the
+        return value of the same call.
+        """
+        decision = interrupt({
+            "awaiting": "approval",
+            "draft": state.get("draft", ""),
+            "failure": state.get("failure", ""),
+        })
+        answer = str(decision).strip().lower()
+        state["approval"] = answer
+        _record(state, "approval", f"decision={answer or 'empty'}")
+        if answer not in {"approve", "approved", "yes", "send"}:
+            state["failed"] = True
+            existing = state.get("failure") or ""
+            state["failure"] = "; ".join(part for part in (existing, "approval refused") if part)
+        return state
+
     def close(state: CaseState) -> CaseState:
         _record(state, "close", "failed" if state.get("failed") else "done")
         return state
@@ -219,9 +259,12 @@ def build_graph(model, tools=None, max_attempts: int = 2):
         return wrapped
 
     graph = StateGraph(CaseState)
-    for name, node in (("ingest", ingest), ("research", research), ("assess", assess),
-                       ("draft", draft), ("guard", guardrail),
-                       ("close", close)):
+    nodes = [("ingest", ingest), ("research", research), ("assess", assess),
+             ("draft", draft), ("guard", guardrail)]
+    if require_approval:
+        nodes.append(("approval", approval))
+    nodes.append(("close", close))
+    for name, node in nodes:
         graph.add_node(name, timed(name, node))
     graph.add_edge(START, "ingest")
     graph.add_edge("ingest", "research")
@@ -239,9 +282,19 @@ def build_graph(model, tools=None, max_attempts: int = 2):
         if state.get("guard_failed") and not state.get("step_failed") \
                 and state.get("attempts", 0) < max_attempts:
             return "draft"
-        return "close"
+        if state.get("failed"):
+            return "close"
+        return "approval" if require_approval else "close"
 
+    after_guard = "approval" if require_approval else "close"
+    routes = {"draft": "draft", "close": "close"}
+    if require_approval:
+        routes["approval"] = "approval"
     graph.add_edge("draft", "guard")
-    graph.add_conditional_edges("guard", revise_or_finish, {"draft": "draft", "close": "close"})
+    graph.add_conditional_edges("guard", revise_or_finish, routes)
+    if require_approval:
+        graph.add_edge("approval", "close")
     graph.add_edge("close", END)
-    return graph.compile()
+    if require_approval and checkpointer is None:
+        checkpointer = InMemorySaver()
+    return graph.compile(checkpointer=checkpointer)

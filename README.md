@@ -111,6 +111,40 @@ measured it across all four cases was stopped when the model was removed. And th
 chunking that improved retrieval is a measured finding in `rag_eval.py`, not yet a change in
 the agent's retrieval path.
 
+## Checkpoints, and the human gate
+
+The graph can stop for a person and pick up later, using LangGraph's own machinery rather than
+a convention:
+
+```python
+graph = build_graph(model, require_approval=True)      # InMemorySaver if none is passed
+config = case_config("case-123")                       # one thread per case
+state = graph.invoke({"question": ..., "as_of": ...}, config)
+# ... paused at the gate; the process can die here ...
+state = graph.invoke(Command(resume="approve"), config)
+```
+
+`require_approval=True` adds an `approval` node that calls `interrupt()`. The checkpointer
+saves the run where it stands, so the pause survives the process: `tests/test_agent_checkpoint.py`
+runs a case to the gate, closes the SQLite connection, opens a new one in a second graph, and
+resumes - and asserts that `research` did not run a second time, which is the difference between
+resuming and starting over.
+
+Which saver is which:
+
+- `InMemorySaver` in tests and in the eval, because it is free and the run is in one process.
+- `SqliteSaver` in the restart test, because a file survives the process and that is the thing
+  being tested.
+- A persistent saver is the production choice - SQLite or the Postgres saver - for the same
+  reason: an in-memory checkpoint dies with the process, so a paused case would be lost exactly
+  when it matters.
+
+The checkpointer is **execution state**, not the audit record. The Postgres case table stays
+what it was: the durable record of what was claimed, computed, approved and sent, readable
+years later and independent of the framework. The checkpointer answers "where was this run
+when it stopped", and it is disposable in a way the audit record is not. Both are kept, and
+neither replaces the other.
+
 ## Running the agent layer
 
 The agent layer is code that needs a model, and it does not carry one. Point it at any
