@@ -155,25 +155,34 @@ def run_model_reply_cases(model) -> dict:
     return {"total": len(rows), "passed": passed, "rows": rows}
 
 
+# The two readers use different words for the same outcome. One label set, one
+# mapping, so the score is a comparison rather than two scores against two
+# different answers.
+REGEX_LABELS = {"need_info": "needs_more_information"}
+
+
 def run_heldout(model) -> dict:
-    """Regex and model on the same unseen replies, scored against the same labels."""
+    """Regex and model on the same unseen replies, scored against one label set."""
     classify = next(tool for tool in TOOLS if tool.name == "classify_bank_reply")
     rows = []
     regex_hits = model_hits = 0
     for case in eval_set.HELDOUT_REPLY_CASES:
-        got_regex = json.loads(classify.invoke({"text": case["text"]})).get("kind")
+        raw_regex = json.loads(classify.invoke({"text": case["text"]})).get("kind")
+        got_regex = REGEX_LABELS.get(raw_regex, raw_regex)
         reply = model.invoke([("user", MODEL_REPLY_PROMPT.format(text=case["text"]))])
         text = (reply.content or "").strip().casefold()
         label = next((name for name in ("refunded", "rejected", "needs_more_information", "stall")
                       if name in text), text[:30])
-        regex_ok = got_regex == case["expect_regex"]
-        model_ok = label == case["expect_model"]
+        regex_ok = got_regex == case["expect"]
+        model_ok = label == case["expect"]
         regex_hits += regex_ok
         model_hits += model_ok
-        rows.append({"id": case["id"], "regex": got_regex, "regex_ok": regex_ok,
-                     "model": label, "model_ok": model_ok,
-                     "expect_regex": case["expect_regex"], "expect_model": case["expect_model"]})
-    return {"total": len(rows), "regex_passed": regex_hits, "model_passed": model_hits, "rows": rows}
+        rows.append({"id": case["id"], "regex": got_regex, "regex_raw": raw_regex,
+                     "regex_ok": regex_ok, "model": label, "model_ok": model_ok,
+                     "expect": case["expect"]})
+    return {"total": len(rows), "regex_passed": regex_hits, "model_passed": model_hits,
+            "label_set": sorted({case["expect"] for case in eval_set.HELDOUT_REPLY_CASES}),
+            "rows": rows}
 
 
 def main(with_model: bool = False) -> None:

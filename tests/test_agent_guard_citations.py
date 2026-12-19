@@ -22,7 +22,7 @@ EVIDENCE = [json.dumps({
     "owed_paise": 10000,
     "owed_rupees": "100.00",
     "days_late": 10,
-    "evidence": "Clause 10(1)(f) of the Ombudsman Scheme.",
+    "evidence": "Clause 10(1)(f) of the Ombudsman Scheme; Annex 4(a).",
 })]
 
 

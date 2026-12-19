@@ -145,15 +145,43 @@ def _paise_fields(payload: object, found: set[str]) -> None:
             _paise_fields(item, found)
 
 
+_MONEY_KEY = re.compile(r"(rupees?|amount|owed|paid|gross|fee)", re.IGNORECASE)
+
+
+def _money_fields(payload: object, found: set[str]) -> None:
+    """Read rupee fields by name: {"owed_rupees": "500.00"} states five hundred rupees.
+
+    The text scan needs a currency marker next to the digits, and a JSON field
+    carries its unit in the key instead, so the value alone would look like a
+    bare number. A field named owed_rupees is an amount, and is read as one.
+    """
+    if isinstance(payload, dict):
+        for key, value in payload.items():
+            if isinstance(key, str) and _MONEY_KEY.search(key) and "paise" not in key.casefold():
+                if isinstance(value, (int, float)):
+                    found.add(normalise(str(value)))
+                elif isinstance(value, str):
+                    amount = normalise(value.replace("Rs.", "").replace("Rs", "").strip())
+                    if amount:
+                        found.add(amount)
+            _money_fields(value, found)
+    elif isinstance(payload, list):
+        for value in payload:
+            _money_fields(value, found)
+
+
 def evidence_amounts(item: object) -> set[str]:
     """Every amount a tool result states, in rupees, including paise fields."""
     found: set[str] = set()
     text = item if isinstance(item, str) else str(item)
     found.update(amounts_in(text))
     try:
-        _paise_fields(json.loads(text), found)
+        payload = json.loads(text)
     except (ValueError, TypeError):
-        pass
+        payload = None
+    if payload is not None:
+        _paise_fields(payload, found)
+        _money_fields(payload, found)
     return found
 
 
@@ -175,11 +203,18 @@ def check(text: str, evidence: list[str]) -> tuple[bool, list[str]]:
 # Rule ids, annex rows, clause and paragraph references all count: an invented
 # "Annex 4(c)" is as damaging as an invented amount.
 _RULE_ID = re.compile(r"\bRBI[-/][A-Z0-9./-]{3,}\b|\bDPSS\.[A-Za-z0-9./-]{3,}\b", re.IGNORECASE)
+# Any other identifier-shaped token is checked too, and fails unless a tool
+# returned it. Restricting the check to ids that start RBI- or DPSS- meant a
+# draft could cite "RAI-RULE-ID-UPI-MERCHANT-4B" - a fabricated id with a
+# plausible shape - and the guard passed it, because it only recognised the
+# prefixes it had thought of. An id the guard does not know is an id nobody
+# verified.
+_ID_TOKEN = re.compile(r"\b[A-Z][A-Z0-9]*(?:[-/][A-Z0-9]+){1,}\b")
 _ANNEX = re.compile(
     r"\b(?:annex(?:ure)?)[_\s]*(?:row[_\s]*)?([0-9]+)[_\s]*"
     r"(?:\([_\s]*([a-z])[_\s]*\)|[^\n]{0,80}?\bitem[_\s]*([a-z])\b)?",
     re.IGNORECASE)
-_RULE_REF = re.compile(r"\brule\s*(?:id|no\.?|number)?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9./-]{2,})", re.IGNORECASE)
+_RULE_REF = re.compile(r"\brule\s*(?:id|no\.?|number)?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9./()-]{0,})", re.IGNORECASE)
 _CLAUSE = re.compile(
     r"\b(?:clause|paragraph|para|section)\s*([0-9]+(?:\.[0-9]+)*)"
     r"\s*(?:\(\s*([0-9a-z]+)\s*\))?",
@@ -201,13 +236,22 @@ def citations_in(text: str) -> list[str]:
 
     for match in _RULE_ID.finditer(text or ""):
         add(match.group(0))
+    for match in _ID_TOKEN.finditer(text or ""):
+        if any(char.isdigit() for char in match.group(0)):
+            add(match.group(0))
     for match in _ANNEX.finditer(text or ""):
         row = match.group(1)
         item = match.group(2) or match.group(3) or ""
         add("annex" + _normalise_citation(row + item))
     for match in _RULE_REF.finditer(text or ""):
-        if re.search(r"\d", match.group(1)):
-            add(_normalise_citation(match.group(1)))
+        value = match.group(1)
+        if not re.search(r"\d", value):
+            continue
+        if "(" in value:
+            # "rule 10(1)(f)" is a clause reference written with the wrong noun.
+            add("clause" + _normalise_citation(value))
+        else:
+            add(_normalise_citation(value))
     for match in _CLAUSE.finditer(text or ""):
         sub = match.group(2) or ""
         add("clause" + _normalise_citation(match.group(1) + sub))

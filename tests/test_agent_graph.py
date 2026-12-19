@@ -31,6 +31,12 @@ class ScriptedModel:
                  "args": {"rail": "upi_transfer", "transaction_date": "2026-11-18",
                           "as_of": "2026-11-30"}, "id": "c2"},
             ])
+        if "compute_compensation" in prompt:
+            return AIMessage(content="", tool_calls=[
+                {"name": "compute_compensation",
+                 "args": {"rail": "upi_transfer", "transaction_date": "2026-11-18",
+                          "as_of": "2026-11-30"}, "id": "c3"},
+            ])
         if "Write the short complaint" in prompt:
             amount = self.invent or "1,100.00"
             return AIMessage(content=f"Under RBI-TAT-UPI-4A (annex 4(a)) the bank owes {amount} rupees.")

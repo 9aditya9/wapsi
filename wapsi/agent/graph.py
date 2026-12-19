@@ -191,8 +191,12 @@ def build_graph(model, tools=None, max_attempts: int = 2):
     def guardrail(state: CaseState) -> CaseState:
         passed, offenders = guard.check_answer(state.get("draft", ""), state.get("evidence", []),
                                                citation_evidence=state.get("clauses", []))
-        state["failed"] = not passed
-        if not passed:
+        # A node that already failed the run (a step that answered without
+        # calling a tool) must stay failed: this line used to overwrite it, so a
+        # run that never called a tool closed as done.
+        already_failed = bool(state.get("failed"))
+        state["failed"] = already_failed or not passed
+        if not passed and not already_failed:
             parts = []
             if offenders["money"]:
                 parts.append("untraceable amounts: " + ", ".join(offenders["money"]))
