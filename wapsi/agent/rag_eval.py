@@ -69,9 +69,22 @@ def score(name: str, search, cases=None) -> dict:
     return {"retriever": name, "top1": top1, "top5": top5, "total": len(cases), "rows": rows}
 
 
+def fine_bm25(question: str, limit: int = 5) -> list[rag.Hit]:
+    from wapsi.agent import chunking
+    from wapsi import retrieval as core
+
+    global _FINE
+    if "_FINE" not in globals():
+        _FINE = chunking.fine_index()
+    ranked = _FINE.search_scored(question, limit)
+    return [rag.Hit(passage.locator, passage.text, float(score)) for score, passage in ranked]
+
+
 def main() -> None:
     result = {"bm25": score("bm25", lambda q: rag.bm25(q, 5))}
     result["bm25_paraphrase"] = score("bm25_paraphrase", lambda q: rag.bm25(q, 5), PARAPHRASE_CASES)
+    result["bm25_fine"] = score("bm25_fine", lambda q: fine_bm25(q, 5))
+    result["bm25_fine_paraphrase"] = score("bm25_fine_paraphrase", lambda q: fine_bm25(q, 5), PARAPHRASE_CASES)
     if "--embeddings" in sys.argv:
         try:
             retriever = rag.EmbeddingRetriever.shared()
