@@ -22,7 +22,13 @@ class ScriptedModel:
         return self
 
     def invoke(self, messages):
-        prompt = messages[-1][1] if isinstance(messages[-1], tuple) else messages[-1].content
+        # Match against the whole conversation, not the last message: a retry
+        # appends the guard's complaint, so the original instruction is no longer
+        # the final message and a last-message matcher falls through to "PASS".
+        parts = []
+        for message in messages:
+            parts.append(message[1] if isinstance(message, tuple) else getattr(message, "content", ""))
+        prompt = "\n".join(str(part) for part in parts)
         self.calls.append(prompt[:40])
         if "lookup_rule" in prompt:
             return AIMessage(content="", tool_calls=[

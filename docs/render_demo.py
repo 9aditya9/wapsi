@@ -17,18 +17,17 @@ BIG = font("DejaVuSansMono-Bold.ttf", 46)
 W, H, FPS = 1280, 760, 5
 BG, PANEL, INK, MUTED, TEAL, AMBER = "#0a1a26", "#12293a", "#e9f2f7", "#9db4c4", "#35c0a0", "#f0b429"
 
-data = json.load(open("/home/kitretsu/agentic_demo.json"))
-nodes, seen = [], {}
+HERE = pathlib.Path(__file__).resolve().parent
+data = json.load(open(HERE / "agentic_demo_trace.json"))
+# Repeated nodes are kept as separate rows. A retry is the interesting part of a
+# case, and merging "draft" twice into one row would hide that the guard refused
+# the first one and the model was asked again.
+nodes, counts = [], {}
 for entry in data["trace"]:
     name = entry["node"]
-    if name in seen:
-        seen[name]["ms"] += entry["ms"]
-        if entry.get("detail"):
-            seen[name]["detail"] = entry["detail"]
-    else:
-        item = {"node": name, "ms": entry["ms"], "detail": entry.get("detail", "")}
-        seen[name] = item
-        nodes.append(item)
+    counts[name] = counts.get(name, 0) + 1
+    label = name if counts[name] == 1 else f"{name} (retry {counts[name] - 1})"
+    nodes.append({"node": label, "ms": entry["ms"], "detail": entry.get("detail", "")})
 
 total_ms = sum(n["ms"] for n in nodes) or data["total_ms"]
 start = 0.0
@@ -139,15 +138,15 @@ for i in range(frame_count):
     d.line([(40, 664), (1240, 664)], fill="#2c4b60")
     d.text((40, 680), "Model: Qwen2.5-7B-Instruct, 4-bit, llama.cpp, 4 CPU threads on a laptop. Every figure computed by code, not the model.",
            font=SMALL, fill=MUTED)
-    d.text((40, 704), f"Case from evals/agent_eval.json · {data['tools_called']} · wall clock {total_ms/1000:.1f} s · branch agentic, 19 Dec 2026",
+    d.text((40, 704), f"Case: GRAPH_CASES[3] in wapsi/agent/eval_set.py · tools {data['tools_called']} · wall clock {total_ms/1000:.1f} s · branch agentic, 19 Dec 2026",
            font=SMALL, fill="#7b8c99")
 
     img.save(frames_dir / f"{i:04d}.png")
     if abs(t - total_ms / 1000 * 0.62) < 1 / FPS:
-        img.save("/home/kitretsu/wapsi/docs/demo-agentic-poster.png")
+        img.save(HERE / "demo-agentic-poster.png")
 
 ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-out = "/home/kitretsu/wapsi/docs/demo-agentic.mp4"
+out = str(HERE / "demo-agentic.mp4")
 subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-framerate", str(FPS),
                 "-i", str(frames_dir / "%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p",
                 "-crf", "30", "-movflags", "+faststart", out], check=True)

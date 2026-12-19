@@ -24,5 +24,5 @@ payload = {
     "failed": state.get("failed", False),
     "failure": state.get("failure", ""),
 }
-pathlib.Path("/home/kitretsu/agentic_demo.json").write_text(json.dumps(payload, indent=2))
+pathlib.Path(__file__).with_name("agentic_demo_trace.json").write_text(json.dumps(payload, indent=2))
 print("captured", len(trace), "nodes", total, "ms")

@@ -45,6 +45,8 @@ class CaseState(TypedDict, total=False):
     trace: list[dict[str, Any]]
     tools_called: list[str]
     failed: bool
+    step_failed: bool
+    guard_failed: bool
     failure: str
 
 
@@ -98,12 +100,13 @@ def _require_tools(model, messages, tools, node: str, state: CaseState) -> list[
     results, _ = _tool_call(model, nudge, tools, called)
     state.setdefault("tools_called", []).extend(called)
     if not results:
+        state["step_failed"] = True
         state["failed"] = True
         state["failure"] = f"{node}: the model answered without calling a tool"
     return results
 
 
-def build_graph(model, tools=None):
+def build_graph(model, tools=None, max_attempts: int = 2):
     """Compile the case graph around a LangChain chat model."""
     tools = tools or TOOLS
     by_name = {tool.name: tool for tool in tools}
@@ -164,10 +167,14 @@ def build_graph(model, tools=None):
                      "\nWrite the short complaint or answer. Cite the annex row and rule id. "
                      "Do not state any amount that is not in the tool results."),
         ]
+        if state.get("failure"):
+            # A re-draft after the guard refused the last one. The guard's own
+            # complaint goes in the prompt, because asking again with the same
+            # words is how the model repeats the same mistake.
+            messages.append(("user", f"The previous draft was refused: {state['failure']}. "
+                                     "Rewrite it without that error."))
         reply = model.invoke(messages)
         text = reply.content if isinstance(reply.content, str) else str(reply.content)
-        if state.get("critique"):
-            text = f"{text}"
         state["draft"] = text
         _record(state, "draft", f"{len(text)} chars")
         return state
@@ -178,15 +185,19 @@ def build_graph(model, tools=None):
         # A node that already failed the run (a step that answered without
         # calling a tool) must stay failed: this line used to overwrite it, so a
         # run that never called a tool closed as done.
-        already_failed = bool(state.get("failed"))
-        state["failed"] = already_failed or not passed
-        if not passed and not already_failed:
+        state["guard_failed"] = not passed
+        state["failed"] = bool(state.get("step_failed")) or not passed
+        if not passed:
+            state["attempts"] = state.get("attempts", 0) + 1
             parts = []
             if offenders["money"]:
                 parts.append("untraceable amounts: " + ", ".join(offenders["money"]))
             if offenders["citations"]:
                 parts.append("unsupported citations: " + ", ".join(offenders["citations"]))
-            state["failure"] = "; ".join(parts)
+            # Keep what an earlier node said: a run can fail for more than one
+            # reason and the first one is often the real one.
+            existing = state.get("failure") or ""
+            state["failure"] = "; ".join(part for part in (existing, "; ".join(parts)) if part)
         _record(state, "guard", "pass" if passed else state["failure"])
         return state
 
@@ -216,7 +227,21 @@ def build_graph(model, tools=None):
     graph.add_edge("ingest", "research")
     graph.add_edge("research", "assess")
     graph.add_edge("assess", "draft")
+    def revise_or_finish(state: CaseState) -> str:
+        """One re-draft when the guard refused the last one, then stop.
+
+        The retry exists for a spelling error in an id, which the guard is right
+        to refuse and a model can fix when it is told what it got wrong. It does
+        not loop: the second refusal closes the run as failed. A step failure -
+        a node that answered without calling a tool - is not retried here,
+        because asking again with the same prompt gets the same answer.
+        """
+        if state.get("guard_failed") and not state.get("step_failed") \
+                and state.get("attempts", 0) < max_attempts:
+            return "draft"
+        return "close"
+
     graph.add_edge("draft", "guard")
-    graph.add_edge("guard", "close")
+    graph.add_conditional_edges("guard", revise_or_finish, {"draft": "draft", "close": "close"})
     graph.add_edge("close", END)
     return graph.compile()
