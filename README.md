@@ -144,13 +144,18 @@ tool, and the run fails if the answer states one the tools did not return.
   environment, so a local server today and a hosted OpenAI-compatible endpoint
   later are the same code.
 
-Run it against a local model:
+Point it at an OpenAI-compatible endpoint:
 
 ```sh
-python -m llama_cpp.server --model qwen2.5-7b-instruct-q4_k_m.gguf \
-  --chat_format chatml-function-calling --n_ctx 4096 --n_threads 8
-export WAPSI_LLM_BASE_URL=http://127.0.0.1:8080/v1 WAPSI_LLM_MODEL=qwen2.5-7b-instruct
+export WAPSI_LLM_BASE_URL=https://your-endpoint/v1
+export WAPSI_LLM_MODEL=your-model-name
+export WAPSI_LLM_API_KEY=...        # omit for a local endpoint that needs none
 ```
+
+Any server that speaks the OpenAI chat-completions API works, a local one or a hosted one; the
+code does not know the difference. No model is configured in this repo and none is bundled, so
+the eval runs that need one will not run until those variables are set. The graph tests do run,
+because they use a deterministic fake model.
 
 ### What broke, and how it was found
 
