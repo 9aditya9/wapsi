@@ -63,3 +63,22 @@ def fuse(rankings: list[list[Hit]], limit: int = 5, k: int = 60) -> list[Hit]:
             seen.setdefault(key, hit)
     ordered = sorted(totals.items(), key=lambda item: -item[1])[:limit]
     return [Hit(seen[key].locator, seen[key].text, round(score, 6)) for key, score in ordered]
+
+
+EXPANSION_PROMPT = (
+    "Rewrite the question below as search terms in the vocabulary of Indian banking "
+    "regulation: use words such as complainant, maintainability, grounds, auto-reversal, "
+    "turnaround time, Ombudsman, Regulated Entity, sub-clause. Output only the search "
+    "terms on one line, no explanation.\n\nQuestion: {question}"
+)
+
+
+def expand(question: str, model) -> tuple[str, str]:
+    """Ask the model for the regulation's words, then let BM25 do the searching.
+
+    The model does language, code does the ranking: the expansion is logged so a
+    reader can see exactly what it turned the question into.
+    """
+    reply = model.invoke([("user", EXPANSION_PROMPT.format(question=question))])
+    text = (reply.content or "").strip().splitlines()[0] if reply.content else ""
+    return text[:400], question

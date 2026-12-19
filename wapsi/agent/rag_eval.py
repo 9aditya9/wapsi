@@ -80,6 +80,21 @@ def fine_bm25(question: str, limit: int = 5) -> list[rag.Hit]:
     return [rag.Hit(passage.locator, passage.text, float(score)) for score, passage in ranked]
 
 
+def expanded_score(name: str, model, cases) -> dict:
+    rows, top1, top5 = [], 0, 0
+    for case in cases:
+        expanded, _ = rag.expand(case["question"], model)
+        hits = rag.bm25(expanded, 5)
+        locators = [hit.locator for hit in hits]
+        hit1 = bool(locators) and locators[0].startswith(case["expect"])
+        hit5 = any(locator.startswith(case["expect"]) for locator in locators[:5])
+        top1 += hit1
+        top5 += hit5
+        rows.append({"id": case["id"], "top1": hit1, "top5": hit5,
+                     "expanded": expanded, "got": locators[:3]})
+    return {"retriever": name, "top1": top1, "top5": top5, "total": len(cases), "rows": rows}
+
+
 def main() -> None:
     result = {"bm25": score("bm25", lambda q: rag.bm25(q, 5))}
     result["bm25_paraphrase"] = score("bm25_paraphrase", lambda q: rag.bm25(q, 5), PARAPHRASE_CASES)
@@ -97,6 +112,11 @@ def main() -> None:
                                                 PARAPHRASE_CASES)
         except Exception as error:
             result["embeddings_error"] = f"{type(error).__name__}: {error}"
+    if "--expand" in sys.argv:
+        from wapsi.agent.config import ModelConfig
+        model = ModelConfig.from_env().chat()
+        result["bm25_expanded"] = expanded_score("bm25_expanded", model, CASES)
+        result["bm25_expanded_paraphrase"] = expanded_score("bm25_expanded_paraphrase", model, PARAPHRASE_CASES)
     out = Path("evals/rag_eval.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2))
@@ -106,6 +126,8 @@ def main() -> None:
             for row in block["rows"]:
                 mark = "OK " if row["top1"] else ("top5" if row["top5"] else "MISS")
                 print(f"   {mark} {row['id']:<32} {row['got'][0] if row['got'] else '-'}")
+                if row.get("expanded"):
+                    print(f"        expanded: {row['expanded'][:120]}")
         elif isinstance(block, str):
             print(name, block)
 

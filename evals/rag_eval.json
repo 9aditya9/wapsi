@@ -271,274 +271,150 @@
       }
     ]
   },
-  "embeddings": {
-    "retriever": "embeddings",
-    "top1": 3,
-    "top5": 5,
+  "bm25_expanded": {
+    "retriever": "bm25_expanded",
+    "top1": 1,
+    "top5": 2,
     "total": 6,
     "rows": [
       {
         "id": "transfer-reversal-timeline",
-        "top1": true,
-        "top5": true,
+        "top1": false,
+        "top5": false,
+        "expanded": "auto-reversal, turnaround time, Regulated Entity, Ombudsman, complainant, grounds, maintainability",
         "got": [
-          "annex row 4 (Unified Payments Interface (UPI)) item a",
-          "annex form para 2: General Instructions covering the TAT :",
-          "annex form para 1: General Instructions covering the TAT :"
+          "clause 9: Grounds of Complaint",
+          "clause 12(2)(b): Initial Scrutiny, Maintainability and Registration of Complaints",
+          "clause 12(3): Initial Scrutiny, Maintainability and Registration of Complaints"
         ]
       },
       {
         "id": "merchant-confirmation-timeline",
-        "top1": true,
-        "top5": true,
+        "top1": false,
+        "top5": false,
+        "expanded": "complainant, turnaround time, auto-reversal, grounds, Ombudsman, Regulated Entity, sub-clause",
         "got": [
-          "annex row 4 (Unified Payments Interface (UPI)) item b",
-          "annex row 4 (Unified Payments Interface (UPI)) item b",
-          "annex row 4 (Unified Payments Interface (UPI)) item a"
+          "clause 14(3): Resolution of Complaints",
+          "clause 10(1)(g): Grounds for maintainability of a Complaint",
+          "clause 9: Grounds of Complaint"
         ]
       },
       {
         "id": "ombudsman-no-reply",
         "top1": false,
         "top5": false,
+        "expanded": "complainant Ombudsman turnaround time maintainability sub-clause",
         "got": [
-          "annex form para 2: Time limits for filing a complaint",
-          "paragraph 6: Customers who do not get the benefit of redress of the failure as defi",
-          "clause 8(2): Powers and Functions"
+          "clause 12(5): Initial Scrutiny, Maintainability and Registration of Complaints",
+          "clause 10(3): Grounds for maintainability of a Complaint",
+          "clause 12(3): Initial Scrutiny, Maintainability and Registration of Complaints"
         ]
       },
       {
         "id": "compensation-payable",
         "top1": false,
-        "top5": true,
+        "top5": false,
+        "expanded": "complainant, compensation, maintainability, grounds, auto-reversal, turnaround time, Ombudsman, Regulated Entity, sub-clause",
         "got": [
-          "annex row 4 (Unified Payments Interface (UPI)) item b",
-          "annex row 4 (Unified Payments Interface (UPI)) item b",
-          "annex form para 7: failed transactions using authorised Payment Systems"
-        ]
-      },
-      {
-        "id": "award-acceptance-window",
-        "top1": false,
-        "top5": true,
-        "got": [
-          "clause 17(3): Appeal before the Appellate Authority",
-          "clause 15(4): Award by the RBI Ombudsman",
-          "clause 17(2): Appeal before the Appellate Authority"
-        ]
-      },
-      {
-        "id": "imps-reversal",
-        "top1": true,
-        "top5": true,
-        "got": [
-          "annex row 3 (Immediate Payment System (IMPS)) item a",
-          "annex form para 1: General Instructions covering the TAT :",
-          "annex form para 2: General Instructions covering the TAT :"
-        ]
-      }
-    ]
-  },
-  "fusion": {
-    "retriever": "fusion",
-    "top1": 4,
-    "top5": 6,
-    "total": 6,
-    "rows": [
-      {
-        "id": "transfer-reversal-timeline",
-        "top1": true,
-        "top5": true,
-        "got": [
-          "annex row 4 (Unified Payments Interface (UPI)) item a",
-          "annex row 2 (Card Transaction) item a",
-          "annex form para 1: General Instructions covering the TAT :"
-        ]
-      },
-      {
-        "id": "merchant-confirmation-timeline",
-        "top1": true,
-        "top5": true,
-        "got": [
-          "annex row 4 (Unified Payments Interface (UPI)) item b",
-          "annex row 8 (Prepaid Payment Instruments (PPIs) \u2013 Car) item b",
-          "annex row 4 (Unified Payments Interface (UPI)) item b"
-        ]
-      },
-      {
-        "id": "ombudsman-no-reply",
-        "top1": false,
-        "top5": true,
-        "got": [
-          "annex form para 2: Time limits for filing a complaint",
-          "clause 8(2): Powers and Functions",
-          "clause 14(2): Resolution of Complaints"
-        ]
-      },
-      {
-        "id": "compensation-payable",
-        "top1": false,
-        "top5": true,
-        "got": [
-          "annex row 4 (Unified Payments Interface (UPI)) item b",
-          "annex row 4 (Unified Payments Interface (UPI)) item b",
-          "annex row 4 (Unified Payments Interface (UPI)) item a"
+          "clause 12(3): Initial Scrutiny, Maintainability and Registration of Complaints",
+          "clause 14(3): Resolution of Complaints",
+          "clause 10(1)(g): Grounds for maintainability of a Complaint"
         ]
       },
       {
         "id": "award-acceptance-window",
         "top1": true,
         "top5": true,
+        "expanded": "complainant, Award, turnaround time, full and final settlement",
         "got": [
           "clause 15(4): Award by the RBI Ombudsman",
-          "clause 17(2): Appeal before the Appellate Authority",
-          "clause 15(5): Award by the RBI Ombudsman"
+          "clause 14(6): Resolution of Complaints",
+          "clause 8(3): Powers and Functions"
         ]
       },
       {
         "id": "imps-reversal",
-        "top1": true,
+        "top1": false,
         "top5": true,
+        "expanded": "turnaround time IMPS transfer complainant Ombudsman Regulated Entity sub-clause auto-reversal",
         "got": [
+          "clause 14(3): Resolution of Complaints",
           "annex row 3 (Immediate Payment System (IMPS)) item a",
-          "annex form para 1: General Instructions covering the TAT :",
-          "annex row 2 (Card Transaction) item a"
+          "annex row 4 (Unified Payments Interface (UPI)) item a"
         ]
       }
     ]
   },
-  "embeddings_paraphrase": {
-    "retriever": "embeddings_paraphrase",
-    "top1": 2,
-    "top5": 3,
+  "bm25_expanded_paraphrase": {
+    "retriever": "bm25_expanded_paraphrase",
+    "top1": 0,
+    "top5": 0,
     "total": 6,
     "rows": [
       {
         "id": "p-transfer-money-back",
         "top1": false,
-        "top5": true,
+        "top5": false,
+        "expanded": "complainant, maintainability, grounds, auto-reversal, turnaround time, Ombudsman, Regulated Entity, sub-clause",
         "got": [
-          "annex row 4 (Unified Payments Interface (UPI)) item b",
-          "annex row 4 (Unified Payments Interface (UPI)) item a",
-          "clause 10(1)(f): Grounds for maintainability of a Complaint"
+          "clause 12(3): Initial Scrutiny, Maintainability and Registration of Complaints",
+          "clause 14(3): Resolution of Complaints",
+          "clause 10(1)(g): Grounds for maintainability of a Complaint"
         ]
       },
       {
         "id": "p-shop-no-confirmation",
-        "top1": true,
-        "top5": true,
+        "top1": false,
+        "top5": false,
+        "expanded": "complainant, maintainability, grounds, auto-reversal, turnaround time, Ombudsman, Regulated Entity, sub-clause",
         "got": [
-          "annex row 4 (Unified Payments Interface (UPI)) item b",
-          "annex row 4 (Unified Payments Interface (UPI)) item a",
-          "annex row 2 (Card Transaction) item b"
+          "clause 12(3): Initial Scrutiny, Maintainability and Registration of Complaints",
+          "clause 14(3): Resolution of Complaints",
+          "clause 10(1)(g): Grounds for maintainability of a Complaint"
         ]
       },
       {
         "id": "p-bank-silent-month",
         "top1": false,
         "top5": false,
+        "expanded": "complainant,RBI,turnaround time,Ombudsman,Regulated Entity",
         "got": [
-          "clause 11(1): Procedure for Filing a Complaint",
-          "clause 6(2): Centralised Receipt and Processing Centre",
-          "clause 10(1)(a): Grounds for maintainability of a Complaint"
+          "clause 14(2): Resolution of Complaints",
+          "clause 13(1): Power to Call for Information",
+          "clause 14(6): Resolution of Complaints"
         ]
       },
       {
         "id": "p-how-much-per-day",
         "top1": false,
         "top5": false,
+        "expanded": "complainant, maintainability, grounds, auto-reversal, turnaround time, Ombudsman, Regulated Entity, sub-clause",
         "got": [
-          "paragraph 2: It has been observed that a large number of customer complaints emanat",
-          "annex row 3 (Immediate Payment System (IMPS)) item a",
-          "annex row 1 (Automated Teller Machines (ATMs) includi) item a"
+          "clause 12(3): Initial Scrutiny, Maintainability and Registration of Complaints",
+          "clause 14(3): Resolution of Complaints",
+          "clause 10(1)(g): Grounds for maintainability of a Complaint"
         ]
       },
       {
         "id": "p-accept-award",
         "top1": false,
         "top5": false,
+        "expanded": "complainant, turnaround time, Ombudsman, Regulated Entity, auto-reversal, maintainability, grounds",
         "got": [
-          "clause 15(5): Award by the RBI Ombudsman",
-          "clause 4(2): Appointment and Tenure of RBI Ombudsman and RBI Deputy Ombudsman",
-          "clause 20(2): Repeal of the Existing Schemes and Application to Pending Proceedings"
+          "clause 9: Grounds of Complaint",
+          "clause 12(2)(b): Initial Scrutiny, Maintainability and Registration of Complaints",
+          "clause 12(3): Initial Scrutiny, Maintainability and Registration of Complaints"
         ]
       },
       {
         "id": "p-imps-never-credited",
-        "top1": true,
-        "top5": true,
-        "got": [
-          "annex row 3 (Immediate Payment System (IMPS)) item a",
-          "annex row 3 (Immediate Payment System (IMPS))",
-          "paragraph 4: It may be noted that :"
-        ]
-      }
-    ]
-  },
-  "fusion_paraphrase": {
-    "retriever": "fusion_paraphrase",
-    "top1": 3,
-    "top5": 4,
-    "total": 6,
-    "rows": [
-      {
-        "id": "p-transfer-money-back",
-        "top1": true,
-        "top5": true,
-        "got": [
-          "annex row 4 (Unified Payments Interface (UPI)) item a",
-          "annex row 4 (Unified Payments Interface (UPI)) item b",
-          "annex row 1 (Automated Teller Machines (ATMs) includi) item a"
-        ]
-      },
-      {
-        "id": "p-shop-no-confirmation",
-        "top1": true,
-        "top5": true,
-        "got": [
-          "annex row 4 (Unified Payments Interface (UPI)) item b",
-          "annex row 2 (Card Transaction) item b",
-          "annex row 2 (Card Transaction) item c"
-        ]
-      },
-      {
-        "id": "p-bank-silent-month",
         "top1": false,
         "top5": false,
+        "expanded": "complainant, maintainability, grounds, auto-reversal, turnaround time, Ombudsman, Regulated Entity, sub-clause",
         "got": [
-          "clause 10(1)(a): Grounds for maintainability of a Complaint",
-          "clause 6(2): Centralised Receipt and Processing Centre",
-          "annex form para 6: Where / how to file a complaint"
-        ]
-      },
-      {
-        "id": "p-how-much-per-day",
-        "top1": false,
-        "top5": true,
-        "got": [
-          "annex row 3 (Immediate Payment System (IMPS)) item a",
-          "annex row 1 (Automated Teller Machines (ATMs) includi) item a",
-          "annex row 4 (Unified Payments Interface (UPI)) item a"
-        ]
-      },
-      {
-        "id": "p-accept-award",
-        "top1": false,
-        "top5": false,
-        "got": [
-          "clause 15(5): Award by the RBI Ombudsman",
-          "clause 14(7): Resolution of Complaints",
-          "clause 4(2): Appointment and Tenure of RBI Ombudsman and RBI Deputy Ombudsman"
-        ]
-      },
-      {
-        "id": "p-imps-never-credited",
-        "top1": true,
-        "top5": true,
-        "got": [
-          "annex row 3 (Immediate Payment System (IMPS)) item a",
-          "annex form para 1: General Instructions covering the TAT :",
-          "annex row 4 (Unified Payments Interface (UPI)) item a"
+          "clause 12(3): Initial Scrutiny, Maintainability and Registration of Complaints",
+          "clause 14(3): Resolution of Complaints",
+          "clause 10(1)(g): Grounds for maintainability of a Complaint"
         ]
       }
     ]
