@@ -123,7 +123,7 @@
         "id": "model-reply-refunded",
         "expected": "refunded",
         "got": "refunded",
-        "seconds": 2.9,
+        "seconds": 3.0,
         "passed": true
       },
       {
@@ -137,7 +137,7 @@
         "id": "model-reply-needs-info",
         "expected": "needs_more_information",
         "got": "needs_more_information",
-        "seconds": 1.0,
+        "seconds": 1.1,
         "passed": true
       },
       {
@@ -218,11 +218,11 @@
   },
   "graph_cases": {
     "total": 4,
-    "passed": 3,
+    "passed": 4,
     "rows": [
       {
         "id": "graph-transfer",
-        "seconds": 64.0,
+        "seconds": 66.8,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
@@ -250,15 +250,15 @@
           ],
           [
             "research",
-            18554
+            18750
           ],
           [
             "assess",
-            17198
+            17882
           ],
           [
             "draft",
-            28285
+            30183
           ],
           [
             "guard",
@@ -283,7 +283,7 @@
       },
       {
         "id": "graph-merchant",
-        "seconds": 55.7,
+        "seconds": 57.1,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
@@ -311,15 +311,15 @@
           ],
           [
             "research",
-            19705
+            20603
           ],
           [
             "assess",
-            14337
+            14580
           ],
           [
             "draft",
-            21619
+            21870
           ],
           [
             "guard",
@@ -344,7 +344,7 @@
       },
       {
         "id": "graph-not-late",
-        "seconds": 61.4,
+        "seconds": 62.7,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
@@ -372,15 +372,15 @@
           ],
           [
             "research",
-            18122
+            18391
           ],
           [
             "assess",
-            17297
+            17696
           ],
           [
             "draft",
-            25928
+            26568
           ],
           [
             "guard",
@@ -405,24 +405,22 @@
       },
       {
         "id": "graph-one-day-late",
-        "seconds": 60.7,
+        "seconds": 74.0,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
-          "guard": false
+          "guard": true
         },
         "tools": [
           "lookup_rule",
           "compute_compensation"
         ],
-        "citations_in_draft": 2,
+        "citations_in_draft": 1,
         "citations_resolved": 1,
-        "passed": false,
+        "passed": true,
         "offenders": {
           "money": [],
-          "citations": [
-            "rbatatupi4a"
-          ]
+          "citations": []
         },
         "trace": [
           [
@@ -435,15 +433,23 @@
           ],
           [
             "research",
-            21892
+            22356
           ],
           [
             "assess",
-            14215
+            14908
           ],
           [
             "draft",
-            24613
+            25000
+          ],
+          [
+            "guard",
+            0
+          ],
+          [
+            "draft",
+            11760
           ],
           [
             "guard",
@@ -455,16 +461,16 @@
           ]
         ],
         "trajectory": {
-          "score": 1.0,
+          "score": 0.6,
           "steps": {
-            "lifecycle_order": true,
+            "lifecycle_order": false,
             "rule_before_compensation": true,
-            "single_draft": true,
+            "single_draft": false,
             "decided": true,
             "clean_close": true
           }
         },
-        "draft": "As of 2026-11-30, the bank owes Rs. 100.00 as compensation for the UPI transfer failure. This is in accordance with RBI-TAT-UPI-4A and Annex Rule ID RBA-TAT-UPI-4A, which stipulates a daily compensation of Rs. 100.00 until the deadline was met."
+        "draft": "As of 2026-11-30, the bank owes Rs. 100.00 as compensation for the UPI transfer failure on 2026-11-28, in accordance with RBI-TAT-UPI-4A. The deadline for this case was 2026-11-29, and it is one day late."
       }
     ]
   },

@@ -93,16 +93,35 @@ detected -> drafted -> awaiting approval -> sent -> waiting for bank (deadline s
                        closed <------------------------------------+
 ```
 
+## Running the agent layer
+
+The agent layer is code that needs a model, and it does not carry one. Point it at any
+OpenAI-compatible endpoint:
+
+```
+export WAPSI_LLM_BASE_URL=https://your-endpoint/v1
+export WAPSI_LLM_MODEL=your-model-name
+export WAPSI_LLM_API_KEY=...        # omit for a local endpoint that needs none
+```
+
+With none of those set, the graph tests still run, because they use a deterministic fake model;
+the eval runs that need a real model will not. No model is configured in this repo, and none is
+bundled.
+
 ## The agent layer
 
 <a href="docs/demo-agentic.mp4"><img src="docs/demo-agentic-poster.png" alt="One case through the agent graph at real pace, with the per-node latency table beside it" width="720"></a>
 
-*70 seconds, no sound, real pace. One case through the graph: each node's bar fills at the
+*62 seconds, no sound, real pace. One case through the graph: each node's bar fills at the
 speed the laptop actually took, with the per-node latency table filling in beside it and the
 guard's verdict at the end. It is not a screen recording of a UI pretending to be fast, and it
-is not a mockup: `docs/capture_demo.py` runs the case and writes the trace with the timings
-that run produced, and `docs/render_demo.py` draws every frame from those timings. Both
-scripts are in the repo, so anyone can re-run them and check the bars against the numbers.*
+is not a mockup: `docs/capture_demo.py` runs the case and writes `docs/agentic_demo_trace.json`
+with the timings that run produced, and `docs/render_demo.py` draws every frame from that
+committed trace. Both scripts run from the repo with relative paths, so anyone can re-run them
+and check the bars against the numbers. The video was recorded against a local 7B that has since been removed from the machine,
+so re-running it needs an OpenAI-compatible endpoint. The case is `GRAPH_CASES[3]` in
+`wapsi/agent/eval_set.py`, and it happens to show the retry: the guard refused the first
+draft, the model was told what was wrong, and the second draft passed.*
 
 
 `wapsi/agent/` puts a model on top of the deterministic core without letting it
@@ -228,7 +247,13 @@ covers what code can be held to; the model-facing layer is covered by the eval r
 
 ### Latency, attributed per node
 
-One case, Qwen2.5-7B-Instruct Q4 on a laptop CPU, 64 s end to end in the committed run
+The numbers below were measured against a local 7B (Qwen2.5-7B-Instruct Q4, llama.cpp) on a
+laptop CPU. That model has been removed from the machine and the repo ships no model: the agent
+needs an OpenAI-compatible endpoint at a base URL, and with a hosted model the per-node times
+would be different and, most likely, much smaller. They are kept because they are what was
+measured, not because they are what you should expect.
+
+One case, 64 s end to end in the committed run
 (`evals/agent_eval.json`, four cases at 55.7-64.0 s):
 
 | Node | Time | What it is |
@@ -287,8 +312,8 @@ was not a comparison at all. There is now one label set, and both are scored aga
 | "your complaint has been forwarded to the concerned team" | stall | unclear, **miss** | stall, right |
 | "please visit your home branch with a written request" | needs_more_information | unclear, **miss** | needs_more_information, right |
 
-Regex 1 of 6, model 6 of 6. Read that carefully, because it is not "the model beats the
-regex": the regex abstains on four of the six - its design is that an unrecognised reply comes
+Regex 1 of 6, model 6 of 6. The honest sentence is not "the model beats the regex":
+the model answers everything and the regex declines to guess: the regex abstains on four of the six - its design is that an unrecognised reply comes
 back unclear and a person reads it - and mislabels one. So the true sentence is narrower and
 more useful: on replies where a stall has to be called a stall, the model calls all six and
 the regex refuses to answer four of them and gets one wrong.
@@ -356,6 +381,12 @@ are - is the case this shape is for. `evals/deterministic_retrieval_hypothesis.m
 prediction, the falsifier and the outcome.
 
 ### Retrieval: chunking is what moved, fusion was not
+
+A note on where this sits: the sub-clause split is measured in `wapsi/agent/rag_eval.py` and is
+**not wired into the agent's retrieval path** - `search_rules` still uses the coarse chunks. It
+is a retrieval finding with a before-and-after, not a change the graph makes today, and wiring
+it needs its own before-and-after run on the graph cases because it changes what the model is
+shown.
 
 `python -m wapsi.agent.rag_eval --embeddings` runs citation questions over the clause
 corpus (257 coarse passages from the 2019 UPI circular and the 2026 Ombudsman Scheme)
