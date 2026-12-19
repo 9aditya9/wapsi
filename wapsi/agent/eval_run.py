@@ -12,7 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from wapsi.agent import eval_set
-from wapsi.agent.guard import check_answer
+from wapsi.agent.guard import check_answer, citations_in, unresolved_citations
 from wapsi.agent.tools import TOOLS
 
 OUT = Path("evals/agent_eval.json")
@@ -73,8 +73,12 @@ def run_graph_cases(model, tools) -> dict:
             "owed_computed": case["expect_owed_rupees"] in [value for value in owed if value],
             "guard": passed_guard and not state.get("failed"),
         }
+        cited = citations_in(state.get("draft", ""))
         rows.append({
             "id": case["id"], "seconds": round(elapsed, 1), "checks": checks,
+            "tools": state.get("tools_called", []),
+            "citations_in_draft": len(cited),
+            "citations_resolved": len(cited) - len(unresolved_citations(state.get("draft", ""), evidence)),
             "passed": all(checks.values()), "offenders": offenders,
             "trace": [(entry["node"], entry.get("ms", 0)) for entry in state.get("trace", [])],
             "draft": (state.get("draft") or "")[:400],

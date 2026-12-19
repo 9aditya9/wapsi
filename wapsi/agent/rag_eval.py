@@ -125,6 +125,15 @@ def main() -> None:
         result["bm25_expanded_append_paraphrase"] = expanded_score(
             "bm25_expanded_append_paraphrase", model, PARAPHRASE_CASES, fn=rag.expand_append)
     out = Path("evals/rag_eval.json")
+    if out.exists() and ("--expand" in sys.argv or "--expand-append" in sys.argv):
+        # A model-backed row costs minutes, so a second mode must add to the file
+        # rather than erase the row the previous run measured.
+        try:
+            previous = json.loads(out.read_text())
+        except (ValueError, OSError):
+            previous = {}
+        for key, value in previous.items():
+            result.setdefault(key, value)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2))
     for name, block in result.items():

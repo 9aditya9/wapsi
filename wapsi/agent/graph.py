@@ -42,6 +42,7 @@ class CaseState(TypedDict, total=False):
     critique: str
     attempts: int
     trace: list[dict[str, Any]]
+    tools_called: list[str]
     failed: bool
     failure: str
 
@@ -50,17 +51,21 @@ def _record(state: CaseState, node: str, detail: str) -> None:
     state.setdefault("trace", []).append({"node": node, "detail": detail})
 
 
-def _tool_call(model, messages, tools):
+def _tool_call(model, messages, tools, called: list[str] | None = None):
     """Ask the model for tool calls, run them, and return (results, assistant_text).
 
     A tool that refuses bad arguments returns its error as the result, so the
     model can correct itself on the next step instead of the run dying.
+    `called` collects the tool names in the order the model asked for them, so
+    the eval can report what a node cost in tool calls, not only in seconds.
     """
     bound = model.bind_tools(tools)
     reply = bound.invoke(messages)
     results: list[str] = []
     for call in getattr(reply, "tool_calls", []) or []:
         name, args = call["name"], call.get("args", {})
+        if called is not None:
+            called.append(name)
         tool = next((item for item in tools if item.name == name), None)
         if tool is None:
             results.append(f"error: no tool named {name}")
@@ -79,14 +84,18 @@ def _require_tools(model, messages, tools, node: str, state: CaseState) -> list[
     volunteers prose instead gets one explicit nudge and then the run is marked
     failed rather than allowed to invent a rule.
     """
-    results, _ = _tool_call(model, messages, tools)
+    called: list[str] = []
+    results, _ = _tool_call(model, messages, tools, called)
+    state.setdefault("tools_called", []).extend(called)
     if results:
         return results
     nudge = list(messages) + [
         ("user", "You did not call a tool. This step cannot be answered without one. "
                  "Call exactly one tool now, with arguments taken from the case."),
     ]
-    results, _ = _tool_call(model, nudge, tools)
+    called = []
+    results, _ = _tool_call(model, nudge, tools, called)
+    state.setdefault("tools_called", []).extend(called)
     if not results:
         state["failed"] = True
         state["failure"] = f"{node}: the model answered without calling a tool"
