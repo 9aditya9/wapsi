@@ -224,6 +224,33 @@ is four model round trips at the prefill rate measured above.
 This is the **baseline**, measured against the existing BM25 retriever. Fusion comes next
 and will be reported as a delta on these same cases.
 
+### Retrieval: BM25, embeddings, and fusion, measured
+
+`python -m wapsi.agent.rag_eval --embeddings` runs six citation questions over the
+clause-level corpus (257 passages from the 2019 UPI circular and the 2026 Ombudsman
+Scheme) through three retrievers and checks whether the right clause comes back first.
+
+| Retriever | Top-1 correct | Top-5 correct |
+| --- | ---: | ---: |
+| BM25 (existing) | 5 / 6 | 6 / 6 |
+| MiniLM embeddings | 3 / 6 | 5 / 6 |
+| Fusion (reciprocal rank, k=60) | 4 / 6 | 6 / 6 |
+
+Fusion did not beat BM25 here, and the numbers are reported as they came out. What
+happened: BM25 already finds the right clause at rank 1 for five of six questions,
+because these questions use the circular's own vocabulary ("beneficiary account not
+credited", "auto-reversal"). Embeddings alone do worse - they rank the Ombudsman's
+time-limit form above the maintainability clause that actually answers the question -
+and fusing the two lifts BM25's one miss into the top five but not into first place.
+
+What this means rather than what it promises: on clause text with shared vocabulary,
+lexical retrieval is strong and adding embeddings buys coverage, not precision. The
+question this set does not ask is the one embeddings exist for - a question phrased in a
+user's words rather than the regulation's ("the bank sat on my money for a week, can I
+complain yet?"). That paraphrase set is the next measurement, and fusion will be judged
+on it rather than on this one.
+
+
 ## Sensitive data
 
 Bank statements are the most sensitive input in this project. The plan sets these rules:
