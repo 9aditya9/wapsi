@@ -80,10 +80,10 @@ def fine_bm25(question: str, limit: int = 5) -> list[rag.Hit]:
     return [rag.Hit(passage.locator, passage.text, float(score)) for score, passage in ranked]
 
 
-def expanded_score(name: str, model, cases) -> dict:
+def expanded_score(name: str, model, cases, fn=None) -> dict:
     rows, top1, top5 = [], 0, 0
     for case in cases:
-        expanded, _ = rag.expand(case["question"], model)
+        expanded, _ = (fn or rag.expand)(case["question"], model)
         hits = rag.bm25(expanded, 5)
         locators = [hit.locator for hit in hits]
         hit1 = bool(locators) and locators[0].startswith(case["expect"])
@@ -117,6 +117,13 @@ def main() -> None:
         model = ModelConfig.from_env().chat()
         result["bm25_expanded"] = expanded_score("bm25_expanded", model, CASES)
         result["bm25_expanded_paraphrase"] = expanded_score("bm25_expanded_paraphrase", model, PARAPHRASE_CASES)
+    if "--expand-append" in sys.argv:
+        from wapsi.agent.config import ModelConfig
+        model = ModelConfig.from_env().chat()
+        result["bm25_expanded_append"] = expanded_score(
+            "bm25_expanded_append", model, CASES, fn=rag.expand_append)
+        result["bm25_expanded_append_paraphrase"] = expanded_score(
+            "bm25_expanded_append_paraphrase", model, PARAPHRASE_CASES, fn=rag.expand_append)
     out = Path("evals/rag_eval.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2))

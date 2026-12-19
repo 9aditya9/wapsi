@@ -82,3 +82,15 @@ def expand(question: str, model) -> tuple[str, str]:
     reply = model.invoke([("user", EXPANSION_PROMPT.format(question=question))])
     text = (reply.content or "").strip().splitlines()[0] if reply.content else ""
     return text[:400], question
+
+
+def expand_append(question: str, model) -> tuple[str, str]:
+    """Append the model's rewrite to the question instead of replacing it.
+
+    Pre-registered variant: the failure of the replace-rewrite was that it dropped
+    the discriminative terms, so appending should keep them and add the bridging
+    vocabulary on top.
+    """
+    reply = model.invoke([("user", EXPANSION_PROMPT.format(question=question))])
+    text = (reply.content or "").strip().splitlines()[0] if reply.content else ""
+    return f"{question} {text[:400]}".strip(), question
