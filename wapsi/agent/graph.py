@@ -1,0 +1,150 @@
+"""The case lifecycle as a LangGraph state graph.
+
+The graph is not a toy beside the case machine: its nodes are the states a case
+already moves through, and its edges are the transitions the case machine
+allows. The model decides what to look up, what to claim and how to word it;
+the tools compute every figure and the guard refuses an untraceable one.
+"""
+from __future__ import annotations
+
+import json
+from typing import Any, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from wapsi.agent import guard
+from wapsi.agent.tools import TOOLS
+
+SYSTEM = (
+    "You handle Indian bank complaint cases. You may only state figures that a tool returned. "
+    "Call a tool rather than calculating. If a deadline has not passed, say nothing is claimed yet."
+)
+
+
+class CaseState(TypedDict, total=False):
+    question: str
+    as_of: str
+    rail: str
+    transaction_date: str
+    already_paid_paise: int
+    evidence: list[str]
+    draft: str
+    critique: str
+    attempts: int
+    trace: list[dict[str, Any]]
+    failed: bool
+    failure: str
+
+
+def _record(state: CaseState, node: str, detail: str) -> None:
+    state.setdefault("trace", []).append({"node": node, "detail": detail})
+
+
+def _tool_call(model, messages, tools):
+    """Ask the model for tool calls, run them, and return (results, assistant_text)."""
+    bound = model.bind_tools(tools)
+    reply = bound.invoke(messages)
+    results: list[str] = []
+    for call in getattr(reply, "tool_calls", []) or []:
+        name, args = call["name"], call.get("args", {})
+        tool = next((item for item in tools if item.name == name), None)
+        if tool is None:
+            continue
+        results.append(str(tool.invoke(args)))
+    return results, (reply.content if isinstance(reply.content, str) else "")
+
+
+def build_graph(model, tools=None, max_attempts: int = 2):
+    """Compile the case graph around a LangChain chat model."""
+    tools = tools or TOOLS
+    by_name = {tool.name: tool for tool in tools}
+
+    def ingest(state: CaseState) -> CaseState:
+        _record(state, "ingest", f"question={state.get('question', '')[:120]}")
+        return state
+
+    def research(state: CaseState) -> CaseState:
+        messages = [
+            ("system", SYSTEM),
+            ("user", f"Case question: {state['question']}\nAs of {state['as_of']}. "
+                     "Look up the rule that applies and the deadline for this payment."),
+        ]
+        results, _ = _tool_call(model, messages, tools)
+        state.setdefault("evidence", []).extend(results)
+        _record(state, "research", f"tool results={len(results)}")
+        return state
+
+    def assess(state: CaseState) -> CaseState:
+        messages = [
+            ("system", SYSTEM),
+            ("user", f"Question: {state['question']}\nAs of {state['as_of']}\n"
+                     f"Tool results so far:\n" + "\n".join(state.get("evidence", [])) +
+                     "\nCompute the compensation owed, if any, with the tool."),
+        ]
+        results, _ = _tool_call(model, messages, tools)
+        state.setdefault("evidence", []).extend(results)
+        _record(state, "assess", f"tool results={len(results)}")
+        return state
+
+    def draft(state: CaseState) -> CaseState:
+        messages = [
+            ("system", SYSTEM),
+            ("user", f"Question: {state['question']}\n"
+                     f"Only these tool results are true:\n" + "\n".join(state.get("evidence", [])) +
+                     "\nWrite the short complaint or answer. Cite the annex row and rule id. "
+                     "Do not state any amount that is not in the tool results."),
+        ]
+        reply = model.invoke(messages)
+        text = reply.content if isinstance(reply.content, str) else str(reply.content)
+        if state.get("critique"):
+            text = f"{text}"
+        state["draft"] = text
+        _record(state, "draft", f"{len(text)} chars")
+        return state
+
+    def critique(state: CaseState) -> CaseState:
+        messages = [
+            ("system", SYSTEM),
+            ("user", "Draft:\n" + state.get("draft", "") +
+                     "\n\nTool results:\n" + "\n".join(state.get("evidence", [])) +
+                     "\n\nList anything the draft states that the tool results do not support. "
+                     "Reply with PASS if everything is supported."),
+        ]
+        reply = model.invoke(messages)
+        text = reply.content if isinstance(reply.content, str) else str(reply.content)
+        state["critique"] = text
+        state["attempts"] = state.get("attempts", 0) + 1
+        _record(state, "critique", text[:160])
+        return state
+
+    def guardrail(state: CaseState) -> CaseState:
+        passed, offenders = guard.check(state.get("draft", ""), state.get("evidence", []))
+        state["failed"] = not passed
+        if not passed:
+            state["failure"] = "untraceable amounts: " + ", ".join(offenders)
+        _record(state, "guard", "pass" if passed else state["failure"])
+        return state
+
+    def revise_or_finish(state: CaseState) -> str:
+        if state.get("failed") and state.get("attempts", 0) < max_attempts:
+            return "draft"
+        return "close"
+
+    def close(state: CaseState) -> CaseState:
+        _record(state, "close", "failed" if state.get("failed") else "done")
+        return state
+
+    graph = StateGraph(CaseState)
+    for name, node in (("ingest", ingest), ("research", research), ("assess", assess),
+                       ("draft", draft), ("critique", critique), ("guard", guardrail),
+                       ("close", close)):
+        graph.add_node(name, node)
+    graph.add_edge(START, "ingest")
+    graph.add_edge("ingest", "research")
+    graph.add_edge("research", "assess")
+    graph.add_edge("assess", "draft")
+    graph.add_edge("draft", "critique")
+    graph.add_edge("critique", "guard")
+    graph.add_conditional_edges("guard", revise_or_finish, {"draft": "draft", "close": "close"})
+    graph.add_edge("close", END)
+    return graph.compile()
