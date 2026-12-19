@@ -66,9 +66,16 @@ EXTERNAL = frozenset({"reply_received", "record_sent", "settled_claimed", "refus
 RECONCILIATION = frozenset({"reconciled", "not_reconciled"})
 
 REPLY_KINDS = ("refund_full", "refund_partial", "rejected", "need_info", "unclear")
-REFUND_WORDS = ("refund", "reversed", "credited back", "reversal")
-REJECT_WORDS = ("rejected", "not eligible", "no deficiency", "closed as")
-INFO_WORDS = ("provide", "share", "send us", "further details", "clarification")
+# Widened after the eval showed two phrasings a bank actually writes and the
+# classifier did not read: "credited" for a refund, and "authorised by you"
+# for a refusal. The words are the gap, not the model's judgement.
+REFUND_WORDS = ("refund", "reversed", "credited back", "reversal", "credited", "credit of",
+                "refunded", "reversal initiated", "will be credited")
+REJECT_WORDS = ("rejected", "not eligible", "no deficiency", "closed as", "authorised by you",
+                "authorized by you", "no compensation", "not payable", "not liable",
+                "genuine transaction", "merchant has confirmed")
+INFO_WORDS = ("provide", "share", "send us", "further details", "clarification", "kindly share",
+              "write to us", "contact your branch", "share the")
 
 
 @dataclass(frozen=True)

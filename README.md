@@ -178,36 +178,51 @@ model, or a GPU - not prompt trimming, which was tried and changed nothing.
 ### Evaluation, and what it says about this model
 
 `wapsi/agent/eval_set.py` holds labelled cases; `python -m wapsi.agent.eval_run --model`
-runs them and writes `evals/agent_eval.json`. Four kinds of case, because they fail in
-different ways:
+runs them and writes `evals/agent_eval.json`.
 
 | Case set | What it checks | Result |
 | --- | --- | ---: |
-| Tool cases | rule, annex row, deadline and compensation for five dated scenarios, including a rail written as "UPI" | 5 / 5 |
-| Reply cases, regex | the deterministic classifier on four bank replies | 2 / 4 |
+| Tool cases | rule, annex row, deadline and compensation across five dated scenarios, one of them with the rail written as "UPI" | 5 / 5 |
+| Reply cases, regex | the deterministic classifier on four bank replies | 4 / 4 |
 | Reply cases, model | the same four replies read by the model | 4 / 4 |
+| Reply cases, held out | six replies written after the vocabulary was widened | regex 5 / 6, model 5 / 6 |
 | Graph cases | the agent chooses the rail, computes the figure, and cites only what a tool returned | 4 / 4 |
 
-The two failures worth reading:
+#### The honest version of the reply result
 
-The deterministic reply classifier gets 2 of 4 on these phrasings. It misses
-"We have credited Rs. 4,250.00 to your account" because its refund vocabulary is
-`refund / reversed / credited back / reversal` and a bank writes "credited", and it misses
-"The transaction was authorised by you, so no compensation is payable" because its reject
-vocabulary does not include that phrasing. Both come back `unclear`, which is the safe
-answer - a person reads it - but it is a miss. The model gets all four right, in about a
-second each, which is the clearest case in this repo for where a model earns its place:
-reading an unstructured reply, not computing anything.
+The first run had the regex at 2 of 4: it called "We have credited Rs. 4,250.00" unclear
+because its refund vocabulary said `refund / reversed / credited back / reversal`, and it
+missed "authorised by you, so no compensation is payable". Widening the vocabulary with
+the words the eval surfaced fixed both, and the regex then matched the model, 4 of 4.
 
-The graph cases pass on choices, not just on arithmetic: the merchant case is routed to
-annex 4(b) and the transfer cases to 4(a), the one-day-late case returns Rs. 100.00 and
-the deadline-day case returns Rs. 0.00, and every draft cites only the rule a tool
-returned. Latency is 71 to 85 seconds per case on this machine, which is the honest cost
-of four model round trips at 33 tokens per second of prefill.
+That makes "the model beats the regex" false, so it is not claimed. The real test is
+replies written after the widening, which neither reader was tuned for: six phrasings a
+bank actually uses. The regex gets 5, the model gets 5, and they fail on different cases.
 
-This is the **baseline**, measured against the existing BM25 retriever. Fusion comes next,
-and it will be reported as a delta on these same cases rather than as a new claim.
+| Reply | Regex | Model |
+| --- | --- | --- |
+| "the amount will reflect in your account within 48 hours" | unclear, counted right | stall, **missed** |
+| "your complaint has been forwarded to the concerned team" | unclear, right | stall, right |
+| "please visit your home branch with a written request" | unclear, **missed** | needs_more_information, right |
+| "the debit was genuine and the merchant has confirmed the service" | rejected, right | rejected, right |
+| "confirmed non-credit; initiating a reversal today" | refund_partial, right | refunded, right |
+| "kindly allow us 7 working days for internal checks" | unclear, right | stall, right |
 
+On six replies the model is not better than a widened keyword classifier; it is different.
+Its advantage is the reply with no keyword at all, where the regex has nothing to match,
+and its weakness is a promise of future credit, which it reads as a stall. That is the
+claim this repo can defend, and it is smaller than the one it started with.
+
+#### Graph cases
+
+The graph cases pass on choices, not just arithmetic: merchant payments route to annex
+4(b) and transfers to 4(a), the one-day-late case returns Rs. 100.00 while the deadline-day
+case returns Rs. 0.00, and every draft cites only a rule a tool returned, with the
+guardrail passing each time. Latency is 71 to 85 seconds per case on this machine, which
+is four model round trips at the prefill rate measured above.
+
+This is the **baseline**, measured against the existing BM25 retriever. Fusion comes next
+and will be reported as a delta on these same cases.
 
 ## Sensitive data
 

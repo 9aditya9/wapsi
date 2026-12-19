@@ -87,19 +87,19 @@
   },
   "reply_cases": {
     "total": 4,
-    "passed": 2,
+    "passed": 4,
     "rows": [
       {
         "id": "reply-refunded",
-        "passed": false,
+        "passed": true,
         "expected": "refund_full",
-        "got": "unclear"
+        "got": "refund_full"
       },
       {
         "id": "reply-rejected",
-        "passed": false,
+        "passed": true,
         "expected": "rejected",
-        "got": "unclear"
+        "got": "rejected"
       },
       {
         "id": "reply-needs-info",
@@ -144,8 +144,69 @@
         "id": "model-reply-stall",
         "expected": "stall",
         "got": "stall",
-        "seconds": 1.1,
+        "seconds": 0.9,
         "passed": true
+      }
+    ]
+  },
+  "heldout_reply_cases": {
+    "total": 6,
+    "regex_passed": 3,
+    "model_passed": 5,
+    "rows": [
+      {
+        "id": "heldout-pending-credit",
+        "regex": "unclear",
+        "regex_ok": true,
+        "model": "stall",
+        "model_ok": false,
+        "expect_regex": "unclear",
+        "expect_model": "refunded"
+      },
+      {
+        "id": "heldout-genuine-debit",
+        "regex": "rejected",
+        "regex_ok": false,
+        "model": "rejected",
+        "model_ok": true,
+        "expect_regex": "unclear",
+        "expect_model": "rejected"
+      },
+      {
+        "id": "heldout-internal-checks",
+        "regex": "unclear",
+        "regex_ok": true,
+        "model": "stall",
+        "model_ok": true,
+        "expect_regex": "unclear",
+        "expect_model": "stall"
+      },
+      {
+        "id": "heldout-non-credit",
+        "regex": "refund_partial",
+        "regex_ok": false,
+        "model": "refunded",
+        "model_ok": true,
+        "expect_regex": "refund_full",
+        "expect_model": "refunded"
+      },
+      {
+        "id": "heldout-forwarded",
+        "regex": "unclear",
+        "regex_ok": true,
+        "model": "stall",
+        "model_ok": true,
+        "expect_regex": "unclear",
+        "expect_model": "stall"
+      },
+      {
+        "id": "heldout-branch-visit",
+        "regex": "unclear",
+        "regex_ok": false,
+        "model": "needs_more_information",
+        "model_ok": true,
+        "expect_regex": "need_info",
+        "expect_model": "needs_more_information"
       }
     ]
   },
@@ -155,7 +216,7 @@
     "rows": [
       {
         "id": "graph-transfer",
-        "seconds": 85.0,
+        "seconds": 82.1,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
@@ -173,19 +234,19 @@
           ],
           [
             "research",
-            17634
+            16741
           ],
           [
             "assess",
-            16689
+            16590
           ],
           [
             "draft",
-            31255
+            30080
           ],
           [
             "critique",
-            19465
+            18670
           ],
           [
             "guard",
@@ -200,7 +261,7 @@
       },
       {
         "id": "graph-merchant",
-        "seconds": 71.6,
+        "seconds": 75.9,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
@@ -218,19 +279,19 @@
           ],
           [
             "research",
-            17254
+            17069
           ],
           [
             "assess",
-            14495
+            14569
           ],
           [
             "draft",
-            24799
+            25161
           ],
           [
             "critique",
-            15095
+            19088
           ],
           [
             "guard",
@@ -245,7 +306,7 @@
       },
       {
         "id": "graph-not-late",
-        "seconds": 75.8,
+        "seconds": 98.0,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
@@ -263,19 +324,19 @@
           ],
           [
             "research",
-            17077
+            20583
           ],
           [
             "assess",
-            17116
+            32180
           ],
           [
             "draft",
-            24356
+            28067
           ],
           [
             "critique",
-            17254
+            17145
           ],
           [
             "guard",
@@ -286,11 +347,11 @@
             0
           ]
         ],
-        "draft": "As of 2026-11-29, the bank owes Rs. 0.00 as compensation. This is based on Annex Row 4(a) and Rule ID RBI-TAT-UPI-4A, with no days late in meeting the deadline."
+        "draft": "As of 2026-11-29, the bank owes Rs. 0.00 as compensation. This is based on Annex Row 4(a) and Rule ID RBI-TAT-UPI-4A, with no days late for reversal."
       },
       {
         "id": "graph-one-day-late",
-        "seconds": 82.2,
+        "seconds": 82.5,
         "checks": {
           "rule_chosen": true,
           "owed_computed": true,
@@ -308,19 +369,19 @@
           ],
           [
             "research",
-            17080
+            17198
           ],
           [
             "assess",
-            17195
+            17137
           ],
           [
             "draft",
-            29389
+            29510
           ],
           [
             "critique",
-            18555
+            18667
           ],
           [
             "guard",

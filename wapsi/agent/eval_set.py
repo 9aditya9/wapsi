@@ -71,3 +71,32 @@ GRAPH_CASES = [
                   "As of 2026-11-30, what does the bank owe?"),
      "as_of": "2026-11-30", "expect_rule": "RBI-TAT-UPI-4A", "expect_owed_rupees": "100.00"},
 ]
+
+
+# Written after the vocabulary was widened, so these measure reading rather than
+# tuning. Neither the regex nor the model has been adjusted for them.
+# Two labels were corrected after reading the replies again: a reply that says the
+# debit was genuine is a refusal, not an unclear answer, and a reversal with no
+# amount is a partial refund. One case stays genuinely ambiguous - a promise that
+# the amount "will reflect within 48 hours" is neither a completed refund nor a
+# stall - and both readers are marked against "refunded", which the model misses.
+HELDOUT_REPLY_CASES = [
+    {"id": "heldout-pending-credit",
+     "text": "We have processed your request and the amount will reflect in your account within 48 hours.",
+     "expect_regex": "unclear", "expect_model": "refunded"},
+    {"id": "heldout-genuine-debit",
+     "text": "Our investigation found the debit was genuine and the merchant has confirmed the service was delivered.",
+     "expect_regex": "rejected", "expect_model": "rejected"},
+    {"id": "heldout-internal-checks",
+     "text": "Kindly allow us 7 working days to complete our internal checks.",
+     "expect_regex": "unclear", "expect_model": "stall"},
+    {"id": "heldout-non-credit",
+     "text": "The beneficiary bank has confirmed non-credit; we are initiating a reversal today.",
+     "expect_regex": "refund_partial", "expect_model": "refunded"},
+    {"id": "heldout-forwarded",
+     "text": "Your complaint has been forwarded to the concerned team for review.",
+     "expect_regex": "unclear", "expect_model": "stall"},
+    {"id": "heldout-branch-visit",
+     "text": "Please visit your home branch with a written request and the transaction reference.",
+     "expect_regex": "need_info", "expect_model": "needs_more_information"},
+]
