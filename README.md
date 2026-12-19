@@ -1,5 +1,9 @@
 # Wapsi
 
+<a href="docs/demo.mp4"><img src="docs/demo-poster.png" alt="Wapsi running: the demo command printing its numbers, then the evidence dashboard" width="720"></a>
+
+*47 seconds, no sound. The demo command's own output, then the dashboard it writes: money found, the review queue, and one case's timeline.*
+
 An agent that finds money that banks and payment apps owe you (failed payments not reversed, duplicate debits, wrong charges, unwanted autopay) and runs the complaint until it is resolved or escalated to RBI.
 
 > **Status: the spine runs on synthetic data.** Rule table, parser, four detectors, eval, retrieval,
