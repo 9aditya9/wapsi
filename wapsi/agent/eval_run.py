@@ -97,7 +97,7 @@ def trajectory_score(trace: list, tools: list[str], checks: dict) -> dict:
     rule looked up after the compensation, a draft rewritten three times, a
     guard that only passed on the second try. This scores the route.
     """
-    nodes = [entry[0] for entry in trace]
+    nodes = [entry["node"] if isinstance(entry, dict) else entry[0] for entry in trace]
     order_ok = True
     cursor = 0
     for node in nodes:
