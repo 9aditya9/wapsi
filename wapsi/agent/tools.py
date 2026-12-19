@@ -16,8 +16,19 @@ from wapsi import cases
 from wapsi.statement import load_statement
 
 
+RAILS = ("upi_transfer", "upi_merchant")
+
+
 def _as_date(value: str) -> date:
     return date.fromisoformat(value.strip())
+
+
+def _rail_error(rail: str) -> str:
+    return json.dumps({
+        "error": f"unknown rail {rail!r}",
+        "allowed": list(RAILS),
+        "hint": "Use upi_transfer for a credit-push to a beneficiary, upi_merchant for a merchant payment.",
+    })
 
 
 @tool
@@ -28,6 +39,8 @@ def lookup_rule(rail: str) -> str:
     (merchant payment). Returns the rule id, the annex row it rests on, the
     deadline in days and the daily compensation in paise.
     """
+    if rail not in RAILS:
+        return _rail_error(rail)
     rule = cases.rule_for(rail)
     return json.dumps({
         "rail": rail,
@@ -45,6 +58,8 @@ def check_deadline(rail: str, transaction_date: str, as_of: str) -> str:
 
     Dates are ISO (YYYY-MM-DD). Nothing is claimed until the deadline passes.
     """
+    if rail not in RAILS:
+        return _rail_error(rail)
     started = _as_date(transaction_date)
     today = _as_date(as_of)
     deadline = cases.deadline_for(rail, started)
@@ -65,6 +80,8 @@ def compute_compensation(rail: str, transaction_date: str, as_of: str,
     already_paid_paise is compensation the statement already shows credited; it
     is subtracted, never treated as settling the claim.
     """
+    if rail not in RAILS:
+        return _rail_error(rail)
     started = _as_date(transaction_date)
     today = _as_date(as_of)
     rule = cases.rule_for(rail)

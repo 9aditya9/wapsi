@@ -41,7 +41,11 @@ def _record(state: CaseState, node: str, detail: str) -> None:
 
 
 def _tool_call(model, messages, tools):
-    """Ask the model for tool calls, run them, and return (results, assistant_text)."""
+    """Ask the model for tool calls, run them, and return (results, assistant_text).
+
+    A tool that refuses bad arguments returns its error as the result, so the
+    model can correct itself on the next step instead of the run dying.
+    """
     bound = model.bind_tools(tools)
     reply = bound.invoke(messages)
     results: list[str] = []
@@ -49,9 +53,34 @@ def _tool_call(model, messages, tools):
         name, args = call["name"], call.get("args", {})
         tool = next((item for item in tools if item.name == name), None)
         if tool is None:
+            results.append(f"error: no tool named {name}")
             continue
-        results.append(str(tool.invoke(args)))
+        try:
+            results.append(str(tool.invoke(args)))
+        except Exception as error:  # the model gets the reason, not a traceback
+            results.append(f"error: {type(error).__name__}: {error}")
     return results, (reply.content if isinstance(reply.content, str) else "")
+
+
+def _require_tools(model, messages, tools, node: str, state: CaseState) -> list[str]:
+    """Run the node's tool step, insisting on at least one tool call.
+
+    The graph knows this step cannot be answered without a tool, so a model that
+    volunteers prose instead gets one explicit nudge and then the run is marked
+    failed rather than allowed to invent a rule.
+    """
+    results, _ = _tool_call(model, messages, tools)
+    if results:
+        return results
+    nudge = list(messages) + [
+        ("user", "You did not call a tool. This step cannot be answered without one. "
+                 "Call exactly one tool now, with arguments taken from the case."),
+    ]
+    results, _ = _tool_call(model, nudge, tools)
+    if not results:
+        state["failed"] = True
+        state["failure"] = f"{node}: the model answered without calling a tool"
+    return results
 
 
 def build_graph(model, tools=None, max_attempts: int = 2):
@@ -69,7 +98,7 @@ def build_graph(model, tools=None, max_attempts: int = 2):
             ("user", f"Case question: {state['question']}\nAs of {state['as_of']}. "
                      "Look up the rule that applies and the deadline for this payment."),
         ]
-        results, _ = _tool_call(model, messages, tools)
+        results = _require_tools(model, messages, tools, "research", state)
         state.setdefault("evidence", []).extend(results)
         _record(state, "research", f"tool results={len(results)}")
         return state
@@ -81,7 +110,7 @@ def build_graph(model, tools=None, max_attempts: int = 2):
                      f"Tool results so far:\n" + "\n".join(state.get("evidence", [])) +
                      "\nCompute the compensation owed, if any, with the tool."),
         ]
-        results, _ = _tool_call(model, messages, tools)
+        results = _require_tools(model, messages, tools, "assess", state)
         state.setdefault("evidence", []).extend(results)
         _record(state, "assess", f"tool results={len(results)}")
         return state

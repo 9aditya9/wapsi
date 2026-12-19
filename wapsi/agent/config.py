@@ -41,4 +41,8 @@ class ModelConfig:
             temperature=self.temperature,
             timeout=self.timeout_s,
             max_tokens=self.max_tokens,
+            # llama.cpp only injects the tool template when tool_choice is sent
+            # explicitly; without it the model answers prose and never calls a
+            # tool. Harmless against a hosted OpenAI-compatible endpoint.
+            extra_body={"tool_choice": "auto"},
         )
