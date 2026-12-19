@@ -218,6 +218,9 @@ _ANNEX = re.compile(
     r"\b(?:annex(?:ure)?)[_\s]*(?:row[_\s]*)?([0-9]+)[_\s]*"
     r"(?:\([_\s]*([a-z])[_\s]*\)|[^\n]{0,80}?\bitem[_\s]*([a-z])\b)?",
     re.IGNORECASE)
+# Annexes are numbered in the circular but a draft may write them in roman
+# numerals; either form has to be checkable, or "Annexure IX" is a free pass.
+_ANNEX_ROMAN = re.compile(r"\b(?:annex(?:ure)?)[_\s]*(?:row[_\s]*)?([ivx]{1,5})\b", re.IGNORECASE)
 _RULE_REF = re.compile(r"\brule\s*(?:id|no\.?|number)?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9./()-]{0,})", re.IGNORECASE)
 _CLAUSE = re.compile(
     r"\b(?:clause|paragraph|para|section)\s*([0-9]+(?:\.[0-9]+)*)"
@@ -244,6 +247,8 @@ def citations_in(text: str) -> list[str]:
     for match in _ID_TOKEN.finditer(text or ""):
         if any(char.isdigit() for char in match.group(0)):
             add(match.group(0))
+    for match in _ANNEX_ROMAN.finditer(text or ""):
+        add("annex" + _normalise_citation(match.group(1)))
     for match in _ANNEX.finditer(text or ""):
         row = match.group(1)
         item = match.group(2) or match.group(3) or ""

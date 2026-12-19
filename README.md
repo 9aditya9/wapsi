@@ -114,7 +114,7 @@ tool, and the run fails if the answer states one the tools did not return.
   return rupees for a reader and paise for exactness, so the model has nothing
   to convert and nothing to get wrong.
 - `graph.py` - a LangGraph `StateGraph` whose nodes are the case lifecycle:
-  ingest, research, assess, draft, critique, guard, close. Research and assess
+  ingest, research, assess, draft, guard, close. Research and assess
   must call a tool; a model that answers prose gets one nudge and then the run
   is marked failed rather than allowed to invent a rule.
 - `guard.py` - the guardrail. Every amount in the answer must trace to a tool
@@ -166,6 +166,21 @@ drowns in six tools. It does not:
 The difference is noise. The tool list was never the problem, and the fix was
 the request field, not the prompt.
 
+### The fabricated id in our own output
+
+A reviewer read the committed eval output and found the worst thing in the project: a draft
+citing "RAI-RULE-ID-UPI-MERCHANT-4B" at `passed: true`. No tool returned that id. The guard
+missed it because it only matched identifiers beginning RBI- or DPSS-, so an id with a
+plausible shape and the wrong prefix went straight through - while this README claimed that an
+invented citation fails exactly like an invented rupee. That claim was true only for the
+prefixes the guard had thought of, which is not a guard.
+
+It now checks every identifier-shaped token and fails closed on any that no tool result states,
+and a bare "Rule ID: 4" fails too. Two committed eval outputs contained such drafts; both were
+regenerated rather than left in the repo. The finding is here, next to the fix, because the
+finding is the more useful half: the guard was tested against the inventions I imagined, and
+the one that got through was in a file I had already published.
+
 ### The guard, attacked
 
 The money guard was written, then attacked, and it failed twice.
@@ -213,20 +228,21 @@ covers what code can be held to; the model-facing layer is covered by the eval r
 
 ### Latency, attributed per node
 
-One case, Qwen2.5-7B-Instruct Q4 on 8 CPU threads, 66 s end to end:
+One case, Qwen2.5-7B-Instruct Q4 on a laptop CPU, 64 s end to end in the committed run
+(`evals/agent_eval.json`, four cases at 55.7-64.0 s):
 
 | Node | Time | What it is |
 | --- | ---: | --- |
-| research | 15.4 s | one model call that chose `lookup_rule` |
-| assess | 13.5 s | one model call that chose `compute_compensation` |
-| draft | 22.4 s | one model call that wrote the complaint |
-| critique | 14.8 s | one model call that checked the draft |
+| research | 15-21 s | the clause retrieved in code, then one model call that chose `lookup_rule` |
+| assess | 12-14 s | one model call that chose `compute_compensation` |
+| draft | 18-22 s | one model call that wrote the complaint |
 | guard | 2 ms | pure code |
 
-The server's own counters say the cost is prompt evaluation, not generation:
-prefill runs at about 33 tokens per second on this CPU against 8 tokens per
-second of generation, so a 480-token prompt costs about 14 seconds before the
-model writes anything. Four round trips is therefore about a minute. The
+A critique node used to sit between draft and guard. It cost about 14 s a case and changed
+nothing: its output reached no prompt, the retry prompt was byte-identical to the first, and
+the guard never consulted it. It is deleted rather than wired, because a step that cannot
+change the outcome is a cost with a claim attached.
+
 honest levers are fewer nodes (research and assess can be one step), a smaller
 model, or a GPU - not prompt trimming, which was tried and changed nothing.
 
@@ -241,7 +257,14 @@ runs them and writes `evals/agent_eval.json`.
 | Reply cases, regex | the deterministic classifier on four bank replies | 4 / 4 |
 | Reply cases, model | the same four replies read by the model | 4 / 4 |
 | Reply cases, held out | six replies written after the vocabulary was widened | regex 5 / 6, model 5 / 6 |
-| Graph cases | the agent chooses the rail, computes the figure, and cites only what a tool returned | 4 / 4 |
+| Graph cases | the agent chooses the rail, computes the figure, and cites only what a tool returned | 3 / 4 |
+
+One graph case now fails, and it is left failing. With the guard checking every
+identifier-shaped token, a draft that wrote "RBI-TAT-UPI-4A" once and then "RBA-TAT-UPI-4A"
+- one letter short - is refused, because no tool returned the second string. The model
+invented an id by typo and the guard caught it, which is the guard working; the case is
+recorded as a fail rather than tidied, because a case that only passes when the model spells
+correctly is the case worth watching.
 
 #### The honest version of the reply result
 
@@ -250,18 +273,30 @@ because its refund vocabulary said `refund / reversed / credited back / reversal
 missed "authorised by you, so no compensation is payable". Widening the vocabulary with
 the words the eval surfaced fixed both, and the regex then matched the model, 4 of 4.
 
-That makes "the model beats the regex" false, so it is not claimed. The real test is
-replies written after the widening, which neither reader was tuned for: six phrasings a
-bank actually uses. The regex gets 5, the model gets 5, and they fail on different cases.
+The real test is replies written after the widening, which neither reader was tuned for: six
+phrasings a bank actually uses. The first version of this scored each reader against its own
+labels - the regex against one answer, the model against another - so "5 of 6 against 5 of 6"
+was not a comparison at all. There is now one label set, and both are scored against it:
 
-| Reply | Regex | Model |
-| --- | --- | --- |
-| "the amount will reflect in your account within 48 hours" | unclear, counted right | stall, **missed** |
-| "your complaint has been forwarded to the concerned team" | unclear, right | stall, right |
-| "please visit your home branch with a written request" | unclear, **missed** | needs_more_information, right |
-| "the debit was genuine and the merchant has confirmed the service" | rejected, right | rejected, right |
-| "confirmed non-credit; initiating a reversal today" | refund_partial, right | refunded, right |
-| "kindly allow us 7 working days for internal checks" | unclear, right | stall, right |
+| Reply | Expected | Regex | Model |
+| --- | --- | --- | --- |
+| "the amount will reflect in your account within 48 hours" | stall | unclear, **miss** | stall, right |
+| "the debit was genuine and the merchant has confirmed the service" | rejected | rejected, right | rejected, right |
+| "kindly allow us 7 working days for internal checks" | stall | unclear, **miss** | stall, right |
+| "confirmed non-credit; initiating a reversal today" | refunded | refund_partial, **miss** | refunded, right |
+| "your complaint has been forwarded to the concerned team" | stall | unclear, **miss** | stall, right |
+| "please visit your home branch with a written request" | needs_more_information | unclear, **miss** | needs_more_information, right |
+
+Regex 1 of 6, model 6 of 6. Read that carefully, because it is not "the model beats the
+regex": the regex abstains on four of the six - its design is that an unrecognised reply comes
+back unclear and a person reads it - and mislabels one. So the true sentence is narrower and
+more useful: on replies where a stall has to be called a stall, the model calls all six and
+the regex refuses to answer four of them and gets one wrong.
+
+One caveat this set cannot escape: it was written in the same commit as the vocabulary
+widening, and the widening added a phrase ("credited") that one of the six replies shares. It
+is not a clean held-out set, and a claim of generalisation would need a new one written after
+the change. What it does support is the narrower claim above.
 
 On six replies the model is not better than a widened keyword classifier; it is different.
 Its advantage is the reply with no keyword at all, where the regex has nothing to match,
