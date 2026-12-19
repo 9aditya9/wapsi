@@ -175,9 +175,15 @@ def check(text: str, evidence: list[str]) -> tuple[bool, list[str]]:
 # Rule ids, annex rows, clause and paragraph references all count: an invented
 # "Annex 4(c)" is as damaging as an invented amount.
 _RULE_ID = re.compile(r"\bRBI[-/][A-Z0-9./-]{3,}\b|\bDPSS\.[A-Za-z0-9./-]{3,}\b", re.IGNORECASE)
-_ANNEX = re.compile(r"\b(?:annex(?:ure)?)[_\s]*(?:row[_\s]*)?([0-9]+[_\s]*\([_\s]*[a-z][_\s]*\)|[0-9]+[a-z]?)(?![0-9])", re.IGNORECASE)
+_ANNEX = re.compile(
+    r"\b(?:annex(?:ure)?)[_\s]*(?:row[_\s]*)?([0-9]+)[_\s]*"
+    r"(?:\([_\s]*([a-z])[_\s]*\)|[^\n]{0,80}?\bitem[_\s]*([a-z])\b)?",
+    re.IGNORECASE)
 _RULE_REF = re.compile(r"\brule\s*(?:id|no\.?|number)?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9./-]{2,})", re.IGNORECASE)
-_CLAUSE = re.compile(r"\b(?:clause|paragraph|para|section)\s*([0-9]+(?:\.[0-9]+)*)\b", re.IGNORECASE)
+_CLAUSE = re.compile(
+    r"\b(?:clause|paragraph|para|section)\s*([0-9]+(?:\.[0-9]+)*)"
+    r"\s*(?:\(\s*([0-9a-z]+)\s*\))?",
+    re.IGNORECASE)
 
 
 def _normalise_citation(value: str) -> str:
@@ -196,28 +202,64 @@ def citations_in(text: str) -> list[str]:
     for match in _RULE_ID.finditer(text or ""):
         add(match.group(0))
     for match in _ANNEX.finditer(text or ""):
-        add("annex" + _normalise_citation(match.group(1)))
+        row = match.group(1)
+        item = match.group(2) or match.group(3) or ""
+        add("annex" + _normalise_citation(row + item))
     for match in _RULE_REF.finditer(text or ""):
         if re.search(r"\d", match.group(1)):
             add(_normalise_citation(match.group(1)))
     for match in _CLAUSE.finditer(text or ""):
-        add("clause" + _normalise_citation(match.group(1)))
+        sub = match.group(2) or ""
+        add("clause" + _normalise_citation(match.group(1) + sub))
+    return found
+
+
+def _evidence_citations(item: object) -> set[str]:
+    """Every citation a tool result states, including inside its JSON fields.
+
+    A tool result is JSON, and the citation usually lives in a value: "annex_row":
+    "4(a)". Reading only the serialised text would see the key and the value
+    separated by quotes and punctuation, so each key and value is read too.
+    """
+    found: set[str] = set(citations_in(str(item)))
+
+    def walk(node: object) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if isinstance(value, str):
+                    found.update(citations_in(f"{key} {value}"))
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+        elif isinstance(node, str):
+            found.update(citations_in(node))
+
+    try:
+        payload = json.loads(item) if isinstance(item, str) else item
+    except (ValueError, TypeError):
+        payload = None
+    if payload is not None:
+        walk(payload)
     return found
 
 
 def unresolved_citations(text: str, evidence: list[str]) -> list[str]:
-    """Citations in `text` that no tool result or retrieved chunk supports."""
+    """Citations in `text` that no tool result or retrieved chunk supports.
+
+    The comparison is exact on the extracted citation, not a substring search
+    over the evidence text. Substring matching let "clause 12(3)" resolve because
+    the characters "123" happened to appear inside a longer number or a
+    cross-reference somewhere in the chunk, which is not what citing a clause
+    means. Evidence states "annex row 4 ... item a" and a draft cites
+    "Annex 4(a)"; both extract to the same token, so that still resolves.
+    """
     supported: set[str] = set()
     for item in evidence:
-        supported.update(citations_in(str(item)))
-        supported.add(_normalise_citation(str(item)))
+        supported.update(_evidence_citations(item))
     missing = []
     for citation in citations_in(text):
         if citation in supported:
-            continue
-        # "annex4a" is supported by a chunk that states "4(a)" in its text.
-        tail = citation.replace("annex", "").replace("clause", "")
-        if tail and any(tail in item for item in supported):
             continue
         missing.append(citation)
     return missing

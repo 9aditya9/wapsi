@@ -187,6 +187,30 @@ rupees and 0.1 thousand rupees all pass against a tool result of Rs 100.
 
 Both tests fail on the code before the fix. That is the only reason to trust either of them.
 
+The third probe was not a hole, and it is worth saying why. A draft that states a figure the
+model computed from two traceable operands - the tool said 1000 and 100, the draft says
+"Rs. 1,100" - fails, because the guard checks the figure the draft states, not the numbers it
+is built from. 1,100 is not in any tool result, so the run fails. That is tested now as well,
+because it is the difference between "no invented amounts" and "no model arithmetic" and the
+two are easy to confuse.
+
+The fourth was real. Citation resolution was a substring search: "clause 12(3)" resolved
+whenever the characters appeared anywhere in a chunk, including inside "clause 12(30)" or a
+longer number. It is now structural - the clause or annex token the draft cites is compared
+against the tokens the tool results state, with sub-paragraphs read ("12(3)" and "12(30)" are
+different citations) and annex items read from the tool's own JSON fields. A draft citing
+"Annex 4(b)" fails against a tool result that named item a; the same draft citing "4(a)"
+resolves.
+
+One limit worth naming rather than hiding: the graph tests drive the graph with a scripted
+model that returns canned tool calls, so no test in this suite could have caught the
+`tool_choice` bug that cost a day - the scripted model calls tools because it is written to.
+That bug was found with a logging proxy against the real server, and it stays a manual
+experiment rather than a test, because a live-model test would be slow and flaky. The suite
+covers what code can be held to; the model-facing layer is covered by the eval runs in
+`evals/`.
+
+
 ### Latency, attributed per node
 
 One case, Qwen2.5-7B-Instruct Q4 on 8 CPU threads, 66 s end to end:
