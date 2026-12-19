@@ -8,6 +8,7 @@ the tools compute every figure and the guard refuses an untraceable one.
 from __future__ import annotations
 
 import json
+import time
 from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -16,9 +17,18 @@ from wapsi.agent import guard
 from wapsi.agent.tools import TOOLS
 
 SYSTEM = (
-    "You handle Indian bank complaint cases. You may only state figures that a tool returned. "
-    "Call a tool rather than calculating. If a deadline has not passed, say nothing is claimed yet."
+    "You handle Indian bank complaint cases. State only figures a tool returned. "
+    "Call a tool instead of calculating. If the deadline has not passed, say nothing is claimed."
 )
+
+
+def _compact(evidence: list[str], limit: int = 3) -> str:
+    """Keep the prompts short: prefill is the expensive half on a local model."""
+    kept = []
+    for item in evidence[:limit]:
+        text = " ".join(str(item).split())
+        kept.append(text[:300])
+    return "\n".join(kept)
 
 
 class CaseState(TypedDict, total=False):
@@ -107,7 +117,7 @@ def build_graph(model, tools=None, max_attempts: int = 2):
         messages = [
             ("system", SYSTEM),
             ("user", f"Question: {state['question']}\nAs of {state['as_of']}\n"
-                     f"Tool results so far:\n" + "\n".join(state.get("evidence", [])) +
+                     f"Tool results so far:\n" + _compact(state.get("evidence", [])) +
                      "\nCompute the compensation owed, if any, with the tool."),
         ]
         results = _require_tools(model, messages, tools, "assess", state)
@@ -119,7 +129,7 @@ def build_graph(model, tools=None, max_attempts: int = 2):
         messages = [
             ("system", SYSTEM),
             ("user", f"Question: {state['question']}\n"
-                     f"Only these tool results are true:\n" + "\n".join(state.get("evidence", [])) +
+                     f"Only these tool results are true:\n" + _compact(state.get("evidence", [])) +
                      "\nWrite the short complaint or answer. Cite the annex row and rule id. "
                      "Do not state any amount that is not in the tool results."),
         ]
@@ -135,7 +145,7 @@ def build_graph(model, tools=None, max_attempts: int = 2):
         messages = [
             ("system", SYSTEM),
             ("user", "Draft:\n" + state.get("draft", "") +
-                     "\n\nTool results:\n" + "\n".join(state.get("evidence", [])) +
+                     "\n\nTool results:\n" + _compact(state.get("evidence", [])) +
                      "\n\nList anything the draft states that the tool results do not support. "
                      "Reply with PASS if everything is supported."),
         ]
@@ -168,11 +178,24 @@ def build_graph(model, tools=None, max_attempts: int = 2):
         _record(state, "close", "failed" if state.get("failed") else "done")
         return state
 
+    def timed(name, fn):
+        """Record how long each node took, so latency is attributed, not guessed."""
+        def wrapped(state: CaseState) -> CaseState:
+            start = time.monotonic()
+            out = fn(state)
+            elapsed_ms = int((time.monotonic() - start) * 1000)
+            for entry in reversed(out.get("trace", [])):
+                if entry.get("node") == name and "ms" not in entry:
+                    entry["ms"] = elapsed_ms
+                    break
+            return out
+        return wrapped
+
     graph = StateGraph(CaseState)
     for name, node in (("ingest", ingest), ("research", research), ("assess", assess),
                        ("draft", draft), ("critique", critique), ("guard", guardrail),
                        ("close", close)):
-        graph.add_node(name, node)
+        graph.add_node(name, timed(name, node))
     graph.add_edge(START, "ingest")
     graph.add_edge("ingest", "research")
     graph.add_edge("research", "assess")

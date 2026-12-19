@@ -166,3 +166,85 @@ Nothing in this tree exists yet.
 - Not legal or financial advice.
 - Not affiliated with RBI, NPCI or any bank.
 - The user sends or approves every message. The agent does not file or send anything on its own.
+
+## The agent layer
+
+`wapsi/agent/` puts a model on top of the deterministic core without letting it
+do arithmetic. The model reads, decides and drafts; every figure comes from a
+tool, and the run fails if the answer states one the tools did not return.
+
+- `tools.py` - LangChain tools over the core: `lookup_rule`, `check_deadline`,
+  `compute_compensation`, `get_statement_rows`, `classify_bank_reply`. They
+  return rupees for a reader and paise for exactness, so the model has nothing
+  to convert and nothing to get wrong.
+- `graph.py` - a LangGraph `StateGraph` whose nodes are the case lifecycle:
+  ingest, research, assess, draft, critique, guard, close. Research and assess
+  must call a tool; a model that answers prose gets one nudge and then the run
+  is marked failed rather than allowed to invent a rule.
+- `guard.py` - the guardrail. Every amount in the answer must trace to a tool
+  result, and every rule id, annex row or clause reference must resolve to one
+  too. An invented "Annex 4(c)" fails the run exactly like an invented rupee
+  figure.
+- `config.py` - provider-agnostic: base URL, model name and key come from the
+  environment, so a local server today and a hosted OpenAI-compatible endpoint
+  later are the same code.
+
+Run it against a local model:
+
+```sh
+python -m llama_cpp.server --model qwen2.5-7b-instruct-q4_k_m.gguf \
+  --chat_format chatml-function-calling --n_ctx 4096 --n_threads 8
+export WAPSI_LLM_BASE_URL=http://127.0.0.1:8080/v1 WAPSI_LLM_MODEL=qwen2.5-7b-instruct
+```
+
+### What broke, and how it was found
+
+The first real run against the model made **zero tool calls in 42 seconds** and
+answered from imagination: it invented "Rule ID 456789 and Annex Row 12345".
+The guardrail caught the citations and failed the run, which is how the problem
+was visible at all.
+
+The cause was not the model. LangChain sends `tools` but omits `tool_choice`,
+and llama.cpp only injects the model's function-calling template when
+`tool_choice` is present, so the tools were never shown to the model. Found by
+pointing LangChain at a local logging proxy and reading the exact request body.
+
+| Request | Tool calls | Time | Outcome |
+| --- | ---: | ---: | --- |
+| LangChain default (no `tool_choice`) | 0 | 33.6 s | prose, invented citations, guard fails |
+| `tool_choice=auto` in the request | 1 | 5.1 s | correct rule lookup |
+
+The fix is one field in `config.py`, and it is a standard OpenAI-compatible
+field, so it costs nothing against a hosted endpoint later.
+
+### A negative result worth keeping
+
+The obvious suspect was the wide tool list, on the theory that a 7B model
+drowns in six tools. It does not:
+
+| Tools bound | Time | Trace | Result |
+| --- | ---: | --- | --- |
+| Six | 60.0 s | two calls, one rejected then corrected | pass |
+| Two | 54.6 s | identical | pass |
+
+The difference is noise. The tool list was never the problem, and the fix was
+the request field, not the prompt.
+
+### Latency, attributed per node
+
+One case, Qwen2.5-7B-Instruct Q4 on 8 CPU threads, 66 s end to end:
+
+| Node | Time | What it is |
+| --- | ---: | --- |
+| research | 15.4 s | one model call that chose `lookup_rule` |
+| assess | 13.5 s | one model call that chose `compute_compensation` |
+| draft | 22.4 s | one model call that wrote the complaint |
+| critique | 14.8 s | one model call that checked the draft |
+| guard | 2 ms | pure code |
+
+The server's own counters say the cost is prompt evaluation, not generation:
+prefill runs at about 33 tokens per second on this CPU against 8 tokens per
+second of generation, so a 480-token prompt costs about 14 seconds before the
+model writes anything. Four round trips is therefore about a minute. The
+honest levers are fewer nodes (research and assess can be one step), a smaller
+model, or a GPU - not prompt trimming, which was tried and changed nothing.

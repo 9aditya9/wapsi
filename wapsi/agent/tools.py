@@ -23,6 +23,23 @@ def _as_date(value: str) -> date:
     return date.fromisoformat(value.strip())
 
 
+def _rupees(paise: int) -> str:
+    """The same amount written the way a person says it: 110000 -> '1,100.00'."""
+    whole, _, fraction = f"{paise / 100:.2f}".partition(".")
+    sign = "-" if whole.startswith("-") else ""
+    digits = whole.lstrip("-")
+    if len(digits) > 3:
+        head, tail = digits[:-3], digits[-3:]
+        groups = []
+        while len(head) > 2:
+            groups.insert(0, head[-2:])
+            head = head[:-2]
+        if head:
+            groups.insert(0, head)
+        digits = ",".join(groups + [tail])
+    return f"{sign}{digits}.{fraction}"
+
+
 def _rail_error(rail: str) -> str:
     return json.dumps({
         "error": f"unknown rail {rail!r}",
@@ -48,7 +65,9 @@ def lookup_rule(rail: str) -> str:
         "annex_row": rule["annex_row"],
         "deadline_days": rule["days"],
         "daily_compensation_paise": rule["daily_compensation_paise"],
+        "daily_compensation_rupees": _rupees(rule["daily_compensation_paise"]),
         "evidence": rule["evidence"],
+        "amount_unit": "Rupees, written as daily_compensation_rupees. Quote that, not paise.",
     })
 
 
@@ -95,9 +114,13 @@ def compute_compensation(rail: str, transaction_date: str, as_of: str,
         "deadline": deadline.isoformat(),
         "days_late": days_late,
         "daily_compensation_paise": rule["daily_compensation_paise"],
+        "daily_compensation_rupees": _rupees(rule["daily_compensation_paise"]),
         "gross_paise": gross,
+        "gross_rupees": _rupees(gross),
         "already_paid_paise": int(already_paid_paise),
         "owed_paise": owed,
+        "owed_rupees": _rupees(owed),
+        "amount_unit": "Rupees, written as owed_rupees. Quote that figure, never paise.",
     })
 
 
