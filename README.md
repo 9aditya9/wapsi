@@ -224,6 +224,34 @@ is four model round trips at the prefill rate measured above.
 This is the **baseline**, measured against the existing BM25 retriever. Fusion comes next
 and will be reported as a delta on these same cases.
 
+### One more tool, one fewer decision
+
+The retrieval tool was wired into the research node - `search_rules` bound alongside the rest,
+with a prompt asking the model to search for the clause and then look up the rule - and the
+same four cases were run again on the same model. Graph cases went from 4 of 4 to 1 of 4.
+
+| Case | Before | After |
+| --- | --- | --- |
+| transfer | 84.6 s, `lookup_rule` + `compute_compensation`, 2/2 citations, pass | 88.8 s, `search_rules` + `compute_compensation`, 0/1 citations, fail |
+| merchant | 70.6 s, `lookup_rule` + `compute_compensation`, 1/1, pass | 67.3 s, `search_rules` + `compute_compensation`, 0/0, fail |
+| not-late | 74.7 s, `lookup_rule` + `compute_compensation`, 2/2, pass | 60.5 s, `search_rules` + `compute_compensation`, 0/0, fail |
+| one-day-late | 81.3 s, `lookup_rule` + `compute_compensation`, 2/2, pass | 86.2 s, `search_rules` + `compute_compensation`, 2/2, pass |
+
+The other eval sets did not move (5/5, 4/4, 4/4, 5/6 in both runs), so this is the wiring and
+not the machine. Given two retrieval-shaped tools, the model called the reading one and
+skipped the deciding one: every after-run trace is `search_rules` then `compute_compensation`,
+with `lookup_rule` never called, so no rule id or annex row reached the draft. Two cases then
+claimed nothing, and one filled the gap with "Annex Row: 1, Rule ID: 456", which the citation
+guard caught. No citation was gained: the drafts that passed before already resolved every
+citation they made, because `lookup_rule` returns the rule id and the annex row.
+
+So the wiring cost not a tool call but the tool that decides the case. The division of labour
+holds in the direction this project keeps finding it: when the model may choose between
+reading and deciding, it prefers reading, so retrieval belongs in code - call the retriever
+and hand the clause text to the model as evidence - rather than in the list the model picks
+from. That variant has not been run and is not claimed. The full before-and-after, the diff
+and the traces are in `evals/research_tool_wiring.md`.
+
 ### Retrieval: chunking is what moved, fusion was not
 
 `python -m wapsi.agent.rag_eval --embeddings` runs citation questions over the clause
