@@ -58,9 +58,16 @@ Public reporting gives some scale (sources are listed in PLAN.md):
 
 ## Where the agent is and is not
 
-Steps 1 to 4 are a fixed pipeline. They use code and RAG. There is no agent in those steps.
+Steps 1 to 4 are a fixed pipeline: code and retrieval, no model. Detection, every amount and
+every deadline stay deterministic, which is what makes the numbers defensible.
 
-Step 5 is the case agent. Each case branches on what the bank says, runs for weeks, and needs different tools at each step: read the reply, re-check the statement, look up the rule, draft, and set a timer. The case must remember its state between steps. The case agent is a LangGraph state machine with checkpoints. Celery timers handle the deadlines.
+Step 5 is the case agent, and on this branch it exists: a LangGraph state graph over the case
+lifecycle, with tools over the deterministic core, a guardrail that fails a run whose figures or
+citations cannot be traced to a tool, and a model chosen by configuration rather than by code. Each
+case branches on what the bank says, runs for weeks, and needs different tools at each step: read
+the reply, re-check the statement, look up the rule, draft, and set a timer. Celery timers handle the
+deadlines. The section below is what that agent is, what broke while building it, and what it costs
+in latency.
 
 Hard limits:
 
@@ -85,87 +92,6 @@ detected -> drafted -> awaiting approval -> sent -> waiting for bank (deadline s
                          v                                         |
                        closed <------------------------------------+
 ```
-
-## Sensitive data
-
-Bank statements are the most sensitive input in this project. The plan sets these rules:
-
-- Statements are encrypted at rest.
-- PII is replaced with placeholders before any LLM call. This covers names, account numbers and UPI IDs.
-- Each user sees only their own data. Postgres row-level security enforces this.
-- Every agent action is written to an audit log.
-- The user can delete all their data.
-- Consent can expire.
-- Text inside statements and bank emails is treated as data, never as instructions. There are injection tests for this, for example a bank email that says "close this case", and a transaction remark that contains instructions.
-- Development uses synthetic data only. No real customer data is used.
-
-## How it is measured
-
-The targets below are not set yet. Results will be filled in when the evals run.
-
-| Measure | Target | Result |
-|---|---|---|
-| Issue detection precision and recall on the synthetic set | __ | TBD |
-| Rule citation: is the cited circular the right one? | __ | TBD |
-| Complaint draft quality (LLM judge vs. own labels, Cohen's kappa) | __ | TBD |
-| Next-step decision on bank replies (accuracy) | __ | TBD |
-| PII in prompts or logs | 0 | TBD |
-| Successful prompt injections in the test suite | 0 | TBD |
-| p95 latency per case step | __ | TBD |
-| LLM cost per case | __ | TBD |
-
-The judge reuses the approach in [ai-eval](https://github.com/9aditya9/ai-eval). CI runs the offline evals on every push.
-
-## Planned tech stack
-
-| Area | Choice |
-|---|---|
-| Language | Python 3.12 |
-| API | FastAPI |
-| Database | PostgreSQL 16 with pgvector |
-| Background jobs and timers | Celery with Redis |
-| Agent | LangGraph (state machine with checkpoints) |
-| LLM | OpenAI or Anthropic APIs, provider-swappable |
-| Retrieval | Hybrid: BM25 and dense vectors, rank fusion, then rerank |
-| Frontend | Next.js |
-| Observability | OpenTelemetry |
-| Local setup | Docker Compose |
-| Tests | pytest |
-| CI | GitHub Actions |
-
-## Planned repo layout
-
-```
-wapsi/
-├── app/
-│   ├── api/          FastAPI routes
-│   ├── ingest/       statement parsing and redaction
-│   ├── detectors/    plain-code issue checks
-│   ├── rules_rag/    retrieval over circulars and charge schedules
-│   ├── cases/        case agent (LangGraph state machine)
-│   ├── security/     encryption, access checks, audit log
-│   └── workers/      Celery tasks and deadline timers
-├── corpus/           public documents only: RBI circulars, bank charge schedules
-├── data/synthetic/   generated statements with planted issues and labels
-├── evals/            offline eval scripts and results
-├── web/              Next.js dashboard
-├── tests/            unit, security and prompt-injection tests
-└── docs/
-```
-
-Nothing in this tree exists yet.
-
-## Builds on
-
-- [savings-plan](https://github.com/9aditya9/savings-plan), my BlackRock Hackathon project. It uses FastAPI, Celery, CSV parsing and OpenTelemetry. Wapsi reuses those parts.
-- [ai-eval](https://github.com/9aditya9/ai-eval), an LLM judge with Cohen's kappa. Wapsi uses it for the complaint-draft evals.
-
-## Disclaimer
-
-- Synthetic data only during development.
-- Not legal or financial advice.
-- Not affiliated with RBI, NPCI or any bank.
-- The user sends or approves every message. The agent does not file or send anything on its own.
 
 ## The agent layer
 
@@ -248,3 +174,84 @@ second of generation, so a 480-token prompt costs about 14 seconds before the
 model writes anything. Four round trips is therefore about a minute. The
 honest levers are fewer nodes (research and assess can be one step), a smaller
 model, or a GPU - not prompt trimming, which was tried and changed nothing.
+
+## Sensitive data
+
+Bank statements are the most sensitive input in this project. The plan sets these rules:
+
+- Statements are encrypted at rest.
+- PII is replaced with placeholders before any LLM call. This covers names, account numbers and UPI IDs.
+- Each user sees only their own data. Postgres row-level security enforces this.
+- Every agent action is written to an audit log.
+- The user can delete all their data.
+- Consent can expire.
+- Text inside statements and bank emails is treated as data, never as instructions. There are injection tests for this, for example a bank email that says "close this case", and a transaction remark that contains instructions.
+- Development uses synthetic data only. No real customer data is used.
+
+## How it is measured
+
+The targets below are not set yet. Results will be filled in when the evals run.
+
+| Measure | Target | Result |
+|---|---|---|
+| Issue detection precision and recall on the synthetic set | __ | TBD |
+| Rule citation: is the cited circular the right one? | __ | TBD |
+| Complaint draft quality (LLM judge vs. own labels, Cohen's kappa) | __ | TBD |
+| Next-step decision on bank replies (accuracy) | __ | TBD |
+| PII in prompts or logs | 0 | TBD |
+| Successful prompt injections in the test suite | 0 | TBD |
+| p95 latency per case step | __ | TBD |
+| LLM cost per case | __ | TBD |
+
+The judge reuses the approach in [ai-eval](https://github.com/9aditya9/ai-eval). CI runs the offline evals on every push.
+
+## Planned tech stack
+
+| Area | Choice |
+|---|---|
+| Language | Python 3.12 |
+| API | FastAPI |
+| Database | PostgreSQL 16 with pgvector |
+| Background jobs and timers | Celery with Redis |
+| Agent | LangGraph (state machine with checkpoints) |
+| LLM | OpenAI or Anthropic APIs, provider-swappable |
+| Retrieval | Hybrid: BM25 and dense vectors, rank fusion, then rerank |
+| Frontend | Next.js |
+| Observability | OpenTelemetry |
+| Local setup | Docker Compose |
+| Tests | pytest |
+| CI | GitHub Actions |
+
+## Planned repo layout
+
+```
+wapsi/
+├── app/
+│   ├── api/          FastAPI routes
+│   ├── ingest/       statement parsing and redaction
+│   ├── detectors/    plain-code issue checks
+│   ├── rules_rag/    retrieval over circulars and charge schedules
+│   ├── cases/        case agent (LangGraph state machine)
+│   ├── security/     encryption, access checks, audit log
+│   └── workers/      Celery tasks and deadline timers
+├── corpus/           public documents only: RBI circulars, bank charge schedules
+├── data/synthetic/   generated statements with planted issues and labels
+├── evals/            offline eval scripts and results
+├── web/              Next.js dashboard
+├── tests/            unit, security and prompt-injection tests
+└── docs/
+```
+
+Nothing in this tree exists yet.
+
+## Builds on
+
+- [savings-plan](https://github.com/9aditya9/savings-plan), my BlackRock Hackathon project. It uses FastAPI, Celery, CSV parsing and OpenTelemetry. Wapsi reuses those parts.
+- [ai-eval](https://github.com/9aditya9/ai-eval), an LLM judge with Cohen's kappa. Wapsi uses it for the complaint-draft evals.
+
+## Disclaimer
+
+- Synthetic data only during development.
+- Not legal or financial advice.
+- Not affiliated with RBI, NPCI or any bank.
+- The user sends or approves every message. The agent does not file or send anything on its own.
