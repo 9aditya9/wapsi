@@ -93,6 +93,24 @@ detected -> drafted -> awaiting approval -> sent -> waiting for bank (deadline s
                        closed <------------------------------------+
 ```
 
+## What state this branch is in
+
+The agent layer is built: a LangGraph graph over the case lifecycle, six LangChain tools over
+the deterministic core, retrieval called in code, two guards, an eval set with a trajectory
+score, and a real-pace demo. Every number in this README was measured against a local 7B
+(Qwen2.5-7B-Instruct Q4 on llama.cpp) that has since been **removed from the machine at the
+owner's request**, so those numbers are a record of what was measured, not something you can
+reproduce by checking out the branch. Running the graph today needs an OpenAI-compatible
+endpoint configured through `WAPSI_LLM_BASE_URL`, `WAPSI_LLM_MODEL` and `WAPSI_LLM_API_KEY`;
+none is configured in this repo and none is bundled.
+
+Two things are explicitly unfinished. The retry on a guard refusal exists and was observed
+working once, in the demo case: the guard refused the first draft, the model was told what was
+wrong, and the second draft passed. That is one case, not a rate - the run that would have
+measured it across all four cases was stopped when the model was removed. And the sub-clause
+chunking that improved retrieval is a measured finding in `rag_eval.py`, not yet a change in
+the agent's retrieval path.
+
 ## Running the agent layer
 
 The agent layer is code that needs a model, and it does not carry one. Point it at any
@@ -260,6 +278,10 @@ measured, not because they are what you should expect.
 
 One case, 64 s end to end in the committed run
 (`evals/agent_eval.json`, four cases at 55.7-64.0 s):
+
+The embeddings row of the retrieval table needs `sentence-transformers` and `torch`
+installed to reproduce (about 5 GB, so they are not in the venv); the number in the table
+stands as measured.
 
 | Node | Time | What it is |
 | --- | ---: | --- |
