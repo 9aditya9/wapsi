@@ -118,10 +118,15 @@ def build_graph(model, tools=None, max_attempts: int = 2):
         return state
 
     def guardrail(state: CaseState) -> CaseState:
-        passed, offenders = guard.check(state.get("draft", ""), state.get("evidence", []))
+        passed, offenders = guard.check_answer(state.get("draft", ""), state.get("evidence", []))
         state["failed"] = not passed
         if not passed:
-            state["failure"] = "untraceable amounts: " + ", ".join(offenders)
+            parts = []
+            if offenders["money"]:
+                parts.append("untraceable amounts: " + ", ".join(offenders["money"]))
+            if offenders["citations"]:
+                parts.append("unsupported citations: " + ", ".join(offenders["citations"]))
+            state["failure"] = "; ".join(parts)
         _record(state, "guard", "pass" if passed else state["failure"])
         return state
 

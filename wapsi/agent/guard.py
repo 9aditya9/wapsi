@@ -77,3 +77,62 @@ def check(text: str, evidence: list[str]) -> tuple[bool, list[str]]:
     """Return (passed, offending amounts)."""
     offenders = untraceable(text, evidence)
     return (not offenders), offenders
+
+
+# A citation is only allowed if the retriever or a tool actually returned it.
+# Rule ids, annex rows, clause and paragraph references all count: an invented
+# "Annex 4(c)" is as damaging as an invented amount.
+_RULE_ID = re.compile(r"\bRBI[-/][A-Z0-9./-]{3,}\b|\bDPSS\.[A-Za-z0-9./-]{3,}\b", re.IGNORECASE)
+_ANNEX = re.compile(r"\b(?:annex(?:ure)?)[_\s]*(?:row[_\s]*)?([0-9]+[_\s]*\([_\s]*[a-z][_\s]*\)|[0-9]+[a-z]?)(?![0-9])", re.IGNORECASE)
+_RULE_REF = re.compile(r"\brule\s*(?:id|no\.?|number)?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9./-]{2,})", re.IGNORECASE)
+_CLAUSE = re.compile(r"\b(?:clause|paragraph|para|section)\s*([0-9]+(?:\.[0-9]+)*)\b", re.IGNORECASE)
+
+
+def _normalise_citation(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", value.casefold())
+
+
+def citations_in(text: str) -> list[str]:
+    """Every citation the text makes, normalised and de-duplicated in order."""
+    found: list[str] = []
+
+    def add(value: str) -> None:
+        key = _normalise_citation(value)
+        if key and key not in found:
+            found.append(key)
+
+    for match in _RULE_ID.finditer(text or ""):
+        add(match.group(0))
+    for match in _ANNEX.finditer(text or ""):
+        add("annex" + _normalise_citation(match.group(1)))
+    for match in _RULE_REF.finditer(text or ""):
+        if re.search(r"\d", match.group(1)):
+            add("rule" + _normalise_citation(match.group(1)))
+    for match in _CLAUSE.finditer(text or ""):
+        add("clause" + _normalise_citation(match.group(1)))
+    return found
+
+
+def unresolved_citations(text: str, evidence: list[str]) -> list[str]:
+    """Citations in `text` that no tool result or retrieved chunk supports."""
+    supported: set[str] = set()
+    for item in evidence:
+        supported.update(citations_in(str(item)))
+        supported.add(_normalise_citation(str(item)))
+    missing = []
+    for citation in citations_in(text):
+        if citation in supported:
+            continue
+        # "annex4a" is supported by a chunk that states "4(a)" in its text.
+        tail = citation.replace("annex", "").replace("clause", "")
+        if tail and any(tail in item for item in supported):
+            continue
+        missing.append(citation)
+    return missing
+
+
+def check_answer(text: str, evidence: list[str]) -> tuple[bool, dict[str, list[str]]]:
+    """Return (passed, {"money": [...], "citations": [...]}) for an agent answer."""
+    money = untraceable(text, evidence)
+    citations = unresolved_citations(text, evidence)
+    return (not money and not citations), {"money": money, "citations": citations}

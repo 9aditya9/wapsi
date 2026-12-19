@@ -27,3 +27,27 @@ def test_dates_and_clause_numbers_are_not_amounts():
 def test_an_answer_with_no_money_is_clean():
     passed, offenders = guard.check("The deadline has not passed; nothing is claimed yet.", [])
     assert passed and offenders == []
+
+EVIDENCE = ['{"rule_id": "RBI-TAT-UPI-4A", "annex_row": "4(a)", "owed_paise": 110000}']
+
+
+def test_a_citation_the_tools_returned_resolves():
+    passed, offenders = guard.check_answer(
+        "Under RBI-TAT-UPI-4A, annex 4(a), the bank owes 1,100.00 rupees.", EVIDENCE)
+    assert passed and offenders == {"money": [], "citations": []}
+
+
+def test_an_annex_row_that_does_not_exist_fails_the_run():
+    passed, offenders = guard.check_answer(
+        "Under RBI-TAT-UPI-4A, annex 4(c), the bank owes 1,100.00 rupees.", EVIDENCE)
+    assert not passed and offenders["citations"] == ["annex4c"]
+
+
+def test_an_invented_rule_id_fails_the_run():
+    passed, offenders = guard.check_answer("Rule ID 456789 says the deadline passed.", EVIDENCE)
+    assert not passed and "rule456789" in offenders["citations"]
+
+
+def test_a_draft_with_no_citation_is_not_a_citation_failure():
+    passed, offenders = guard.check_answer("The deadline has not passed yet.", EVIDENCE)
+    assert passed and offenders["citations"] == []
