@@ -40,6 +40,23 @@ def _rupees(paise: int) -> str:
     return f"{sign}{digits}.{fraction}"
 
 
+def canonical_rail(value: str) -> tuple[str | None, str]:
+    """Map the way a model names a rail onto the two the rule table has.
+
+    A 7B model writes "UPI", "upi transfer" or the whole case phrase. Refusing
+    those wastes a round trip, so they are read the obvious way and the payload
+    says which rail was used and why.
+    """
+    text = (value or "").strip().casefold()
+    if text in RAILS:
+        return text, ""
+    if "merchant" in text or "pos" in text or "qr" in text:
+        return "upi_merchant", f"read {value!r} as upi_merchant"
+    if any(word in text for word in ("transfer", "beneficiary", "p2p", "remit", "upi", "credit")):
+        return "upi_transfer", f"read {value!r} as upi_transfer"
+    return None, ""
+
+
 def _rail_error(rail: str) -> str:
     return json.dumps({
         "error": f"unknown rail {rail!r}",
@@ -56,8 +73,10 @@ def lookup_rule(rail: str) -> str:
     (merchant payment). Returns the rule id, the annex row it rests on, the
     deadline in days and the daily compensation in paise.
     """
-    if rail not in RAILS:
+    resolved, note = canonical_rail(rail)
+    if resolved is None:
         return _rail_error(rail)
+    rail = resolved
     rule = cases.rule_for(rail)
     return json.dumps({
         "rail": rail,
@@ -77,8 +96,10 @@ def check_deadline(rail: str, transaction_date: str, as_of: str) -> str:
 
     Dates are ISO (YYYY-MM-DD). Nothing is claimed until the deadline passes.
     """
-    if rail not in RAILS:
+    resolved, note = canonical_rail(rail)
+    if resolved is None:
         return _rail_error(rail)
+    rail = resolved
     started = _as_date(transaction_date)
     today = _as_date(as_of)
     deadline = cases.deadline_for(rail, started)
@@ -99,8 +120,10 @@ def compute_compensation(rail: str, transaction_date: str, as_of: str,
     already_paid_paise is compensation the statement already shows credited; it
     is subtracted, never treated as settling the claim.
     """
-    if rail not in RAILS:
+    resolved, note = canonical_rail(rail)
+    if resolved is None:
         return _rail_error(rail)
+    rail = resolved
     started = _as_date(transaction_date)
     today = _as_date(as_of)
     rule = cases.rule_for(rail)

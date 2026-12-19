@@ -107,7 +107,7 @@ def citations_in(text: str) -> list[str]:
         add("annex" + _normalise_citation(match.group(1)))
     for match in _RULE_REF.finditer(text or ""):
         if re.search(r"\d", match.group(1)):
-            add("rule" + _normalise_citation(match.group(1)))
+            add(_normalise_citation(match.group(1)))
     for match in _CLAUSE.finditer(text or ""):
         add("clause" + _normalise_citation(match.group(1)))
     return found

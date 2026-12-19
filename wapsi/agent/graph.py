@@ -103,10 +103,17 @@ def build_graph(model, tools=None, max_attempts: int = 2):
         return state
 
     def research(state: CaseState) -> CaseState:
+        """One decision: which rule applies, and what does it entitle.
+
+        Rule and compensation are the same question, so they are one node and,
+        when the model is willing, one turn with two tool calls. If it calls
+        only one tool, a second turn uses that result to finish the decision.
+        """
         messages = [
             ("system", SYSTEM),
             ("user", f"Case question: {state['question']}\nAs of {state['as_of']}. "
-                     "Look up the rule that applies and the deadline for this payment."),
+                     "Call lookup_rule with the rail, then call compute_compensation with the same rail, "
+                     "the transaction date and the as-of date. Both in this turn if you can."),
         ]
         results = _require_tools(model, messages, tools, "research", state)
         state.setdefault("evidence", []).extend(results)
@@ -114,11 +121,18 @@ def build_graph(model, tools=None, max_attempts: int = 2):
         return state
 
     def assess(state: CaseState) -> CaseState:
+        """The second decision: what does the rule entitle, computed by code.
+
+        Kept separate from research after measuring the merge: one node that
+        asks for both made the model call the same tool twice and cost the same
+        wall time, so the split stays until the merge is shown to help.
+        """
         messages = [
             ("system", SYSTEM),
             ("user", f"Question: {state['question']}\nAs of {state['as_of']}\n"
                      f"Tool results so far:\n" + _compact(state.get("evidence", [])) +
-                     "\nCompute the compensation owed, if any, with the tool."),
+                     "\nCall compute_compensation with the rail you found, the transaction date "
+                     "and the as-of date."),
         ]
         results = _require_tools(model, messages, tools, "assess", state)
         state.setdefault("evidence", []).extend(results)

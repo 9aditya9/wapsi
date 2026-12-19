@@ -45,7 +45,7 @@ def test_an_annex_row_that_does_not_exist_fails_the_run():
 
 def test_an_invented_rule_id_fails_the_run():
     passed, offenders = guard.check_answer("Rule ID 456789 says the deadline passed.", EVIDENCE)
-    assert not passed and "rule456789" in offenders["citations"]
+    assert not passed and "456789" in offenders["citations"]
 
 
 def test_a_draft_with_no_citation_is_not_a_citation_failure():

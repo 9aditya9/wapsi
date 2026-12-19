@@ -24,15 +24,13 @@ class ScriptedModel:
     def invoke(self, messages):
         prompt = messages[-1][1] if isinstance(messages[-1], tuple) else messages[-1].content
         self.calls.append(prompt[:40])
-        if "Look up the rule" in prompt:
-            return AIMessage(content="", tool_calls=[{
-                "name": "lookup_rule", "args": {"rail": "upi_transfer"}, "id": "c1"}])
-        if "Compute the compensation" in prompt:
-            return AIMessage(content="", tool_calls=[{
-                "name": "compute_compensation",
-                "args": {"rail": "upi_transfer", "transaction_date": "2026-11-18",
-                         "as_of": "2026-11-30"},
-                "id": "c2"}])
+        if "lookup_rule" in prompt:
+            return AIMessage(content="", tool_calls=[
+                {"name": "lookup_rule", "args": {"rail": "upi_transfer"}, "id": "c1"},
+                {"name": "compute_compensation",
+                 "args": {"rail": "upi_transfer", "transaction_date": "2026-11-18",
+                          "as_of": "2026-11-30"}, "id": "c2"},
+            ])
         if "Write the short complaint" in prompt:
             amount = self.invent or "1,100.00"
             return AIMessage(content=f"Under RBI-TAT-UPI-4A (annex 4(a)) the bank owes {amount} rupees.")
