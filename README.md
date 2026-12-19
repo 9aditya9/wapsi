@@ -249,8 +249,21 @@ So the wiring cost not a tool call but the tool that decides the case. The divis
 holds in the direction this project keeps finding it: when the model may choose between
 reading and deciding, it prefers reading, so retrieval belongs in code - call the retriever
 and hand the clause text to the model as evidence - rather than in the list the model picks
-from. That variant has not been run and is not claimed. The full before-and-after, the diff
-and the traces are in `evals/research_tool_wiring.md`.
+from. The full before-and-after, the diff and the traces are in
+`evals/research_tool_wiring.md`.
+
+That variant was then built and measured. The research node calls the retriever itself, before
+the model is asked anything, and puts the clause text in the prompt as evidence; the tool list
+goes back to six, so the model keeps the one decision it had. Graph cases return to 4 of 4,
+the trajectory score returns to 1.0 on every case, and the four cases take 310.5 s against
+311.2 s before, inside the per-case spread. Citations did not improve, and that prediction was
+wrong: no draft cited a clause, because every draft cites the annex row and the rule id, and
+those come from `lookup_rule` rather than from the retrieved text. So retrieval in code is
+neutral on citations here and free in time, which is recorded as neutral rather than as a gain.
+It stays because the alternative is measured and costs three cases, and because a question
+whose answer is the provision itself - not a rule-table question, which is all four of these
+are - is the case this shape is for. `evals/deterministic_retrieval_hypothesis.md` has the
+prediction, the falsifier and the outcome.
 
 ### Retrieval: chunking is what moved, fusion was not
 

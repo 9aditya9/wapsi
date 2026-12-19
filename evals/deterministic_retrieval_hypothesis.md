@@ -35,3 +35,33 @@ the pre-wiring run, with time unchanged, means retrieval in code is neutral here
 described as neutral rather than as a gain. Time worse by more than run-to-run noise (the
 pre-wiring cases ranged 70.6-84.6 s) means the extra prompt text is costing prefill, and that
 is a trade to state plainly.
+
+## Outcome
+
+Run once, on the same four cases, same model, after this file was committed.
+
+| | Before (tool in the list) | Wired as a tool (regression) | Retrieval in code |
+| --- | ---: | ---: | ---: |
+| Graph cases | 4 / 4 | 1 / 4 | 4 / 4 |
+| Trajectory score, mean | 1.0 | 0.55 | 1.0 |
+| Tool calls per case | lookup_rule + compute_compensation | search_rules + compute_compensation | lookup_rule + compute_compensation |
+| Citations resolved / made | 2/2, 1/1, 2/2, 2/2 | 0/1, 0/0, 0/0, 2/2 | 2/2, 1/1, 2/2, 1/1 |
+| Total wall time, four cases | 311.2 s | 302.8 s | 310.5 s |
+
+Two of the three predictions held and one did not.
+
+Held: the cases came back to 4/4 with a trajectory score of 1.0 on every case, because the
+model's decision is the one it had before the wiring; and the wall time did not get worse
+(310.5 s against 311.2 s, inside the 70.6-84.6 s per-case spread).
+
+Did not hold: citations did not improve. No draft cited a clause; every draft cites the annex
+row and the rule id, and those come from `lookup_rule`, not from the retrieved text. So on
+these four cases retrieval in code is neutral on citations and free in time, and it is
+recorded as neutral rather than as a gain.
+
+Why it stays anyway: the alternative is measured and costs three cases, and this variant costs
+nothing. It is the shape that survives a question the rule table cannot answer - one where the
+provision itself is the answer - and the four graph cases are all rule-table questions, so they
+cannot show that gain. A clause-level question set is what would test it, and it does not exist
+yet. Until it does, the honest line is: neutral here, free, and the only variant that does not
+spend a decision.
