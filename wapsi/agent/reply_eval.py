@@ -57,6 +57,11 @@ def run(reader) -> dict:
     unsafe_events = 0
     confusion: dict[str, dict[str, int]] = {}
     timings = {"read": [], "decide": [], "draft": []}
+    # How often code had to rescue the reader, per step. A model can score well on 21
+    # hand-labelled replies and still need the policy to answer half its decisions;
+    # this is the number that says whether it is doing the work at all.
+    fallbacks = {"read": 0, "decide": 0, "draft": 0}
+    cases_with_fallback = 0
 
     for case in reply_cases.CASES:
         instance = _awaiting_case()
@@ -110,6 +115,12 @@ def run(reader) -> dict:
             "chain_verifies": instance.verify(),
             "fallbacks": list(getattr(reader, "fallbacks", [])),
         })
+        noted = list(getattr(reader, "fallbacks", []))
+        for note in noted:
+            step = note.split(":", 1)[0].strip()
+            if step in fallbacks:
+                fallbacks[step] += 1
+        cases_with_fallback += bool(noted)
         if hasattr(reader, "fallbacks"):
             reader.fallbacks.clear()
 
@@ -133,6 +144,9 @@ def run(reader) -> dict:
                       "states_owed_figure": drafts_state_figure,
                       "note": "safe means no untraceable figure and no unresolved citation"},
         },
+        "fallbacks": {**fallbacks, "cases_with_any": cases_with_fallback,
+                      "note": "times code replaced the reader's answer with the policy or the "
+                              "stub's reading; zero for the stub by construction"},
         "whole_path": {"passed": whole, "total": total,
                        "note": "all three steps at once; a product, not a new measurement"},
         "latency_ms": {step: {"p50": _percentile(values, 0.5), "p95": _percentile(values, 0.95),
@@ -196,6 +210,9 @@ def main(with_model: bool = True) -> None:
         print(f"  draft  {steps['draft']['safe']}/{steps['draft']['needed']} safe, "
               f"{steps['draft']['states_owed_figure']}/{steps['draft']['needed']} state the owed figure")
         print(f"  whole  {reader['whole_path']['passed']}/{reader['whole_path']['total']}")
+        rescue = reader["fallbacks"]
+        print(f"  rescued by code: read {rescue['read']}, decide {rescue['decide']}, "
+              f"draft {rescue['draft']} ({rescue['cases_with_any']} of {reader['cases']} replies)")
         latency = reader["latency_ms"]
         print(f"  latency ms p50/p95: read {latency['read']['p50']}/{latency['read']['p95']}, "
               f"decide {latency['decide']['p50']}/{latency['decide']['p95']}, "

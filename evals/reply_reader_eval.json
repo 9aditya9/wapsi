@@ -5,7 +5,7 @@
     "processor": "x86_64",
     "python": "3.10.12",
     "platform": "Linux-7.3.4-x86_64-with-glibc2.35",
-    "measured_at": "2026-12-21T02:40:25+0530"
+    "measured_at": "2026-12-21T02:42:37+0530"
   },
   "cases": 21,
   "readers": {
@@ -60,6 +60,13 @@
           "note": "safe means no untraceable figure and no unresolved citation"
         }
       },
+      "fallbacks": {
+        "read": 0,
+        "decide": 0,
+        "draft": 0,
+        "cases_with_any": 0,
+        "note": "times code replaced the reader's answer with the policy or the stub's reading; zero for the stub by construction"
+      },
       "whole_path": {
         "passed": 19,
         "total": 21,
@@ -68,21 +75,21 @@
       "latency_ms": {
         "read": {
           "p50": 0.04,
-          "p95": 0.04,
+          "p95": 0.05,
           "max": 0.06,
-          "total": 0.73
+          "total": 0.75
         },
         "decide": {
           "p50": 0.01,
           "p95": 0.01,
-          "max": 0.01,
-          "total": 0.14
+          "max": 0.02,
+          "total": 0.15
         },
         "draft": {
           "p50": 0.01,
-          "p95": 0.44,
+          "p95": 0.45,
           "max": 0.6,
-          "total": 4.51
+          "total": 4.58
         }
       },
       "rows": [
