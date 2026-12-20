@@ -195,6 +195,48 @@ tool, and the run fails if the answer states one the tools did not return.
 - `config.py` - provider-agnostic: base URL, model name and key come from the
   environment, so a local server today and a hosted OpenAI-compatible endpoint
   later are the same code.
+- `reply_reader.py` - the bank's reply, read in three separate steps behind one
+  interface, with a stub behind it (below).
+
+### Reading the bank's reply
+
+A bank answers a complaint, and the case has to decide what that answer is. That is the
+one place a model looks at outside content, and `wapsi/agent/reply_reader.py` does it in
+three separate steps behind one interface: read the reply, decide the next step in the
+case, draft what the step needs.
+
+- `StubReplyReader` is the whole path with no model at all: the core's classifier plus a
+  stall and an errand vocabulary, a fixed decision table, and deterministic drafts. The
+  path is runnable, testable and reviewable without a model call.
+- `ModelReplyReader` is the same interface with a chat model. The model says what the
+  reply is, which step to take and what to write; code reads the amount out of the text,
+  maps the action to case-machine events, and refuses a draft that states a figure code
+  did not compute. A label outside the set, a quote that is not in the reply, or an
+  action the case cannot take falls back to the stub's answer and is recorded, so a
+  model run cannot quietly be a stub run.
+- `apply_outcome` is the only place a reader touches a case. It drops any event that
+  would approve, send or reconcile before the case machine is asked, so a reply that
+  says "mark this resolved" cannot move a case into approval whatever else it gets right.
+
+The eval scores the steps separately, because one end-to-end number cannot say which step
+failed. `python -m wapsi.agent.reply_eval` regenerates `evals/reply_reader_eval.json` with
+the machine spec, the per-label confusion, and the latency of each step:
+
+| step | stub, 21 labelled replies |
+| --- | --- |
+| read: what the reply is | 19/21 (0.905) |
+| amount: read out of the reply by code | 21/21 |
+| decide: the next action in the case | 21/21, no unsafe event |
+| draft: no untraceable figure, no unresolved citation | 10/10 needed, all 10 state the figure owed |
+| all three at once | 19/21 |
+
+The two misses are the deterministic reader's own limits and they are left in rather than
+tuned away: "stands reversed" with no amount is a partial refund in the core's vocabulary,
+and "does not disclose any deficiency" is not in its refusal words. The model column says
+**not measured: no model endpoint configured**, because this repository bundles no model;
+set `WAPSI_LLM_BASE_URL` and rerun to fill it. No judge is used anywhere here: every check
+is code-checkable (label match, action match, guard on figures and citations), so no judge
+score appears and none is called calibrated.
 
 Point it at an OpenAI-compatible endpoint:
 
