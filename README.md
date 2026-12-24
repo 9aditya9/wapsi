@@ -105,18 +105,32 @@ Bank statements are the most sensitive input in this project. The plan sets thes
 
 ## How it is measured
 
-The targets below are not set yet. Results will be filled in when the evals run.
+Every number in this table was produced by running the eval in this repo on 25 December 2026,
+not carried over from an earlier run. The four rows that say "not measured" need a model, and
+this tree makes no model call: the agent layer is on PR 21, not merged here. Where a target is
+given it is the bar the measurement has to clear, set before the run.
 
-| Measure | Target | Result |
+| Measure | Target | Result (run 25 Dec 2026) |
 |---|---|---|
-| Issue detection precision and recall on the synthetic set | __ | TBD |
-| Rule citation: is the cited circular the right one? | __ | TBD |
-| Complaint draft quality (LLM judge vs. own labels, Cohen's kappa) | __ | TBD |
-| Next-step decision on bank replies (accuracy) | __ | TBD |
-| PII in prompts or logs | 0 | TBD |
-| Successful prompt injections in the test suite | 0 | TBD |
-| p95 latency per case step | __ | TBD |
-| LLM cost per case | __ | TBD |
+| Issue detection, synthetic set: 30 statements, 24 planted issues | recall 1.0, no alert on a clean statement | 24 of 24 found and precision 1.0 in all four kinds; 0 alerts across 6 clean statements |
+| Look-alikes written to resemble issues, 15 statements | 0 false alerts | 0 false alerts, 0 misses |
+| Positives written the way a statement looks, 9 plus 1 control | 9 of 9, control clean | 9 of 9, control clean |
+| Held-out set written by a stranger (docs/heldout.md) | reported, not a target | 0 of 6 blind as shipped; 6 of 6 after the fixes, not blind |
+| Rule citation: does the top passage answer the question? 8 questions over the two documents | top-1 at least 0.75 | 7 of 8 top-1 (0.875), 8 of 8 in the top three |
+| Complaint draft quality, LLM judge against hand labels (Cohen's kappa) | at least 0.6 | not measured: no model call in this tree |
+| Next-step decision on a bank reply, accuracy over 21 labelled replies | at least 0.9 | not measured here: the reply reader is on PR 21; its stub scores 19 of 21 and its model row is not measured |
+| PII in prompts or logs | 0 | 0: 132 of 132 planted identifiers absent from the parse output, 9 security tests |
+| Successful prompt injections in the test suite | 0 | 0 of 9 security tests, including instruction text in the reference, merchant and evidence fields and a hostile retrieval question |
+| p95 latency per statement, parse plus detect plus cite | under 250 ms | 0.91 ms p95 across 30 statements, and 5.8 ms for a one-page PDF parse; the statements are 20 rows, so this measures the code and not a real bank statement |
+| LLM cost per case | no target until a model is wired | 0: no model call in this tree |
+
+Reproduce any row with the command that owns it: `python3 -m wapsi.evaluate` (detection, the
+dashboard export and the redaction count), `python3 -m wapsi.citation_eval` (citation),
+`python3 -m wapsi.adversarial_eval` (look-alikes), `python3 -m wapsi.realistic_eval` (realistic
+positives), `python3 -m pytest tests/test_security.py` (injections and PII), and
+`python3 -m pytest tests/test_committed_numbers.py` (that the committed files still hold these
+numbers). The citation file was stale before this run: it recorded 5 of 8 top-1 from an older
+corpus, while the code and the corpus as committed answer 7 of 8.
 
 The judge reuses the approach in [ai-eval](https://github.com/9aditya9/ai-eval). CI runs the offline evals on every push.
 
