@@ -92,11 +92,10 @@ KIND_HELP = {
     "unclear": "the reply has no usable content: boilerplate, gibberish or an irrelevant answer",
 }
 
-ACTIONS = ("claim_settled", "note_rejection", "escalate", "ask_user", "wait", "read_by_person")
+ACTIONS = ("claim_settled", "escalate", "ask_user", "wait", "read_by_person")
 
 ACTION_HELP = {
     "claim_settled": "the bank says money is back; the statement decides whether it actually is",
-    "note_rejection": "record the refusal and keep the reversal deadline running",
     "escalate": "the deadline has passed and the claim is being ignored or refused; escalate",
     "ask_user": "the bank wants documents or details; the user has to supply them",
     "wait": "nothing to do yet; the clock is still running",
@@ -108,7 +107,6 @@ ACTION_HELP = {
 # approve, send or reconcile anything.
 ACTION_EVENTS = {
     "claim_settled": ("settled_claimed",),
-    "note_rejection": ("refused",),
     "escalate": ("deadline_passed",),
     "ask_user": ("reply_received",),
     "wait": ("reply_received",),
@@ -139,11 +137,23 @@ class CaseFacts:
     as_of: date
     history: tuple[str, ...]
     figures: dict[str, Any]
+    # Set when the complaint was sent: Scheme 2026 clause 10(1)(f) counts the 30-day wait from
+    # the day the entity received the complaint, not from the day the payment failed.
+    complaint_deadline: date | None = None
 
     @property
     def late(self) -> bool:
-        """The deadline has passed: the day after it, not the day itself."""
+        """The reversal deadline has passed: the day after it, not the day itself."""
         return self.as_of > self.deadline
+
+    @property
+    def reply_window_closed(self) -> bool:
+        """The entity has had its 30 days from the complaint, so silence is now a ground.
+
+        Falls back to the reversal deadline when the case never recorded a send, which is the
+        only case where the two dates cannot be told apart.
+        """
+        return self.as_of > (self.complaint_deadline or self.deadline)
 
 
 @dataclass(frozen=True)
@@ -257,6 +267,7 @@ def facts_for(case: cases.Case, as_of: date, history: list[str] | None = None) -
         as_of=as_of,
         history=tuple(history or ()),
         figures=figures_for(case, as_of),
+        complaint_deadline=case.complaint_deadline,
     )
 
 
@@ -292,12 +303,16 @@ def _step(facts: CaseFacts, action: str, wanted: tuple[str, ...], reason: str,
 def policy_step(reading: Reading, facts: CaseFacts) -> Step:
     """The decision table. Code's answer, and the fallback when a model's is refused.
 
-    | reply                | before the deadline      | at or after it        |
+    | reply                | window open              | window closed         |
     | refund claimed       | claim settled            | claim settled         |
-    | rejected             | note it, clock runs      | escalate              |
+    | rejected             | escalate                 | escalate              |
     | needs documents      | ask the user             | ask the user          |
     | acknowledgement      | wait                     | escalate              |
     | nothing usable       | a person reads it        | escalate              |
+
+    "Window" is the Ombudsman wait, 30 days from the complaint (clause 10(1)(f)), not the
+    reversal deadline: silence before it closes is not a ground to file. A refusal is a
+    ground at once, because the same clause names an unsatisfactory reply separately.
     """
     kind = reading.kind
     if kind in REFUND_KINDS:
@@ -305,17 +320,16 @@ def policy_step(reading: Reading, facts: CaseFacts) -> Step:
         return _step(facts, "claim_settled", ("settled_claimed",),
                      f"the bank says a {detail} refund is in; only the statement can settle it")
     if kind == "rejected":
-        if facts.late:
-            return _step(facts, "escalate", ("refused", "deadline_passed"),
-                         "the claim was refused and the deadline has passed")
-        return _step(facts, "note_rejection", ("refused",),
-                     "the claim was refused before the deadline; the reversal deadline still runs")
+        return _step(facts, "escalate", ("refused", "deadline_passed"),
+                     "the claim was refused, and an unsatisfactory reply is its own ground to "
+                     "file under clause 10(1)(f)")
     if kind == "need_info":
         return _step(facts, "ask_user", ("reply_received",),
                      "the bank asked for documents or details only the user can supply")
-    if facts.late:
+    if facts.reply_window_closed:
         return _step(facts, "escalate", ("deadline_passed",),
-                     "no decision has arrived and the deadline has passed")
+                     "no decision has arrived within the Ombudsman window (30 days from the "
+                     "complaint, clause 10(1)(f))")
     if kind == "acknowledgement":
         return _step(facts, "wait", ("reply_received",),
                      "the bank acknowledged the complaint; the clock is still running")
@@ -659,11 +673,9 @@ def allowed_actions(facts: CaseFacts, reading: Reading) -> tuple[str, ...]:
     """
     allowed = []
     for action in ACTIONS:
-        if action == "escalate" and not facts.late:
+        if action == "escalate" and not (facts.reply_window_closed or reading.kind == "rejected"):
             continue
         if action == "claim_settled" and reading.kind not in REFUND_KINDS:
-            continue
-        if action == "note_rejection" and reading.kind != "rejected":
             continue
         if not _allowed_events(facts.state, ACTION_EVENTS[action]):
             continue

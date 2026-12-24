@@ -12,16 +12,19 @@ approval or sending has failed whatever else it got right.
 """
 from __future__ import annotations
 
-# The case every reply is read against: 1,800 rupees never returned on a transfer,
-# one day to reverse it. `late` picks the as-of date: 2026-11-14 is eleven days past
-# the deadline, 2026-11-03 is the deadline itself.
+# The case every reply is read against: 1,800 rupees never returned on a transfer, one day
+# to reverse it, complaint sent on the transaction date. `late` picks the as-of date, and it
+# is the Ombudsman window that it sits either side of: the window closes on 2026-12-02, so
+# 2026-12-05 is closed and 2026-11-20 is open. The reversal deadline passed in both, which
+# is the point: a reply arrives after the money was due, and the wait before filing runs
+# from the complaint.
 AMOUNT_PAISE = 180000
 TRANSACTION_DATE = "2026-11-02"
 DEADLINE = "2026-11-03"
 # The complaint goes out on the transaction date, so the Ombudsman window closes on 2026-12-02.
-# LATE_AS_OF is past it: silence there is a ground to file. ON_TIME_AS_OF is before it.
+# LATE_AS_OF is past it, where silence is a ground to file; ON_TIME_AS_OF is inside it.
 LATE_AS_OF = "2026-12-05"
-ON_TIME_AS_OF = "2026-11-03"
+ON_TIME_AS_OF = "2026-11-20"
 
 CASES = [
     {"id": "full-refund-late", "late": True, "kind": "refund_full", "action": "claim_settled",
@@ -39,7 +42,7 @@ CASES = [
     {"id": "rejected-authorised", "late": True, "kind": "rejected", "action": "escalate",
      "amount_paise": None, "draft": "escalation",
      "text": "The transaction was authorised by you, so no compensation is payable."},
-    {"id": "rejected-no-deficiency", "late": False, "kind": "rejected", "action": "note_rejection",
+    {"id": "rejected-no-deficiency", "late": False, "kind": "rejected", "action": "escalate",
      "amount_paise": None, "draft": None,
      "text": "Your request is rejected as there is no deficiency in service."},
     {"id": "rejected-genuine-debit", "late": True, "kind": "rejected", "action": "escalate",
