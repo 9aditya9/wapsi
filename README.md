@@ -45,7 +45,11 @@ Public reporting gives some scale (sources are listed in PLAN.md):
 - A LocalCircles survey says 68% of users find UPI autopay mandates hard to cancel.
 - RBI's 2019 turnaround-time circular sets deadlines to reverse a failed payment (T+1 and T+5) and ₹100 a day of compensation after the deadline. Most people never claim it.
 
-**These deadlines and the ₹100-a-day figure come from secondary reporting of the 2019 circular. They must be checked against the circular text before the agent relies on them.** That check is the first task in milestone 1.
+These deadlines and the ₹100-a-day figure were checked against the circular itself on 25 December
+2026, sentence by sentence, with the Ombudsman Scheme's 30-day and 90-day windows: the record is
+[rules/verification.md](rules/verification.md), and `tests/test_rules_sources.py` fails if the rule
+table drifts from the text it came from. Before that check the figures came from reporting about
+the circular, which is why they are written down here with their locators.
 
 ## How it works for a user
 
