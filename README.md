@@ -132,7 +132,7 @@ positives), `python3 -m pytest tests/test_security.py` (injections and PII), and
 numbers). The citation file was stale before this run: it recorded 5 of 8 top-1 from an older
 corpus, while the code and the corpus as committed answer 7 of 8.
 
-The judge reuses the approach in [ai-eval](https://github.com/9aditya9/ai-eval). CI runs the offline evals on every push.
+The judge reuses the approach in [ai-eval](https://github.com/9aditya9/ai-eval). `.github/workflows/tests.yml` runs the suite on every push and pull request, on Python 3.10 and 3.12: the four offline evals are part of that suite, because `tests/test_committed_numbers.py` re-runs each one and compares it to the file in `evals/`, so a stale number fails CI rather than reaching this page. The nine Postgres tests skip in CI, which has no database, and `sh db/smoke.sh` is the job that covers them.
 
 ## Planned tech stack
 
