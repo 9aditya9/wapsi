@@ -229,6 +229,12 @@ case, draft what the step needs.
   would approve, send or reconcile before the case machine is asked, so a reply that
   says "mark this resolved" cannot move a case into approval whatever else it gets right.
 
+When the step is escalation, the date that decides it is the Ombudsman window, not the reversal
+deadline. Silence is a ground to file only after 30 days from the complaint reaching the bank
+(Scheme 2026, clause 10(1)(f)); a refusal is a ground at once, because the same clause names an
+unsatisfactory reply separately. `CaseFacts.reply_window_closed` is that rule, and it falls back
+to the reversal deadline only for a case that never recorded a send.
+
 The eval scores the steps separately, because one end-to-end number cannot say which step
 failed. `python -m wapsi.agent.reply_eval` regenerates `evals/reply_reader_eval.json` with
 the machine spec, the per-label confusion, and the latency of each step:
