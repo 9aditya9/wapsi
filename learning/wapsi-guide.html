@@ -40,16 +40,29 @@
 <p class="block">The blind zero is the number that describes the tool as it shipped. The six is a regression check. Both live in <code>docs/heldout.md</code>, permanently, because "my own fixtures said 100% and a stranger's said 0" is the most useful thing in this repo.</p>
 <p class="hint">On our own fixtures: 24 of 24 planted issues, no extra alerts on clean statements, 132 of 132 identifying markers absent from the output, and 15 hand-built look-alikes left alone. A later set of realistic positives reached 9 of 9, which means it stopped being able to tell a good detector from one tuned to it. That is written down as a warning, not a result.</p></section>
 
-<section aria-labelledby="case"><p class="eyebrow">04 · The case, and who may move it</p><h2 id="case">Nothing is sent without the user</h2>
+<section aria-labelledby="twodates"><p class="eyebrow">04 · Two dates, and a bug they hid</p><h2 id="twodates">The reversal deadline is not the complaint deadline</h2>
+<p class="block">Two documents answer two different questions here, and for a while this repo answered one of them with the other's date. The 2019 circular says when the money should have come back: T+1 for a transfer, T+5 for a merchant payment, with 100 rupees a day after that. The Ombudsman Scheme says when silence may be taken to the Ombudsman: 30 days from the day the entity received the complaint, or any RBI, NPCI or card-network deadline, whichever is higher, counted from the complaint and not from the transaction.</p>
+<ol class="flow">
+<li><span class="number">T</span><strong>The payment fails</strong><p>The debit posts and the credit does not. Nothing is inferred from a bare debit.</p></li>
+<li><span class="number">T+1 / T+5</span><strong>The money was due</strong><p>The circular's deadline. Compensation starts the day after it, and runs to the day the money came back.</p></li>
+<li><span class="number">Complaint</span><strong>Written to the bank</strong><p>Drafted from the evidence, approved by the user, then sent. This is the day the bank received it, and the only day the clock starts from.</p></li>
+<li><span class="number">+30 days</span><strong>The Ombudsman window</strong><p>Silence is a ground to file only after this date. A refusal is a ground at once.</p></li>
+<li><span class="number">+90 days</span><strong>Last day to file</strong><p>Counted from the later of that window and the bank's last message.</p></li>
+</ol>
+<div class="callout"><strong>The bug, plainly.</strong> The case machine used the date at step 2 as the trigger for step 4. It would have drafted an RBI complaint days after the payment failed, and the Ombudsman could refuse it as premature under clause 10(1)(f), while the README already said "after 30 days". No test caught it, because the one test that looked asserted the wrong date was right. The fix records when the complaint was sent, counts the window from that day, and makes the state machine itself refuse an early escalation instead of trusting whoever calls it. Nine tests hold it now, including the pair that used to be indistinguishable: three days after sending cannot escalate, the day after the window can.</div>
+<p class="block">The same check found something quieter. The circular's NACH row for a debit after the customer revoked the mandate sets a T+1 deadline and leaves the compensation column empty. So an unwanted-autopay finding can claim the debit back but not 100 rupees a day, and the code already behaved that way without being able to say why.</p>
+<p class="hint">How the check was done: every figure in the rule table was verified sentence by sentence against both documents on 25 December 2026. <code>rules/verification.md</code> quotes each one with its locator, and <code>tests/test_rules_sources.py</code> fails if the table drifts from the text it came from.</p></section>
+
+<section aria-labelledby="case"><p class="eyebrow">05 · The case, and who may move it</p><h2 id="case">Nothing is sent without the user</h2>
 <p class="block">A case is a state machine: new, drafted, approved, sent, awaiting reply, escalation drafted, escalation approved, escalated, settlement claimed, resolved. Transitions are a table and anything not in it is refused.</p>
 <div class="cards">
-<article><h3>The approval gate</h3><p><code>send</code> exists only out of <code>approved</code>. <code>approve</code> accepts the user and nobody else, not the agent, not a classifier, not the bank. An escalation needs its own approval, and a draft cannot be produced before the deadline has passed.</p><p class="mini">no approval → no send, structurally</p></article>
-<article><h3>Settled is a claim, not a settlement</h3><p>A bank writing "we have settled this" moves the case to <code>settlement_claimed</code>, which still needs the statement. Only reconciliation against a posted credit resolves it, and a short credit sends it back to awaiting reply.</p><p class="mini">statement shows the money, or it is not resolved</p></article>
+<article><h3>The approval gate</h3><p><code>send</code> exists only out of <code>approved</code>. <code>approve</code> accepts the user and nobody else, not the agent, not a classifier, not the bank. An escalation needs its own approval, and its draft cannot be produced before the Ombudsman window closes unless the bank refused.</p><p class="mini">no approval → no send, structurally</p></article>
+<article><h3>Settled is a claim, not a settlement</h3><p>A bank writing "we have settled this" moves the case to <code>settlement_claimed</code>, which still needs the statement. Only reconciliation against a posted credit resolves it, and a short credit sends it back to awaiting reply. A claim nobody checks comes back on its own three days later, because a case with no clock is a case the app quietly stopped working on.</p><p class="mini">statement shows the money, or it is not resolved</p></article>
 <article><h3>Replies are read as data</h3><p>A reply is classified as refund, rejection, request for information or unclear. An amount only counts when a number sits next to money, so "we will respond within 30 days" is not a 3000 paise refund.</p><p class="mini">unclear goes to a person</p></article>
 <article><h3>Every step is recorded</h3><p>Each transition appends a hash-chained entry. Editing one entry breaks the chain and <code>verify()</code> says so. A refused transition leaves no trace.</p><p class="mini">audit log you can check offline</p></article>
 </div></section>
 
-<section aria-labelledby="db"><p class="eyebrow">05 · The database</p><h2 id="db">One user's rows, enforced by Postgres</h2>
+<section aria-labelledby="db"><p class="eyebrow">06 · The database</p><h2 id="db">One user's rows, enforced by Postgres</h2>
 <p class="block">Every row belongs to one user and the database enforces it, not the application: row level security on both tables, forced, with policies keyed on a session setting. The application role owns nothing and is not a superuser. Statement payloads are encrypted with pgcrypto, so the column holds ciphertext and a wrong key fails.</p>
 <div class="table-wrap"><table><thead><tr><th scope="col">Check, as the application role</th><th scope="col">Result</th></tr></thead><tbody>
 <tr><td>A session scoped to user A sees</td><td>1 row, its own</td></tr>
@@ -62,12 +75,14 @@
 </tbody></table></div>
 <p class="hint">The first run of that test reported both rows visible. The policies were right and the test was meaningless, because it connected as a superuser, which bypasses row level security, forced or not. The control line is now a test, so dropping <code>SET ROLE</code> turns the suite red instead of green.</p></section>
 
-<section class="rail" aria-labelledby="now"><p class="eyebrow">06 · Where it stands</p><h2 id="now">What is built, and what is not</h2>
+<section class="rail" aria-labelledby="now"><p class="eyebrow">07 · Where it stands</p><h2 id="now">What is built, and what is not</h2>
 <p class="block">On the synthetic dashboard: 1,138.77 rupees found, 216.00 recovered, 4,600.00 of compensation unpaid, 24 open cases. Those are fixture amounts, not a claim about anyone's money.</p>
-<p class="block">Built and tested: the rule table from the circular's annex rows, the parser, four detectors, the eval, retrieval with clause-level citations, the dashboard, the case state machine, and the database policies. 99 tests.</p>
+<p class="block">Built and tested: the rule table from the circular's annex rows, the parser, four detectors, the eval, retrieval with clause-level citations, the dashboard, the case state machine, and the database policies. 136 tests on this tree, 9 of which need Postgres, and more once the agent layer lands.</p>
+<p class="block"><strong>Not run yet, and these two are claims rather than plumbing.</strong> The model column has never been measured, because this repository bundles no model: the guards are tested against scripted answers, and nothing here shows what a real model does with them. And the dashboard has never been run end to end, because the machine that wrote this could not install its dependencies; the export it reads is tested, the page is not.</p>
 <p class="block">Not built: sending a complaint or filing with the RBI, a real bank integration, a model in the runtime, key management and rotation for the encryption key, TLS in transit, and an application query path to the database. Nothing here has seen a real statement.</p>
-<pre><code>python3 -m unittest discover -s tests
+<pre><code>python3 -m pytest tests
 python3 -m wapsi.evaluate --out evals
+python3 -m wapsi.citation_eval
 python3 -m wapsi.adversarial_eval
 sh db/smoke.sh
 cd dashboard &amp;&amp; npm ci &amp;&amp; npm run dev</code></pre>
