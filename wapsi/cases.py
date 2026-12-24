@@ -21,6 +21,12 @@ RULE_PATH = Path(__file__).resolve().parents[1] / "rules" / "upi-tat.json"
 # from the day the entity received the complaint. It is not counted from the transaction.
 OMBUDSMAN_WAIT_DAYS = 30
 
+# A bank saying it has credited the money is a claim, and the statement is what settles it.
+# The case waits in settlement_claimed for the credit to post, and that wait needs a date of
+# its own: without one a case parked there has no clock, nothing escalates it, and the product
+# has quietly stopped working on it. Three days is enough for a credit the bank says it made.
+SETTLEMENT_RECHECK_DAYS = 3
+
 
 class State(str, Enum):
     NEW = "new"
@@ -56,6 +62,9 @@ TRANSITIONS: dict[tuple[State, str], State] = {
     # Only the statement can settle a case, and only code reads the statement.
     (State.SETTLEMENT_CLAIMED, "reconciled"): State.RESOLVED,
     (State.SETTLEMENT_CLAIMED, "not_reconciled"): State.AWAITING_REPLY,
+    # The clock, not the statement: nobody re-read it in time, so the claim goes back to
+    # waiting rather than sitting here forever.
+    (State.SETTLEMENT_CLAIMED, "recheck_passed"): State.AWAITING_REPLY,
     (State.AWAITING_REPLY, "refused"): State.REJECTED,
     (State.ESCALATED, "refused"): State.REJECTED,
     (State.REJECTED, "deadline_passed"): State.ESCALATION_DRAFTED,
@@ -102,6 +111,8 @@ class Case:
     refunded_paise: int = 0
     # Set when the complaint is recorded as sent, because that is when the entity received it.
     complaint_deadline: date | None = None
+    # Set when the bank claims a credit: the day by which the statement has to be read again.
+    settlement_check: date | None = None
 
     def _digest(self, index: int, event: str, actor: str, state: str, at: date, detail: str,
                 previous: str) -> str:
@@ -113,6 +124,12 @@ class Case:
     def apply(self, event: str, *, actor: str, at: date, detail: str = "") -> State:
         if event in USER_ONLY and actor != "user":
             raise Refused(f"{event} is the user's decision, not {actor}'s")
+        if event == "recheck_passed":
+            due = self.settlement_check
+            if due is None or at <= due:
+                raise Refused(
+                    f"the settlement re-check is due {due.isoformat() if due else 'nowhere'}; a "
+                    f"case the bank says it settled waits for the statement until then")
         if event == "deadline_passed" and self.state is State.AWAITING_REPLY:
             # Scheme 2026 clause 10(1)(f): the entity gets 30 days from receiving the
             # complaint before the Ombudsman can be asked to look at silence. A refusal is a
@@ -134,6 +151,8 @@ class Case:
         self.state = target
         if event == "record_sent":
             self.complaint_deadline = at + timedelta(days=max(OMBUDSMAN_WAIT_DAYS, rule_days(self.kind)))
+        if event == "settled_claimed":
+            self.settlement_check = at + timedelta(days=SETTLEMENT_RECHECK_DAYS)
         return target
 
     def verify(self) -> bool:
@@ -161,7 +180,8 @@ class Case:
             return (self.complaint_deadline or self.deadline,
                     "Escalate to the Ombudsman if no reply has arrived by this date")
         if self.state is State.SETTLEMENT_CLAIMED:
-            return as_of, "Check the statement for the credit the counterparty claims"
+            return (self.settlement_check or as_of,
+                    "Re-read the statement for the credit the bank says it made")
         if self.state is State.ESCALATION_DRAFTED:
             return as_of, "Waiting on the user's approval of the escalation draft"
         if self.state in {State.NEW, State.DRAFTED}:
