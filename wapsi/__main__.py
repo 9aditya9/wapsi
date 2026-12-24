@@ -48,6 +48,57 @@ def demo(destination: Path | None = None) -> None:
         print(f"      {event['date']} {event['label']} ({event['row']})")
 
 
+def reply_tour(args) -> None:
+    """The reply path, from the command line: read one reply and show what the case does.
+
+    This is the entry point the agent layer was missing: before it, nothing outside the
+    tests imported the graph, so the LangGraph path was a library the eval harness called
+    and the product did not. The reader is the stub, so it needs no model, no key and no
+    network; the gate is the real one, and nothing is applied until it answers approve.
+    """
+    from datetime import date as _date
+
+    from langgraph.types import Command
+
+    from . import cases
+    from .agent.graph import case_config
+    from .agent.reply_graph import build_reply_graph, initial_state
+    from .agent.reply_reader import Step, StubReplyReader, apply_outcome, facts_for
+
+    started = _date.fromisoformat(args.transaction_date)
+    as_of = _date.fromisoformat(args.as_of)
+    case = cases.Case(id=f"case-demo-{args.row}", kind=args.rail, row_id=args.row,
+                      amount_paise=int(round(args.amount * 100)),
+                      deadline=cases.deadline_for(args.rail, started))
+    for event, actor in (("draft_ready", "agent"), ("approve", "user"),
+                         ("send", "agent"), ("record_sent", "agent")):
+        case.apply(event, actor=actor, at=started)
+    facts = facts_for(case, as_of, [f"complaint sent on {started.isoformat()}"])
+    graph = build_reply_graph(StubReplyReader())
+    config = case_config(f"reply-cli-{args.row}")
+    state = graph.invoke(initial_state(facts, args.reply), config)
+    print(f"case {case.id} ({case.state.value}), reversal deadline {case.deadline.isoformat()}")
+    print(f"  read   {state['reading']['kind']}")
+    print(f"  decide {state['step']['action']}: {state['step']['reason']}")
+    draft = state.get("draft") or {}
+    print(f"  draft  {draft.get('kind')}, safe={not draft.get('failed')}"
+          + (f", failure={draft['failure']}" if draft.get("failed") else ""))
+    for line in (draft.get("text") or "").splitlines():
+        print(f"    | {line}")
+    if "__interrupt__" in state:
+        print("waiting at the approval gate: nothing applied, nothing sent")
+        if not args.approve:
+            return
+        state = graph.invoke(Command(resume="approve"), config)
+    step = state["step"]
+    applied, refused = apply_outcome(case, Step(action=step["action"],
+                                                events=tuple(step["events"]),
+                                                reason=step["reason"],
+                                                reader=step["reader"]), as_of)
+    print(f"  applied {applied or 'nothing'}"
+          + (f", refused {refused}" if refused else "") + f"; case is now {case.state.value}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
@@ -55,11 +106,22 @@ def main():
     seed.add_argument("dir", type=Path)
     tour = commands.add_parser("demo", help="run the whole thing on freshly generated fixtures")
     tour.add_argument("--keep", type=Path, help="write the generated fixtures here instead of a temp directory")
+    tour_reply = commands.add_parser("reply", help="read one bank reply and show what the case does next")
+    tour_reply.add_argument("--rail", default="upi_transfer", choices=("upi_transfer", "upi_merchant"))
+    tour_reply.add_argument("--row", default="R0001")
+    tour_reply.add_argument("--amount", type=float, required=True, help="the failed payment, in rupees")
+    tour_reply.add_argument("--transaction-date", required=True, help="YYYY-MM-DD")
+    tour_reply.add_argument("--as-of", required=True, help="YYYY-MM-DD")
+    tour_reply.add_argument("--reply", required=True, help="the bank's reply, copied verbatim")
+    tour_reply.add_argument("--approve", action="store_true", help="answer the approval gate with approve")
     run = commands.add_parser("detect", help="show synthetic evidence leads as JSON")
     run.add_argument("statement", type=Path)
     run.add_argument("--policy", type=Path, required=True)
     args = parser.parse_args()
     try:
+        if args.action == "reply":
+            reply_tour(args)
+            return
         if args.action == "demo":
             demo(args.keep)
             return

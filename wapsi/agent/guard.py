@@ -149,7 +149,7 @@ def _paise_fields(payload: object, found: set[str]) -> None:
 # gross, the amount already paid and the amount still owed; a draft that states
 # the gross has stated a true number and the wrong one. The guard allows the
 # figures the tool marked for quoting, not every figure it happened to return.
-_MONEY_KEY = re.compile(r"^(owed_rupees|daily_compensation_rupees|quote_rupees)$", re.IGNORECASE)
+_MONEY_KEY = re.compile(r"^(owed_rupees|amount_rupees|daily_compensation_rupees|quote_rupees)$", re.IGNORECASE)
 
 
 def _money_fields(payload: object, found: set[str]) -> None:

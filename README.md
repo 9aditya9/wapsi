@@ -238,6 +238,48 @@ set `WAPSI_LLM_BASE_URL` and rerun to fill it. No judge is used anywhere here: e
 is code-checkable (label match, action match, guard on figures and citations), so no judge
 score appears and none is called calibrated.
 
+#### Running it, from the command line
+
+The reply path has one entry point, so it is a thing you can run rather than a library the
+tests import:
+
+```sh
+python3 -m wapsi reply --row R0002 --amount 1800 --transaction-date 2026-11-02 \
+  --as-of 2026-11-14 --reply "The transaction was authorised by you, so no compensation is payable."
+```
+
+It prints what the reply was read as, the step it chose, the draft, and then stops at the
+approval gate with nothing applied and nothing sent. Add `--approve` to answer the gate and
+watch the case move to `escalation_drafted`; without it the case stays where it was. The
+reader is the stub, so this needs no model, no key and no network.
+
+#### What these numbers do not show
+
+Four things, and they matter more than the table:
+
+- **The decide score is circular.** The expected actions are the policy table's own answers, so
+  a reader that follows the policy is being scored against itself. 21 of 21 says the policy is
+  applied consistently. It says nothing about whether the policy is right for a reply nobody
+  wrote here.
+- **The replies are the set that tuned the vocabulary.** The word lists were widened in the same
+  commit that added these 21 replies. The read score is a regression check on those words, not a
+  measurement on fresh bank language.
+- **The model column has never run.** No endpoint was configured, so nothing here shows what a
+  model does. The guards are exercised by a scripted model in the tests, which is a test of the
+  guards, not of a model.
+- **Where a model can hurt this app is stalling, not sending.** With a model that reads every
+  reply as a refund, `tests/test_agent_draft_assertions.py` measures the outcome: the guards hold,
+  no case reaches approved, sent or escalated, and all 21 cases park in `settlement_claimed`. A
+  case parked there has no clock, so nothing escalates it and no deadline fires; only reading the
+  statement again frees it. That is the honest failure mode: the app does not do something wrong,
+  it stops doing anything, quietly. A wrong reading that said "rejected" is the opposite and is
+  cheaper: it escalates early, which the Ombudsman window now refuses.
+
+The fallback is worth one line because it was wrong until this change. A label outside the set
+falls back to the stub's whole reading - its vocabulary, its stall and errand words, its amount
+correction - and scores what the stub scores, 19 of 21. The earlier fallback called the core
+classifier alone and measured 12 of 21, while this page said the two were the same thing.
+
 Point it at an OpenAI-compatible endpoint:
 
 ```sh

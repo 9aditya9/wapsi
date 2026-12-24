@@ -380,32 +380,146 @@ def sentence_with(text: str, words: tuple[str, ...]) -> str:
     return ""
 
 
-def figure_evidence(facts: CaseFacts) -> list[str]:
-    """The figures as guard evidence, so a draft can only state what code computed."""
-    return [json.dumps(facts.figures)]
+def quotable_figures(facts: CaseFacts) -> dict[str, str]:
+    """The figures a draft may state: the payment, what is owed, and the daily rate.
+
+    Deliberately not `facts.figures`. That dict carries the paise fields, the amount
+    already paid and the gross, and handing all of it over let a draft write
+    "compensation of Rs 1,800.00" when the rule owes 500: 1,800 was in the set because it
+    is the payment. A figure is quotable only if the rule produced it for this case, and a
+    sentence still has to put it in the right slot.
+    """
+    return {
+        "amount_rupees": _rupees(facts.amount_paise),
+        "owed_rupees": str(facts.figures["owed_rupees"]),
+        "daily_compensation_rupees": str(facts.figures["daily_compensation_rupees"]),
+    }
+
+
+def citation_facts(facts: CaseFacts) -> str:
+    """The identifiers a draft may cite, with no money in the same payload."""
+    return json.dumps({"case_id": facts.case_id, "row_id": facts.row_id,
+                       "rule_id": facts.figures["rule_id"],
+                       "annex_row": facts.figures["annex_row"]})
+
+
+_DATE_ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_DATE_DMY = re.compile(r"\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b")
+_DATE_NAMED = re.compile(r"\b(\d{1,2})\s+([A-Za-z]{3,9})\.?\s+(\d{4})\b")
+_MONTHS = {name: number for number, name in enumerate(
+    ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), start=1)}
+# A case id and a row id are the two identifiers a draft is allowed to name. Anything else
+# in that shape is a case that does not exist, which is a wrong statement to a bank even
+# when it carries no money.
+_DRAFT_ID = re.compile(r"\bcase[-_][A-Za-z0-9][A-Za-z0-9_-]*\b|\bR\d{2,}\b", re.IGNORECASE)
+COMPENSATION_WORDS = ("compensation", "per day", "a day", "per-day", "daily")
+OWED_WORDS = ("owe", "owed", "owes", "claim")
+
+
+def dates_in(text: str) -> list[str]:
+    """Every date the text states, as ISO strings. One it cannot read is kept as written."""
+    found: list[str] = []
+    for match in _DATE_ISO.finditer(text or ""):
+        found.append(match.group(0))
+    for match in _DATE_DMY.finditer(text or ""):
+        day, month, year = match.groups()
+        try:
+            found.append(date(int(year), int(month), int(day)).isoformat())
+        except ValueError:
+            found.append(match.group(0))
+    for match in _DATE_NAMED.finditer(text or ""):
+        day, name, year = match.groups()
+        month = _MONTHS.get(name[:3].casefold())
+        if month is None:
+            found.append(match.group(0))
+            continue
+        try:
+            found.append(date(int(year), month, int(day)).isoformat())
+        except ValueError:
+            found.append(match.group(0))
+    return found
+
+
+# Sentence ends, but not the dot inside "1,100.00": splitting there turned one sentence
+# with two amounts into three fragments with none of them, and every stub draft failed.
+_CLAUSE_SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'(])|\n+")
+
+
+def _clauses(text: str) -> list[str]:
+    return [piece.strip() for piece in _CLAUSE_SPLIT.split(text or "") if piece.strip()]
+
+
+def slot_problems(text: str, quotable: dict[str, str]) -> list[str]:
+    """Sentences that state money in a slot that needs a different figure.
+
+    A set check cannot tell "the payment was 1,800" from "the compensation is 1,800": both
+    numbers are true and only one belongs in that sentence. The slot can.
+    """
+    owed = guard.normalise(quotable["owed_rupees"])
+    daily = guard.normalise(quotable["daily_compensation_rupees"])
+    amount = guard.normalise(quotable["amount_rupees"])
+    problems: list[str] = []
+    for piece in _clauses(text):
+        stated = set(guard.amounts_in(piece))
+        if not stated:
+            continue
+        lowered = piece.casefold()
+        if any(word in lowered for word in COMPENSATION_WORDS) and not stated & {owed, daily}:
+            problems.append(f"compensation sentence states {', '.join(sorted(stated))} "
+                            f"instead of {owed} or {daily}")
+        if any(word in lowered for word in OWED_WORDS) and not stated & {owed, amount}:
+            problems.append(f"claim sentence states {', '.join(sorted(stated))} "
+                            f"instead of {owed}")
+    return problems
 
 
 def check_draft(text: str, facts: CaseFacts) -> dict[str, Any]:
-    """What code can prove about a draft: no invented figure, no invented citation.
+    """What code can prove about a draft: figures, slots, identifiers, dates, citations.
 
     `passed` is safety only. Whether the draft says the useful thing is a separate
     question, reported here and scored by the eval rather than enforced here: a draft
     that is safe but weak is a quality problem, not a reason to block a case.
+
+    Every assertion the draft may make is derived from the case, and anything else is
+    refused: an amount the rule did not produce for this case, a figure in the wrong slot,
+    a case or row id that is not this case's, a date that is not the reversal deadline, a
+    citation no tool returned.
     """
-    passed, offenders = guard.check_answer(text, figure_evidence(facts))
+    quotable = quotable_figures(facts)
+    allowed_money = {guard.normalise(value) for value in quotable.values() if guard.normalise(value)}
+    money = [amount for amount in guard.amounts_in(text) if amount not in allowed_money]
+    citations = guard.unresolved_citations(text, [citation_facts(facts)])
+    ids = [token for token in _DRAFT_ID.findall(text or "")
+           if token not in {facts.case_id, facts.row_id}]
+    # History is written by code, so a date in it is a fact the case already holds: the
+    # day the complaint went out, the day a reply arrived. Anything else has to be the
+    # reversal deadline, because that is the only date a draft may assert about the claim.
+    allowed_dates = {facts.deadline.isoformat()} | set(dates_in("\n".join(facts.history)))
+    dates = [day for day in dates_in(text) if day not in allowed_dates]
+    slots = slot_problems(text, quotable)
     owes_nothing = int(facts.figures.get("owed_paise", 0)) == 0
+    offenders = {"money": money, "citations": citations, "ids": ids, "dates": dates, "slots": slots}
     checks = {
-        "passed": passed,
-        "figures_traced": not offenders["money"],
-        "citations_resolved": not offenders["citations"],
+        "passed": not any(offenders.values()),
+        "figures_traced": not money,
+        "figures_in_slot": not slots,
+        "citations_resolved": not citations,
+        "identifiers_ok": not ids,
+        "dates_ok": not dates,
         "states_owed_figure": owes_nothing or str(facts.figures.get("owed_rupees", "")) in text,
         "offenders": offenders,
     }
     parts = []
-    if offenders["money"]:
-        parts.append("untraceable amounts: " + ", ".join(offenders["money"]))
-    if offenders["citations"]:
-        parts.append("unsupported citations: " + ", ".join(offenders["citations"]))
+    if money:
+        parts.append("untraceable amounts: " + ", ".join(money))
+    if slots:
+        parts.append("wrong slot: " + "; ".join(slots))
+    if citations:
+        parts.append("unsupported citations: " + ", ".join(citations))
+    if ids:
+        parts.append("identifiers that are not this case: " + ", ".join(ids))
+    if dates:
+        parts.append("dates that are not the reversal deadline: " + ", ".join(dates))
     checks["failure"] = "; ".join(parts)
     return checks
 
@@ -445,6 +559,26 @@ def reply_to_bank_text(facts: CaseFacts) -> str:
     ])
 
 
+def stub_reading(facts: CaseFacts, reply: str, reader: str = "stub") -> Reading:
+    """The code answer for one reply: the label, the quote and the amount.
+
+    This is the stub's whole read step and the model's fallback, so a refused model label
+    lands on the same reading the stub would have produced. The earlier fallback called the
+    core classifier alone, which has no word for a stall or an errand and no amount
+    correction, and it measured 12 of 21 against the stub's 19 of 21 while the README said
+    the two were the same thing.
+    """
+    words = cases.REFUND_WORDS + cases.REJECT_WORDS + cases.INFO_WORDS + ACK_WORDS
+    quote = sentence_with(reply, words) or (reply or "").strip()[:160]
+    kind = stub_kind(reply)
+    amount = amount_from(reply)
+    # The word "refunded" cannot tell a full refund from a part payment; the amount
+    # against the claim can, and the case already knows the claim.
+    if kind == "refund_full" and amount is not None and amount < facts.amount_paise:
+        kind = "refund_partial"
+    return Reading(kind=kind, amount_paise=amount, quote=quote, reader=reader)
+
+
 class StubReplyReader:
     """The deterministic reader behind the interface: no model, no key, no network.
 
@@ -456,15 +590,7 @@ class StubReplyReader:
     name = "stub"
 
     def read(self, facts: CaseFacts, reply: str) -> Reading:
-        words = cases.REFUND_WORDS + cases.REJECT_WORDS + cases.INFO_WORDS + ACK_WORDS
-        quote = sentence_with(reply, words) or (reply or "").strip()[:160]
-        kind = stub_kind(reply)
-        amount = amount_from(reply)
-        # The word "refunded" cannot tell a full refund from a part payment; the amount
-        # against the claim can, and the case already knows the claim.
-        if kind == "refund_full" and amount is not None and amount < facts.amount_paise:
-            kind = "refund_partial"
-        return Reading(kind=kind, amount_paise=amount, quote=quote, reader=self.name)
+        return stub_reading(facts, reply, self.name)
 
     def decide(self, facts: CaseFacts, reply: str, reading: Reading) -> Step:
         return policy_step(reading, facts)
@@ -574,9 +700,10 @@ class ModelReplyReader:
         kind = str(data.get("kind", "")).strip().casefold()
         quote = str(data.get("quote", "")).strip()
         if kind not in KINDS:
-            fallback = cases.classify_reply(reply)["kind"]
-            self.fallbacks.append(f"read: {kind or 'no label'} is not a label, used {fallback}")
-            kind = fallback
+            fallback = stub_reading(facts, reply, self.name)
+            self.fallbacks.append(f"read: {kind or 'no label'} is not a label, "
+                                  f"used the stub's {fallback.kind}")
+            return fallback
         if quote and " ".join(quote.casefold().split()) not in " ".join(reply.casefold().split()):
             self.fallbacks.append("read: the quote was not in the reply, dropped")
             quote = ""
