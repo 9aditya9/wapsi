@@ -57,7 +57,13 @@ the circular, which is why they are written down here with their locators.
 2. Plain code (no LLM) scans for issues: failed debits past their deadline, duplicates, charges not in the bank's published schedule, and autopay still debiting a service you flagged.
 3. For each issue, retrieval over RBI circulars and bank charge schedules finds the rule and cites it. Code computes the amount owed, including the ₹100-a-day compensation.
 4. You see a list, for example "₹2,340 you can claim, 4 cases". You pick the cases to pursue.
-5. The agent runs each case for weeks. It drafts the complaint with the evidence. You approve it, and then you send it (or the agent emails it after your approval). It sets the deadline. When you forward the bank's reply, it reads the reply and decides the next step: resolved, partial refund, rejected, or no answer. After 30 days it drafts the RBI CMS complaint with the full case history.
+5. The agent runs each case for weeks. It drafts the complaint with the evidence. You approve it,
+   and then you send it (or the agent emails it after your approval). It sets two dates, and they
+   are not the same date: the reversal deadline from the circular, and the 30-day Ombudsman window
+   that starts when the bank received the complaint (Scheme 2026, clause 10(1)(f)). When you
+   forward the bank's reply, it reads the reply and decides the next step: resolved, partial
+   refund, rejected, or no answer. Silence escalates only after that window closes; a refusal is
+   its own ground and escalates at once.
 6. A dashboard shows money found, money recovered, and open cases with their next deadline.
 
 ## Where the agent is and is not
@@ -75,15 +81,16 @@ Hard limits:
 Case state machine:
 
 ```
-detected -> drafted -> awaiting approval -> sent -> waiting for bank (deadline set)
-                                                          |
+detected -> drafted -> awaiting approval -> sent -> waiting for bank
+                                                          |   reversal deadline from the circular,
+                                                          |   30-day Ombudsman window from the send
                          +--------------------------------+------------------+
                          |                                |                  |
-                   reply: resolved             reply: partial/rejected   no reply by deadline
+                   reply: resolved             reply: partial/rejected   no reply by window
                          |                                |                  |
                          |                                +--------+---------+
                          |                                         v
-                         |                      escalation draft for RBI CMS (after 30 days)
+                         |                      escalation draft for RBI CMS
                          |                                         |
                          |                     awaiting approval -> sent -> waiting for RBI
                          v                                         |
