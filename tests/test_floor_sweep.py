@@ -2,14 +2,14 @@
 
 The floor is the reason the agent does not cite the wrong clause, and also the reason a question
 asked in a user's words gets nothing back. Moving it shows the trade as a number: at the floor the
-product uses, one paraphrase question of six is answered and it is right; low enough to answer all
+product uses, one paraphrase question of six is answered and it names the wrong passage; low enough to answer all
 six, three of the six answers are wrong. That is why the floor stays where it is.
 """
 from wapsi import retrieval
 from wapsi.agent import floor_sweep
 
 
-def test_the_product_floor_answers_one_paraphrase_and_gets_it_right():
+def test_the_product_floor_answers_one_paraphrase_and_it_names_the_wrong_passage():
     row = floor_sweep.sweep((retrieval.MIN_COVERAGE_SHARE,))["floors"][0]
     assert row["floor"] == 0.3
     assert row["regulation"] == {"answered": 6, "correct": 5, "cases": 6}
