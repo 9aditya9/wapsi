@@ -2,6 +2,8 @@
   "cases": 8,
   "top1_hits": 7,
   "top1_rate": 0.875,
+  "cited_hits": 8,
+  "cited_rate": 1.0,
   "top3_hits": 8,
   "rows": [
     {
@@ -9,56 +11,80 @@
       "expected": "T + 5",
       "locator": "annex row 4 (Unified Payments Interface (UPI)) item b",
       "top1_contains_answer": true,
-      "top3_contains_answer": true
+      "top3_contains_answer": true,
+      "cited_locator": "annex row 4 (Unified Payments Interface (UPI)) item b",
+      "cited_found": true,
+      "cited_contains_answer": true
     },
     {
       "question": "UPI transfer beneficiary not credited auto reversal by beneficiary bank",
       "expected": "T + 1",
       "locator": "annex row 4 (Unified Payments Interface (UPI)) item a",
       "top1_contains_answer": true,
-      "top3_contains_answer": true
+      "top3_contains_answer": true,
+      "cited_locator": "annex row 4 (Unified Payments Interface (UPI)) item a",
+      "cited_found": true,
+      "cited_contains_answer": true
     },
     {
       "question": "what is the compensation for each day of delay",
       "expected": "100",
       "locator": "annex row 6 (Aadhaar Payment Bridge System (APBS)) item a",
       "top1_contains_answer": true,
-      "top3_contains_answer": true
+      "top3_contains_answer": true,
+      "cited_locator": "annex row 6 (Aadhaar Payment Bridge System (APBS)) item a",
+      "cited_found": true,
+      "cited_contains_answer": true
     },
     {
       "question": "when does the 2026 ombudsman scheme come into force",
       "expected": "July 1, 2026",
       "locator": "clause 1(2): Short Title, Commencement, Extent and Application",
       "top1_contains_answer": true,
-      "top3_contains_answer": true
+      "top3_contains_answer": true,
+      "cited_locator": "clause 1(2)",
+      "cited_found": true,
+      "cited_contains_answer": true
     },
     {
       "question": "no reply from the bank how long before I can complain to the ombudsman",
       "expected": "30 days",
       "locator": "clause 10(1)(f): Grounds for maintainability of a Complaint",
       "top1_contains_answer": true,
-      "top3_contains_answer": true
+      "top3_contains_answer": true,
+      "cited_locator": "clause 10(1)(f)",
+      "cited_found": true,
+      "cited_contains_answer": true
     },
     {
       "question": "how many days do I have to file after the last reply",
       "expected": "90 days",
       "locator": "annex form para 2: Time limits for filing a complaint",
       "top1_contains_answer": true,
-      "top3_contains_answer": true
+      "top3_contains_answer": true,
+      "cited_locator": "clause 10(1)(g)",
+      "cited_found": true,
+      "cited_contains_answer": true
     },
     {
       "question": "is the 2021 ombudsman scheme still used for new complaints",
       "expected": "stand repealed",
       "locator": "clause 20(2): Repeal of the Existing Schemes and Application to Pending Proceedings",
       "top1_contains_answer": false,
-      "top3_contains_answer": true
+      "top3_contains_answer": true,
+      "cited_locator": "clause 20(2)",
+      "cited_found": true,
+      "cited_contains_answer": true
     },
     {
       "question": "maximum compensation for consequential loss",
       "expected": "30 lakh",
       "locator": "annex form para 6: (II) Details of the complaint:",
       "top1_contains_answer": true,
-      "top3_contains_answer": true
+      "top3_contains_answer": true,
+      "cited_locator": "clause 8(3)",
+      "cited_found": true,
+      "cited_contains_answer": true
     }
   ]
 }
