@@ -96,7 +96,7 @@ ACTIONS = ("claim_settled", "escalate", "ask_user", "wait", "read_by_person")
 
 ACTION_HELP = {
     "claim_settled": "the bank says money is back; the statement decides whether it actually is",
-    "escalate": "the deadline has passed and the claim is being ignored or refused; escalate",
+    "escalate": "the entity has had its 30 days from the complaint, or it has refused the claim; escalate",
     "ask_user": "the bank wants documents or details; the user has to supply them",
     "wait": "nothing to do yet; the clock is still running",
     "read_by_person": "the reply could not be read; a person looks at it",
@@ -635,6 +635,7 @@ READ_PROMPT = (
 
 DECIDE_PROMPT = (
     "Case: {rail}, {state}, {late}, {days_late} day(s) past the reversal deadline.\n"
+    "The wait for the entity to deal with the complaint: {wait}\n"
     "The bank's reply was read as: {kind}.\n\n"
     "Reply:\n{reply}\n\n"
     "Choose the next step from exactly one of these actions:\n{actions}\n\n"
@@ -650,6 +651,47 @@ DRAFT_PROMPT = (
     "Output the text of the {kind} only, no commentary. It is a draft: a person approves it "
     "before anything is sent."
 )
+
+
+def wait_state(facts: CaseFacts, reading: Reading) -> str:
+    """What the entity's 30-day wait looks like from the case's as-of date.
+
+    The prompt used to give the model one clock fact - that the reversal deadline had passed -
+    which is true and misleading, because escalating is withheld until the wait from the
+    complaint runs out. A model told only about the reversal deadline picks an action that is
+    then refused, and the policy has to answer for it: the decision is right and the run costs
+    a fallback. So the prompt states the wait as well, and states the one ground that does not
+    depend on it.
+    """
+    if reading.kind == "rejected":
+        return "a refusal is its own ground to escalate, whatever the clock says"
+    # "on silence" is deliberate: an unsatisfactory reply is its own ground under clause
+    # 10(1)(f), so the only thing the wait decides is whether silence can be filed on.
+    if facts.reply_window_closed:
+        if facts.complaint_deadline:
+            return (f"the entity's 30 days from the complaint ran out on "
+                    f"{facts.complaint_deadline.isoformat()}, so an escalation on silence can be filed")
+        return ("no complaint date is recorded, so the wait is counted from the reversal deadline, "
+                "and it has run out")
+    if facts.complaint_deadline:
+        return (f"the entity's 30 days from the complaint run to "
+                f"{facts.complaint_deadline.isoformat()}, so an escalation on silence cannot be filed yet")
+    # No complaint date and the reversal deadline has not passed: the same fallback as above,
+    # read the other way. Reached only by a case built outside the case machine today, but a
+    # prompt builder must not be the thing that crashes on it.
+    return ("no complaint date is recorded, so the wait is counted from the reversal deadline, "
+            "and it has not run out yet")
+
+
+def decide_prompt(facts: CaseFacts, reading: Reading, allowed: tuple[str, ...],
+                  reply: str = "") -> str:
+    """The prompt the model is asked to choose from, built where a test can read it."""
+    return DECIDE_PROMPT.format(
+        rail=facts.rail, state=facts.state,
+        late="the deadline has passed" if facts.late else "the deadline has not passed",
+        days_late=facts.figures.get("days_late", 0), wait=wait_state(facts, reading),
+        kind=reading.kind, reply=reply, actions="\n".join(f"- {action}: {ACTION_HELP[action]}"
+                                                           for action in allowed))
 
 
 def _json_object(text: str) -> dict[str, Any]:
@@ -730,11 +772,7 @@ class ModelReplyReader:
         if not allowed:
             self.fallbacks.append("decide: no action is allowed, used the policy")
             return Step(fallback.action, fallback.events, fallback.reason, self.name)
-        prompt = DECIDE_PROMPT.format(
-            rail=facts.rail, state=facts.state,
-            late="the deadline has passed" if facts.late else "the deadline has not passed",
-            days_late=facts.figures.get("days_late", 0), kind=reading.kind, reply=reply,
-            actions="\n".join(f"- {action}: {ACTION_HELP[action]}" for action in allowed))
+        prompt = decide_prompt(facts, reading, allowed, reply)
         data = _json_object(self._ask(prompt))
         action = str(data.get("action", "")).strip().casefold()
         reason = " ".join(str(data.get("reason", "")).split())[:300]
