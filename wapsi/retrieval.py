@@ -292,8 +292,11 @@ def cite(question: str) -> dict:
     score, item = found
     index = Index()
     item = follow(item, index)
-    item = with_neighbours(item, index)
+    # The coverage gate measures the passage that was ranked and followed, not the window
+    # shown to the reader: the neighbours are added for display, and measuring the floor on
+    # them lets a weak passage pass on text it never ranked for.
     share = coverage_of(question, item)
+    item = with_neighbours(item, index)
     if share < MIN_COVERAGE_SHARE:
         return {"found": False, "reason": "the best passage answers too little of the question",
                 "score": round(score, 2), "coverage": share}

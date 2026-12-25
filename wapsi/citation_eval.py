@@ -24,8 +24,10 @@ CASES = [
 ]
 
 
-def evaluate(index=None):
-    index = index or Index()
+def evaluate():
+    # No index parameter: cite() builds its own index, so an argument here would be accepted
+    # and then ignored. The ranking columns below use this local index.
+    index = Index()
     rows = []
     for question, expected in CASES:
         top = index.search(question, 1)
