@@ -244,7 +244,7 @@ the machine spec, the per-label confusion, and the latency of each step:
 | read: what the reply is | 19/21 (0.905) |
 | amount: read out of the reply by code | 21/21 |
 | decide: the next action in the case | 21/21, no unsafe event |
-| draft: no untraceable figure, no unresolved citation | 10/10 needed, all 10 state the figure owed |
+| draft: no untraceable figure, no unresolved citation | 11/11 needed, all 11 state the figure owed |
 | all three at once | 19/21 |
 
 The two misses are the deterministic reader's own limits and they are left in rather than

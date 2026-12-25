@@ -43,7 +43,7 @@ CASES = [
      "amount_paise": None, "draft": "escalation",
      "text": "The transaction was authorised by you, so no compensation is payable."},
     {"id": "rejected-no-deficiency", "late": False, "kind": "rejected", "action": "escalate",
-     "amount_paise": None, "draft": None,
+     "amount_paise": None, "draft": "escalation",
      "text": "Your request is rejected as there is no deficiency in service."},
     {"id": "rejected-genuine-debit", "late": True, "kind": "rejected", "action": "escalate",
      "amount_paise": None, "draft": "escalation",
