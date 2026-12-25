@@ -50,12 +50,14 @@ class TheGateCannotBeSkipped(unittest.TestCase):
         case = approved_case()
         case.apply("send", actor="agent", at=DAY)
         case.apply("record_sent", actor="agent", at=DAY)
-        case.apply("deadline_passed", actor="agent", at=DAY + timedelta(days=30))
+        # The day after the Ombudsman window closes: 30 days from the complaint, clause 10(1)(f).
+        later = DAY + timedelta(days=31)
+        case.apply("deadline_passed", actor="agent", at=later)
         self.assertIs(case.state, State.ESCALATION_DRAFTED)
         with self.assertRaises(Refused):
-            case.apply("send", actor="agent", at=DAY + timedelta(days=30))
-        case.apply("approve", actor="user", at=DAY + timedelta(days=30))
-        case.apply("send", actor="agent", at=DAY + timedelta(days=30))
+            case.apply("send", actor="agent", at=later)
+        case.apply("approve", actor="user", at=later)
+        case.apply("send", actor="agent", at=later)
         self.assertIs(case.state, State.ESCALATED)
 
     def test_an_escalation_draft_cannot_be_produced_early(self):
@@ -130,12 +132,15 @@ class Deadlines(unittest.TestCase):
         self.assertEqual(when, DAY)
         self.assertIn("approval", why)
 
-    def test_after_sending_the_checkpoint_is_the_deadline(self):
+    def test_after_sending_the_checkpoint_is_the_ombudsman_window_not_the_reversal_deadline(self):
+        # Scheme 2026 clause 10(1)(f): the wait starts when the entity received the complaint.
+        # The reversal deadline is when the money was due, which is a different date.
         case = approved_case()
         case.apply("send", actor="agent", at=DAY)
         case.apply("record_sent", actor="agent", at=DAY)
         when, why = case.next_checkpoint(DAY)
-        self.assertEqual(when, case.deadline)
+        self.assertEqual(when, DAY + timedelta(days=30))
+        self.assertEqual(case.deadline, DAY + timedelta(days=1))
         self.assertIn("Escalate", why)
 
 

@@ -1,62 +1,62 @@
 {
   "cases": 8,
-  "top1_hits": 5,
-  "top1_rate": 0.625,
+  "top1_hits": 7,
+  "top1_rate": 0.875,
   "top3_hits": 8,
   "rows": [
     {
       "question": "how long does a bank have to reverse a UPI merchant payment",
       "expected": "T + 5",
-      "locator": "paragraph 7: Domestic transactions i.e., those where both the originator and benefi",
+      "locator": "annex row 4 (Unified Payments Interface (UPI)) item b",
       "top1_contains_answer": true,
       "top3_contains_answer": true
     },
     {
       "question": "UPI transfer beneficiary not credited auto reversal by beneficiary bank",
       "expected": "T + 1",
-      "locator": "paragraph 7: Domestic transactions i.e., those where both the originator and benefi",
+      "locator": "annex row 4 (Unified Payments Interface (UPI)) item a",
       "top1_contains_answer": true,
       "top3_contains_answer": true
     },
     {
       "question": "what is the compensation for each day of delay",
       "expected": "100",
-      "locator": "paragraph 7: Domestic transactions i.e., those where both the originator and benefi",
+      "locator": "annex row 6 (Aadhaar Payment Bridge System (APBS)) item a",
       "top1_contains_answer": true,
       "top3_contains_answer": true
     },
     {
       "question": "when does the 2026 ombudsman scheme come into force",
       "expected": "July 1, 2026",
-      "locator": "opening",
+      "locator": "clause 1(2): Short Title, Commencement, Extent and Application",
       "top1_contains_answer": true,
       "top3_contains_answer": true
     },
     {
       "question": "no reply from the bank how long before I can complain to the ombudsman",
       "expected": "30 days",
-      "locator": "clause 4: (i) There is no limit on the amount involved in the dispute that can b",
-      "top1_contains_answer": false,
+      "locator": "clause 10(1)(f): Grounds for maintainability of a Complaint",
+      "top1_contains_answer": true,
       "top3_contains_answer": true
     },
     {
       "question": "how many days do I have to file after the last reply",
       "expected": "90 days",
-      "locator": "clause 5: The following documents are normally required for filing a complaint a",
-      "top1_contains_answer": false,
+      "locator": "annex form para 2: Time limits for filing a complaint",
+      "top1_contains_answer": true,
       "top3_contains_answer": true
     },
     {
       "question": "is the 2021 ombudsman scheme still used for new complaints",
       "expected": "stand repealed",
-      "locator": "opening",
+      "locator": "clause 20(2): Repeal of the Existing Schemes and Application to Pending Proceedings",
       "top1_contains_answer": false,
       "top3_contains_answer": true
     },
     {
       "question": "maximum compensation for consequential loss",
       "expected": "30 lakh",
-      "locator": "clause 6: Full postal address of the Complainant",
+      "locator": "annex form para 6: (II) Details of the complaint:",
       "top1_contains_answer": true,
       "top3_contains_answer": true
     }

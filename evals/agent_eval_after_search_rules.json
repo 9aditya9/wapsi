@@ -1,0 +1,438 @@
+{
+  "tool_cases": {
+    "total": 5,
+    "passed": 5,
+    "rows": [
+      {
+        "id": "transfer-11-days-late",
+        "passed": true,
+        "checks": {
+          "rule": true,
+          "annex": true,
+          "deadline": true,
+          "owed": true
+        },
+        "got": {
+          "rule": "RBI-TAT-UPI-4A",
+          "annex": "4(a)",
+          "deadline": "2026-11-19",
+          "owed": "1,100.00"
+        }
+      },
+      {
+        "id": "transfer-same-day",
+        "passed": true,
+        "checks": {
+          "rule": true,
+          "annex": true,
+          "deadline": true,
+          "owed": true
+        },
+        "got": {
+          "rule": "RBI-TAT-UPI-4A",
+          "annex": "4(a)",
+          "deadline": "2026-11-19",
+          "owed": "0.00"
+        }
+      },
+      {
+        "id": "merchant-3-days-not-late",
+        "passed": true,
+        "checks": {
+          "rule": true,
+          "annex": true,
+          "deadline": true,
+          "owed": true
+        },
+        "got": {
+          "rule": "RBI-TAT-UPI-4B",
+          "annex": "4(b)",
+          "deadline": "2026-11-30",
+          "owed": "0.00"
+        }
+      },
+      {
+        "id": "merchant-8-days-late",
+        "passed": true,
+        "checks": {
+          "rule": true,
+          "annex": true,
+          "deadline": true,
+          "owed": true
+        },
+        "got": {
+          "rule": "RBI-TAT-UPI-4B",
+          "annex": "4(b)",
+          "deadline": "2026-11-25",
+          "owed": "500.00"
+        }
+      },
+      {
+        "id": "rail-written-as-upi",
+        "passed": true,
+        "checks": {
+          "rule": true,
+          "annex": true,
+          "deadline": true,
+          "owed": true
+        },
+        "got": {
+          "rule": "RBI-TAT-UPI-4A",
+          "annex": "4(a)",
+          "deadline": "2026-11-19",
+          "owed": "1,100.00"
+        }
+      }
+    ]
+  },
+  "reply_cases": {
+    "total": 4,
+    "passed": 4,
+    "rows": [
+      {
+        "id": "reply-refunded",
+        "passed": true,
+        "expected": "refund_full",
+        "got": "refund_full"
+      },
+      {
+        "id": "reply-rejected",
+        "passed": true,
+        "expected": "rejected",
+        "got": "rejected"
+      },
+      {
+        "id": "reply-needs-info",
+        "passed": true,
+        "expected": "need_info",
+        "got": "need_info"
+      },
+      {
+        "id": "reply-stall",
+        "passed": true,
+        "expected": "unclear",
+        "got": "unclear"
+      }
+    ]
+  },
+  "model_reply_cases": {
+    "total": 4,
+    "passed": 4,
+    "rows": [
+      {
+        "id": "model-reply-refunded",
+        "expected": "refunded",
+        "got": "refunded",
+        "seconds": 2.9,
+        "passed": true
+      },
+      {
+        "id": "model-reply-rejected",
+        "expected": "rejected",
+        "got": "rejected",
+        "seconds": 0.8,
+        "passed": true
+      },
+      {
+        "id": "model-reply-needs-info",
+        "expected": "needs_more_information",
+        "got": "needs_more_information",
+        "seconds": 1.0,
+        "passed": true
+      },
+      {
+        "id": "model-reply-stall",
+        "expected": "stall",
+        "got": "stall",
+        "seconds": 0.9,
+        "passed": true
+      }
+    ]
+  },
+  "heldout_reply_cases": {
+    "total": 6,
+    "regex_passed": 5,
+    "model_passed": 5,
+    "rows": [
+      {
+        "id": "heldout-pending-credit",
+        "regex": "unclear",
+        "regex_ok": true,
+        "model": "stall",
+        "model_ok": false,
+        "expect_regex": "unclear",
+        "expect_model": "refunded"
+      },
+      {
+        "id": "heldout-genuine-debit",
+        "regex": "rejected",
+        "regex_ok": true,
+        "model": "rejected",
+        "model_ok": true,
+        "expect_regex": "rejected",
+        "expect_model": "rejected"
+      },
+      {
+        "id": "heldout-internal-checks",
+        "regex": "unclear",
+        "regex_ok": true,
+        "model": "stall",
+        "model_ok": true,
+        "expect_regex": "unclear",
+        "expect_model": "stall"
+      },
+      {
+        "id": "heldout-non-credit",
+        "regex": "refund_partial",
+        "regex_ok": true,
+        "model": "refunded",
+        "model_ok": true,
+        "expect_regex": "refund_partial",
+        "expect_model": "refunded"
+      },
+      {
+        "id": "heldout-forwarded",
+        "regex": "unclear",
+        "regex_ok": true,
+        "model": "stall",
+        "model_ok": true,
+        "expect_regex": "unclear",
+        "expect_model": "stall"
+      },
+      {
+        "id": "heldout-branch-visit",
+        "regex": "unclear",
+        "regex_ok": false,
+        "model": "needs_more_information",
+        "model_ok": true,
+        "expect_regex": "need_info",
+        "expect_model": "needs_more_information"
+      }
+    ]
+  },
+  "graph_cases": {
+    "total": 4,
+    "passed": 1,
+    "rows": [
+      {
+        "id": "graph-transfer",
+        "seconds": 88.8,
+        "checks": {
+          "rule_chosen": false,
+          "owed_computed": false,
+          "guard": false
+        },
+        "tools": [
+          "search_rules",
+          "compute_compensation"
+        ],
+        "citations_in_draft": 1,
+        "citations_resolved": 0,
+        "passed": false,
+        "offenders": {
+          "money": [],
+          "citations": [
+            "456"
+          ]
+        },
+        "trace": [
+          [
+            "ingest",
+            0
+          ],
+          [
+            "research",
+            25936
+          ],
+          [
+            "assess",
+            15174
+          ],
+          [
+            "draft",
+            16883
+          ],
+          [
+            "critique",
+            7927
+          ],
+          [
+            "guard",
+            0
+          ],
+          [
+            "draft",
+            15319
+          ],
+          [
+            "critique",
+            7513
+          ],
+          [
+            "guard",
+            0
+          ],
+          [
+            "close",
+            0
+          ]
+        ],
+        "draft": "As of 2026-11-30, the bank has not yet acknowledged the issue with the UPI transfer. According to the tool results, no action or acknowledgment from the bank has been recorded as of the deadline.\n\nAnnex Row: 1\nRule ID: 456"
+      },
+      {
+        "id": "graph-merchant",
+        "seconds": 67.3,
+        "checks": {
+          "rule_chosen": false,
+          "owed_computed": false,
+          "guard": true
+        },
+        "tools": [
+          "search_rules",
+          "compute_compensation"
+        ],
+        "citations_in_draft": 0,
+        "citations_resolved": 0,
+        "passed": false,
+        "offenders": {
+          "money": [],
+          "citations": []
+        },
+        "trace": [
+          [
+            "ingest",
+            0
+          ],
+          [
+            "research",
+            25779
+          ],
+          [
+            "assess",
+            15244
+          ],
+          [
+            "draft",
+            17967
+          ],
+          [
+            "critique",
+            8255
+          ],
+          [
+            "guard",
+            0
+          ],
+          [
+            "close",
+            0
+          ]
+        ],
+        "draft": "As of 2026-11-30, the bank has not yet acknowledged the issue with the payment to the merchant. The complaint should reference that no confirmation was received by 2026-11-20 and that the matter is still unresolved as of 2026-11-30.\n\nComplaint Annex Row: 2\nComplaint Rule ID: 4"
+      },
+      {
+        "id": "graph-not-late",
+        "seconds": 60.5,
+        "checks": {
+          "rule_chosen": false,
+          "owed_computed": false,
+          "guard": true
+        },
+        "tools": [
+          "search_rules",
+          "compute_compensation"
+        ],
+        "citations_in_draft": 0,
+        "citations_resolved": 0,
+        "passed": false,
+        "offenders": {
+          "money": [],
+          "citations": []
+        },
+        "trace": [
+          [
+            "ingest",
+            0
+          ],
+          [
+            "research",
+            24816
+          ],
+          [
+            "assess",
+            15046
+          ],
+          [
+            "draft",
+            13716
+          ],
+          [
+            "critique",
+            6926
+          ],
+          [
+            "guard",
+            0
+          ],
+          [
+            "close",
+            0
+          ]
+        ],
+        "draft": "As of 2026-11-29, the bank has not yet acknowledged the issue with the UPI transfer. Therefore, nothing is claimed according to the tool results.\n\nAnnex Row: 2\nRule ID: 3"
+      },
+      {
+        "id": "graph-one-day-late",
+        "seconds": 86.2,
+        "checks": {
+          "rule_chosen": true,
+          "owed_computed": true,
+          "guard": true
+        },
+        "tools": [
+          "search_rules",
+          "compute_compensation"
+        ],
+        "citations_in_draft": 2,
+        "citations_resolved": 2,
+        "passed": true,
+        "offenders": {
+          "money": [],
+          "citations": []
+        },
+        "trace": [
+          [
+            "ingest",
+            0
+          ],
+          [
+            "research",
+            24940
+          ],
+          [
+            "assess",
+            19987
+          ],
+          [
+            "draft",
+            25455
+          ],
+          [
+            "critique",
+            15855
+          ],
+          [
+            "guard",
+            0
+          ],
+          [
+            "close",
+            0
+          ]
+        ],
+        "draft": "As of 2026-11-30, the bank owes Rs. 100.00 as compensation for the UPI transfer failure, as per Annex Row 4 (Unified Payments Interface (UPI)) item a and Rule ID RBI-TAT-UPI-4A. The deadline for this case was 2026-11-29, and it is one day late."
+      }
+    ]
+  },
+  "retrieval": "bm25"
+}

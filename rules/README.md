@@ -1,6 +1,6 @@
 # Rules used by the prototype
 
-These are **synthetic review rules**, not a real user's eligibility decision or a promise of compensation. We implement two domestic UPI failure rows only. Do not apply them to successful payments, other rails, a payment stopped by the customer, a duplicate, a fee, or an unwanted subscription. No workflow sends or files a complaint.
+These are **synthetic review rules**, not a real user's eligibility decision or a promise of compensation. Every figure below was checked against the two source documents on 25 December 2026 and the sentence it comes from is recorded in [verification.md](verification.md); `tests/test_rules_sources.py` fails if the table and those sentences drift apart. We implement two domestic UPI failure rows only. Do not apply them to successful payments, other rails, a payment stopped by the customer, a duplicate, a fee, or an unwanted subscription. No workflow sends or files a complaint.
 
 ## Failed transactions
 

@@ -1,0 +1,72 @@
+{
+  "case": {
+    "id": "graph-one-day-late",
+    "rail_expected": "upi_transfer",
+    "question": "A UPI transfer to a beneficiary failed on 2026-11-28 and was never reversed. As of 2026-11-30, what does the bank owe?",
+    "as_of": "2026-11-30",
+    "expect_rule": "RBI-TAT-UPI-4A",
+    "expect_owed_rupees": "100.00"
+  },
+  "question": "A UPI transfer to a beneficiary failed on 2026-11-28 and was never reversed. As of 2026-11-30, what does the bank owe?",
+  "as_of": "2026-11-30",
+  "trace": [
+    {
+      "node": "ingest",
+      "ms": 0,
+      "detail": "question=A UPI transfer to a beneficiary failed on 2026-11-28 and was never reversed. As of 2026-11-30, what does the bank owe?"
+    },
+    {
+      "node": "research",
+      "ms": 0,
+      "detail": "clause retrieved in code"
+    },
+    {
+      "node": "research",
+      "ms": 10002,
+      "detail": "tool results=1"
+    },
+    {
+      "node": "assess",
+      "ms": 13669,
+      "detail": "tool results=1"
+    },
+    {
+      "node": "draft",
+      "ms": 23796,
+      "detail": "244 chars"
+    },
+    {
+      "node": "guard",
+      "ms": 1,
+      "detail": "unsupported citations: rbatatupi4a"
+    },
+    {
+      "node": "draft",
+      "ms": 11693,
+      "detail": "204 chars"
+    },
+    {
+      "node": "guard",
+      "ms": 0,
+      "detail": "pass"
+    },
+    {
+      "node": "close",
+      "ms": 0,
+      "detail": "done"
+    }
+  ],
+  "tools_called": [
+    "lookup_rule",
+    "compute_compensation"
+  ],
+  "draft": "As of 2026-11-30, the bank owes Rs. 100.00 as compensation for the UPI transfer failure on 2026-11-28, in accordance with RBI-TAT-UPI-4A. The deadline for this case was 2026-11-29, and it is one day late.",
+  "critique": "",
+  "evidence": [
+    "{\"error\": \"unknown rail 'tat-2019.md'\", \"allowed\": [\"upi_transfer\", \"upi_merchant\"], \"hint\": \"Use upi_transfer for a credit-push to a beneficiary, upi_merchant for a merchant payment.\"}",
+    "{\"rail\": \"upi_transfer\", \"rule_id\": \"RBI-TAT-UPI-4A\", \"deadline\": \"2026-11-29\", \"days_late\": 1, \"daily_compensation_paise\": 10000, \"daily_compensation_rupees\": \"100.00\", \"quote_rupees\": \"100.00\", \"gross_paise\": 10000, \"gross_rupees\": \"100.00\", \"already_paid_paise\": 0, \"owed_paise\": 10000, \"owed_rupees\": \"100.00\", \"amount_unit\": \"Rupees, written as owed_rupees. Quote that figure, never paise.\"}"
+  ],
+  "total_ms": 59161,
+  "failed": false,
+  "failure": "unsupported citations: rbatatupi4a"
+}

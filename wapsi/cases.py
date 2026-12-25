@@ -16,6 +16,17 @@ from pathlib import Path
 
 RULE_PATH = Path(__file__).resolve().parents[1] / "rules" / "upi-tat.json"
 
+# Scheme 2026, clause 10(1)(f): a complaint reaches the Ombudsman only after the entity has
+# had 30 days to reply, or the RBI/NPCI/card-network timeline, whichever is higher, counted
+# from the day the entity received the complaint. It is not counted from the transaction.
+OMBUDSMAN_WAIT_DAYS = 30
+
+# A bank saying it has credited the money is a claim, and the statement is what settles it.
+# The case waits in settlement_claimed for the credit to post, and that wait needs a date of
+# its own: without one a case parked there has no clock, nothing escalates it, and the product
+# has quietly stopped working on it. Three days is enough for a credit the bank says it made.
+SETTLEMENT_RECHECK_DAYS = 3
+
 
 class State(str, Enum):
     NEW = "new"
@@ -51,6 +62,9 @@ TRANSITIONS: dict[tuple[State, str], State] = {
     # Only the statement can settle a case, and only code reads the statement.
     (State.SETTLEMENT_CLAIMED, "reconciled"): State.RESOLVED,
     (State.SETTLEMENT_CLAIMED, "not_reconciled"): State.AWAITING_REPLY,
+    # The clock, not the statement: nobody re-read it in time, so the claim goes back to
+    # waiting rather than sitting here forever.
+    (State.SETTLEMENT_CLAIMED, "recheck_passed"): State.AWAITING_REPLY,
     (State.AWAITING_REPLY, "refused"): State.REJECTED,
     (State.ESCALATED, "refused"): State.REJECTED,
     (State.REJECTED, "deadline_passed"): State.ESCALATION_DRAFTED,
@@ -66,9 +80,16 @@ EXTERNAL = frozenset({"reply_received", "record_sent", "settled_claimed", "refus
 RECONCILIATION = frozenset({"reconciled", "not_reconciled"})
 
 REPLY_KINDS = ("refund_full", "refund_partial", "rejected", "need_info", "unclear")
-REFUND_WORDS = ("refund", "reversed", "credited back", "reversal")
-REJECT_WORDS = ("rejected", "not eligible", "no deficiency", "closed as")
-INFO_WORDS = ("provide", "share", "send us", "further details", "clarification")
+# Widened after the eval showed two phrasings a bank actually writes and the
+# classifier did not read: "credited" for a refund, and "authorised by you"
+# for a refusal. The words are the gap, not the model's judgement.
+REFUND_WORDS = ("refund", "reversed", "credited back", "reversal", "credited", "credit of",
+                "refunded", "reversal initiated", "will be credited")
+REJECT_WORDS = ("rejected", "not eligible", "no deficiency", "closed as", "authorised by you",
+                "authorized by you", "no compensation", "not payable", "not liable",
+                "genuine transaction", "merchant has confirmed")
+INFO_WORDS = ("provide", "share", "send us", "further details", "clarification", "kindly share",
+              "write to us", "contact your branch", "share the")
 
 
 @dataclass(frozen=True)
@@ -95,6 +116,10 @@ class Case:
     reply: str | None = None
     reply_kind: str | None = None
     refunded_paise: int = 0
+    # Set when the complaint is recorded as sent, because that is when the entity received it.
+    complaint_deadline: date | None = None
+    # Set when the bank claims a credit: the day by which the statement has to be read again.
+    settlement_check: date | None = None
 
     def _digest(self, index: int, event: str, actor: str, state: str, at: date, detail: str,
                 previous: str) -> str:
@@ -106,6 +131,21 @@ class Case:
     def apply(self, event: str, *, actor: str, at: date, detail: str = "") -> State:
         if event in USER_ONLY and actor != "user":
             raise Refused(f"{event} is the user's decision, not {actor}'s")
+        if event == "recheck_passed":
+            due = self.settlement_check
+            if due is None or at <= due:
+                raise Refused(
+                    f"the settlement re-check is due {due.isoformat() if due else 'nowhere'}; a "
+                    f"case the bank says it settled waits for the statement until then")
+        if event == "deadline_passed" and self.state is State.AWAITING_REPLY:
+            # Scheme 2026 clause 10(1)(f): the entity gets 30 days from receiving the
+            # complaint before the Ombudsman can be asked to look at silence. A refusal is a
+            # different path (REJECTED), because an unsatisfactory reply is its own ground.
+            window = self.complaint_deadline or self.deadline
+            if at <= window:
+                raise Refused(
+                    f"the Ombudsman window runs to {window.isoformat()}; silence before then "
+                    f"is not a ground to escalate (clause 10(1)(f))")
         if event in RECONCILIATION and actor != "statement":
             raise Refused(f"{event} comes from the statement, not {actor}")
         target = TRANSITIONS.get((self.state, event))
@@ -116,6 +156,10 @@ class Case:
         digest = self._digest(index, event, actor, target.value, at, detail, previous)
         self.entries.append(Entry(index, event, actor, target.value, at, detail, previous, digest))
         self.state = target
+        if event == "record_sent":
+            self.complaint_deadline = at + timedelta(days=max(OMBUDSMAN_WAIT_DAYS, rule_days(self.kind)))
+        if event == "settled_claimed":
+            self.settlement_check = at + timedelta(days=SETTLEMENT_RECHECK_DAYS)
         return target
 
     def verify(self) -> bool:
@@ -140,9 +184,11 @@ class Case:
 
     def next_checkpoint(self, as_of: date) -> tuple[date, str]:
         if self.state is State.AWAITING_REPLY:
-            return self.deadline, "Escalate if no reply has arrived by the deadline"
+            return (self.complaint_deadline or self.deadline,
+                    "Escalate to the Ombudsman if no reply has arrived by this date")
         if self.state is State.SETTLEMENT_CLAIMED:
-            return as_of, "Check the statement for the credit the counterparty claims"
+            return (self.settlement_check or as_of,
+                    "Re-read the statement for the credit the bank says it made")
         if self.state is State.ESCALATION_DRAFTED:
             return as_of, "Waiting on the user's approval of the escalation draft"
         if self.state in {State.NEW, State.DRAFTED}:
@@ -151,8 +197,25 @@ class Case:
 
 
 def rule_for(rail: str) -> dict:
+    """The rule row for this kind, or a refusal that names the kinds the table covers."""
     table = json.loads(RULE_PATH.read_text(encoding="utf-8"))
-    return next(item for item in table["cases"] if item["kind"] == rail)
+    for item in table["cases"]:
+        if item["kind"] == rail:
+            return item
+    covered = ", ".join(item["kind"] for item in table["cases"])
+    raise Refused(f"no rule row for {rail!r}; the table covers {covered}")
+
+
+def rule_days(rail: str) -> int:
+    """The reversal deadline in days for this kind, or 0 when the table has no row for it.
+
+    A duplicate, a fee or an autopay finding has no row in the TAT circular, so there is no
+    TAT to take the higher of. The Ombudsman wait is still 30 days.
+    """
+    try:
+        return int(rule_for(rail)["days"])
+    except Refused:
+        return 0
 
 
 def deadline_for(rail: str, transaction_date: date) -> date:
@@ -204,15 +267,24 @@ def classify_reply(text: str) -> dict:
 
 def escalation_draft(case: Case, history: list[str]) -> str:
     """A draft for the user to approve. There is no send path in this module."""
-    rule = rule_for(case.kind)
+    try:
+        rule = rule_for(case.kind)
+        basis = [f"Rule relied on: {rule['id']}, annex {rule['annex_row']}, "
+                 f"reversal due within {rule['days']} day(s).",
+                 f"Compensation claimed at {rule['daily_compensation_paise'] / 100:.2f} "
+                 f"rupees per day of delay."]
+    except Refused:
+        # A duplicate, a fee or an autopay case has no row in the TAT circular. Saying so is
+        # better than citing a rule the table does not hold, and better than crashing here.
+        basis = ["Rule relied on: none in the rule table. This case kind has no row in the "
+                 "2019 TAT circular, so no TAT compensation is claimed."]
     lines = [
         "DRAFT, not sent. Requires the user's approval before it goes anywhere.",
         f"Case {case.id}, row {case.row_id}, {case.amount_paise / 100:.2f} rupees.",
-        f"Rule relied on: {rule['id']}, annex {rule['annex_row']}, reversal due within {rule['days']} day(s).",
+        *basis,
         f"Reversal deadline: {case.deadline.isoformat()}.",
         "History:",
         *[f"  - {line}" for line in history],
-        f"Compensation claimed at {rule['daily_compensation_paise'] / 100:.2f} rupees per day of delay.",
     ]
     if case.state is not State.ESCALATION_DRAFTED:
         raise Refused("An escalation draft is only produced after the deadline has passed")
