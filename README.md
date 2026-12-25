@@ -203,6 +203,15 @@ tool, and the run fails if the answer states one the tools did not return.
   result, and every rule id, annex row or clause reference must resolve to one
   too. An invented "Annex 4(c)" fails the run exactly like an invented rupee
   figure.
+
+  What the guard cannot do is tell whether the answer is about the question. When
+  the clause lookup returns nothing, the run used to carry on and close with a
+  confidently cited answer to a different question; that is now recorded and
+  visible - the state carries the refusal, the draft is told to say no clause was
+  found and to cite none, and a clause the lookup never produced is refused. That
+  is a documented behaviour and not a correct answer: an answer that is wrong and
+  cites nothing still passes, because the guard checks provenance. A green suite
+  here means the failure is visible, not that it is fixed.
 - `config.py` - provider-agnostic: base URL, model name and key come from the
   environment, so a local server today and a hosted OpenAI-compatible endpoint
   later are the same code.
