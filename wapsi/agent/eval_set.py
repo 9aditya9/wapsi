@@ -100,3 +100,51 @@ HELDOUT_REPLY_CASES = [
      "text": "Please visit your home branch with a written request and the transaction reference.",
      "expect": "needs_more_information"},
 ]
+
+# Citation cases: the question as the regulation words it, and the passage a correct
+# citation names. Scored by wapsi.retrieval.cite(), the same function the agent's
+# search_rules tool calls, so these numbers describe the product path and not a side
+# experiment. The paraphrase set asks the same six answers in a user's words: that is
+# where the ranking fails, and the two sets are reported side by side so the failure is
+# visible next to the success instead of averaged into it.
+CITATION_CASES = [
+    {"id": "transfer-reversal-timeline",
+     "question": "How long does a bank have to reverse a failed UPI transfer when the beneficiary account was not credited?",
+     "expect": "annex row 4 (Unified Payments Interface (UPI)) item a"},
+    {"id": "merchant-confirmation-timeline",
+     "question": "What is the timeline to reverse a UPI payment to a merchant when the transaction confirmation was not received?",
+     "expect": "annex row 4 (Unified Payments Interface (UPI)) item b"},
+    {"id": "ombudsman-no-reply",
+     "question": "When can a complainant approach the Ombudsman because the bank did not reply in time?",
+     "expect": "clause 10(1)(f)"},
+    {"id": "compensation-payable",
+     "question": "What compensation is payable per day for a delay in auto-reversal of a failed UPI transaction?",
+     "expect": "annex row 4 (Unified Payments Interface (UPI)) item a"},
+    {"id": "award-acceptance-window",
+     "question": "How long does a complainant have to accept the Award in full and final settlement?",
+     "expect": "clause 15(4)"},
+    {"id": "imps-reversal",
+     "question": "What is the turnaround time when an IMPS transfer is debited but the beneficiary account is not credited?",
+     "expect": "annex row 3 (Immediate Payment System (IMPS)) item a"},
+]
+
+CITATION_PARAPHRASE_CASES = [
+    {"id": "p-transfer-money-back",
+     "question": "My UPI transfer to a friend's account failed and the money never arrived. How long can the bank take to put it back?",
+     "expect": "annex row 4 (Unified Payments Interface (UPI)) item a"},
+    {"id": "p-shop-no-confirmation",
+     "question": "I paid a shop by UPI and they say they never got the confirmation. When should my money come back?",
+     "expect": "annex row 4 (Unified Payments Interface (UPI)) item b"},
+    {"id": "p-bank-silent-month",
+     "question": "The bank has been silent on my complaint for a month. Can I go to the RBI yet?",
+     "expect": "clause 10(1)(f)"},
+    {"id": "p-how-much-per-day",
+     "question": "How much does the bank pay me for each day it sits on a failed payment refund?",
+     "expect": "annex row 4 (Unified Payments Interface (UPI)) item a"},
+    {"id": "p-accept-award",
+     "question": "After the Ombudsman decides in my favour, how long do I have to accept the money?",
+     "expect": "clause 15(4)"},
+    {"id": "p-imps-never-credited",
+     "question": "Money left my account for an IMPS transfer and the other bank never credited it. What is the deadline?",
+     "expect": "annex row 3 (Immediate Payment System (IMPS)) item a"},
+]
