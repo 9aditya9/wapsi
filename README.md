@@ -631,7 +631,7 @@ given it is the bar the measurement has to clear, set before the run.
 | Look-alikes written to resemble issues, 15 statements | 0 false alerts | 0 false alerts, 0 misses |
 | Positives written the way a statement looks, 9 plus 1 control | 9 of 9, control clean | 9 of 9, control clean |
 | Held-out set written by a stranger (docs/heldout.md) | reported, not a target | 0 of 6 blind as shipped; 6 of 6 after the fixes, not blind |
-| Rule citation: does the top passage answer the question? 8 questions over the two documents | top-1 at least 0.75 | 7 of 8 top-1 (0.875), 8 of 8 in the top three |
+| Rule citation: does the passage a person is shown answer the question? 8 questions over the two documents | top-1 at least 0.75, cited at least 0.875 | 7 of 8 top-1 by rank (0.875), 8 of 8 in the passage the product cites (1.0), 8 of 8 in the top three |
 | Complaint draft quality, LLM judge against hand labels (Cohen's kappa) | at least 0.6 | not measured: no model call in this tree |
 | Next-step decision on a bank reply, accuracy over 21 labelled replies | at least 0.9 | not measured here: the reply reader is on PR 21; its stub scores 19 of 21 and its model row is not measured |
 | PII in prompts or logs | 0 | 0: 132 of 132 planted identifiers absent from the parse output, 9 security tests |

@@ -254,6 +254,26 @@ def follow(item: Passage, index: Index) -> Passage:
     return item
 
 
+def with_neighbours(item: Passage, index: Index) -> Passage:
+    """A citation includes the sub-paragraph either side of it, inside the same clause.
+
+    Sub-paragraphs are written as a sequence and an answer often runs across the boundary:
+    clause 20(1) repeals the 2021 scheme, clause 20(2) says which complaints stay under it.
+    Retrieved alone, 20(2) ranks first on "is the 2021 scheme still used for new complaints"
+    and does not contain the words that answer it. Citing the passage with its neighbours
+    keeps the locator a person can find and puts the answer in front of them.
+    """
+    key = item.locator.split(":")[0]
+    clause = key.split("(")[0]
+    group = [candidate for candidate in index.passages
+             if candidate.locator.split(":")[0].split("(")[0] == clause]
+    if len(group) <= 1 or item not in group:
+        return item
+    position = group.index(item)
+    window = group[max(0, position - 1):position + 2]
+    return Passage(item.source, key, " ".join(part.text for part in window), item.url, item.form)
+
+
 def cite(question: str) -> dict:
     """Return the single best-supported passage and its locator, or nothing.
 
@@ -263,7 +283,9 @@ def cite(question: str) -> dict:
     if found is None:
         return {"found": False, "reason": "no passage shares terms with the question"}
     score, item = found
-    item = follow(item, Index())
+    index = Index()
+    item = follow(item, index)
+    item = with_neighbours(item, index)
     share = coverage_of(question, item)
     if share < MIN_COVERAGE_SHARE:
         return {"found": False, "reason": "the best passage answers too little of the question",
