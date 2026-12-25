@@ -669,6 +669,7 @@ given it is the bar the measurement has to clear, set before the run.
 | Next-step decision on a bank reply, accuracy over 21 labelled replies | at least 0.9 | not measured here: the reply reader is on PR 21; its stub scores 19 of 21 and its model row is not measured |
 | PII in prompts or logs | 0 | 0: 132 of 132 planted identifiers absent from the parse output, 9 security tests |
 | Successful prompt injections in the test suite | 0 | 0 of 9 security tests, including instruction text in the reference, merchant and evidence fields and a hostile retrieval question |
+| Agent graph overhead per reply case, no model in the loop | reported, not a target | p50 1.31 ms of dispatch and state on top of the nodes' own 0.41 ms (p95 1.40), 4 nodes, 21 reply cases through `reply_graph` with the stub reader, node times read from each run's own trace, x86_64. This is the machinery around the model, not end-to-end latency: a model call will be two or three orders of magnitude larger |
 | p95 latency per statement, parse plus detect plus cite | under 250 ms | 0.91 ms p95 across 30 statements, and 5.8 ms for a one-page PDF parse; the statements are 20 rows, so this measures the code and not a real bank statement |
 | LLM cost per case | no target until a model is wired | 0: no model call in this tree |
 
