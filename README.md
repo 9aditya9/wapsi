@@ -580,6 +580,11 @@ narrow the record by accident; `--drop-missing` removes those rows on purpose.
 | BM25 over the question plus that rewrite (append) | 4 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
 | Character 4-gram BM25, coarse | 3 / 6 | 5 / 6 | 2 / 6 | 4 / 6 |
 | BM25 over the question plus corpus-expansion terms (RRF), coarse | 5 / 6 | 6 / 6 | 3 / 6 | **5 / 6** |
+| Fusion: coarse + sub-clause chunks (RRF) | 4 / 6 | 5 / 6 | 3 / 6 | 4 / 6 |
+| Fusion: coarse + character n-grams (RRF) | 4 / 6 | 6 / 6 | 2 / 6 | 4 / 6 |
+| Fusion: both expanded rankings (RRF) | 4 / 6 | 5 / 6 | 3 / 6 | 5 / 6 |
+
+The fusion rows are reproduced by `python3 -m pytest tests/test_fusion_rows.py`, which recomputes them and compares against `evals/rag_eval.json`; a full `rag_eval` run needs the endpoint because the file also holds four model-backed rows and the eval refuses to write a file it cannot measure completely.
 
 Two more model-free second retrievers were measured after the neural ones, because the
 gap is vocabulary rather than meaning and neither needs a model or an install. A character
