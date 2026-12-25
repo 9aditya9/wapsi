@@ -125,17 +125,30 @@ def main() -> None:
         result["bm25_expanded_append_paraphrase"] = expanded_score(
             "bm25_expanded_append_paraphrase", model, PARAPHRASE_CASES, fn=rag.expand_append)
     out = Path("evals/rag_eval.json")
-    if out.exists() and ("--expand" in sys.argv or "--expand-append" in sys.argv):
-        # A model-backed row costs minutes, so a second mode must add to the file
-        # rather than erase the row the previous run measured.
+    previous = {}
+    if out.exists():
         try:
             previous = json.loads(out.read_text())
         except (ValueError, OSError):
             previous = {}
-        for key, value in previous.items():
-            result.setdefault(key, value)
+    # The file records every retriever measured so far, including the model-backed rows
+    # that only a machine with the endpoint can measure. A run that cannot measure them
+    # all would narrow that record without saying so, so it refuses instead: a row that
+    # costs minutes to produce must not disappear because someone measured locally.
+    unmeasured = [key for key in previous if key not in result]
+    if unmeasured and "--drop-missing" not in sys.argv:
+        print(
+            "refusing to write evals/rag_eval.json: this run could not measure "
+            + ", ".join(unmeasured)
+            + "\nThe file holds every retriever measured so far. Configure the endpoint and pass"
+            " --expand / --expand-append to measure those rows too, or pass --drop-missing to"
+            " remove them on purpose.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(result, indent=2))
+    merged = result if "--drop-missing" in sys.argv else {**previous, **result}
+    out.write_text(json.dumps(merged, indent=2))
     for name, block in result.items():
         if isinstance(block, dict) and "top1" in block:
             print(f"{name:<11} top1 {block['top1']}/{block['total']}  top5 {block['top5']}/{block['total']}")

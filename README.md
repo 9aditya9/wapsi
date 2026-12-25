@@ -549,6 +549,12 @@ corpus (257 coarse passages from the 2019 UPI circular and the 2026 Ombudsman Sc
 through four retrievers, on two question sets: six written in the regulation's vocabulary
 and six paraphrases in a user's words.
 
+`evals/rag_eval.json` is the record of every retriever measured so far, including the
+model-backed rows that only a machine with the endpoint can measure, and the eval merges
+into it rather than overwriting it. A run that cannot measure a row the file already holds
+refuses to write and names the row, so measuring locally without the endpoint cannot
+narrow the record by accident; `--drop-missing` removes those rows on purpose.
+
 | Retriever | Circular top-1 | top-5 | Paraphrase top-1 | top-5 |
 | --- | ---: | ---: | ---: | ---: |
 | BM25, coarse chunks | 5 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
