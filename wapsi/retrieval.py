@@ -266,7 +266,8 @@ def with_neighbours(item: Passage, index: Index) -> Passage:
     key = item.locator.split(":")[0]
     clause = key.split("(")[0]
     group = [candidate for candidate in index.passages
-             if candidate.locator.split(":")[0].split("(")[0] == clause]
+             if candidate.source == item.source
+             and candidate.locator.split(":")[0].split("(")[0] == clause]
     if len(group) <= 1 or item not in group:
         return item
     position = group.index(item)
