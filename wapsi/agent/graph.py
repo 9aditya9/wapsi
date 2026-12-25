@@ -15,7 +15,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from wapsi.agent import guard, relevance
+from wapsi.agent import guard
 from wapsi.agent.retrieval_tool import search_rules
 from wapsi.agent.tools import TOOLS
 
@@ -23,18 +23,6 @@ SYSTEM = (
     "You handle Indian bank complaint cases. State only figures a tool returned. "
     "Call a tool instead of calculating. If the deadline has not passed, say nothing is claimed."
 )
-
-
-def _rail_from(results: list[str]) -> str:
-    """The rail a lookup_rule result names, or "" when no result named one."""
-    for result in results:
-        try:
-            data = json.loads(result)
-        except (TypeError, ValueError):
-            continue
-        if isinstance(data, dict) and data.get("rail"):
-            return str(data["rail"])
-    return ""
 
 
 def _compact(evidence: list[str], limit: int = 3) -> str:
@@ -55,7 +43,6 @@ class CaseState(TypedDict, total=False):
     evidence: list[str]
     clauses: list[str]
     clause_missing: bool
-    rail_unrelated: bool
     draft: str
     attempts: int
     approval: str
@@ -129,7 +116,7 @@ def case_config(case_id: str) -> dict:
 
 
 def build_graph(model, tools=None, max_attempts: int = 2, checkpointer=None,
-                require_approval: bool = False, require_relevance: bool = False):
+                require_approval: bool = False):
     """Compile the case graph around a LangChain chat model.
 
     With `require_approval`, the graph stops at a human gate using LangGraph's
@@ -179,14 +166,6 @@ def build_graph(model, tools=None, max_attempts: int = 2, checkpointer=None,
         results = _require_tools(model, messages, tools, "research", state)
         state.setdefault("evidence", []).extend(results)
         _record(state, "research", f"tool results={len(results)}")
-        if require_relevance:
-            # Off by default and measured before it is trusted: see wapsi/agent/relevance.py
-            # for the false-positive rate and the case it does not catch.
-            rail = _rail_from(results)
-            related = relevance.rule_relates_to(state["question"], rail) if rail else None
-            state["rail_unrelated"] = related is False
-            if state["rail_unrelated"]:
-                _record(state, "research", f"the {rail} rule shares no term with the question")
         return state
 
     def assess(state: CaseState) -> CaseState:
@@ -248,14 +227,7 @@ def build_graph(model, tools=None, max_attempts: int = 2, checkpointer=None,
         # calling a tool) must stay failed: this line used to overwrite it, so a
         # run that never called a tool closed as done.
         state["guard_failed"] = not passed
-        state["failed"] = (bool(state.get("step_failed")) or not passed
-                           or bool(state.get("rail_unrelated")))
-        if state.get("rail_unrelated"):
-            existing = state.get("failure") or ""
-            state["failure"] = "; ".join(part for part in (
-                existing,
-                "the rule the agent picked shares no term with the question, so a person "
-                "should look at this case") if part)
+        state["failed"] = bool(state.get("step_failed")) or not passed
         if not passed:
             state["attempts"] = state.get("attempts", 0) + 1
             parts = []
