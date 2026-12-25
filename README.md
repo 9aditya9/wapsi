@@ -631,7 +631,7 @@ given it is the bar the measurement has to clear, set before the run.
 | Look-alikes written to resemble issues, 15 statements | 0 false alerts | 0 false alerts, 0 misses |
 | Positives written the way a statement looks, 9 plus 1 control | 9 of 9, control clean | 9 of 9, control clean |
 | Held-out set written by a stranger (docs/heldout.md) | reported, not a target | 0 of 6 blind as shipped; 6 of 6 after the fixes, not blind |
-| Rule citation: does the passage a person is shown answer the question? 8 questions over the two documents | top-1 at least 0.75, cited at least 0.875 | 7 of 8 top-1 by rank (0.875), 8 of 8 in the passage the product cites (1.0), 8 of 8 in the top three |
+| Rule citation: is the answer in the passage a person is shown? 8 questions over the two documents | top-1 at least 0.75, cited at least 0.875 | 7 of 8 top-1 by rank (0.875), 8 of 8 in the passage the product cites (1.0), 8 of 8 in the top three. The citation includes the sub-paragraph either side of the one that ranked first; this is completeness, not better ranking |
 | Complaint draft quality, LLM judge against hand labels (Cohen's kappa) | at least 0.6 | not measured: no model call in this tree |
 | Next-step decision on a bank reply, accuracy over 21 labelled replies | at least 0.9 | not measured here: the reply reader is on PR 21; its stub scores 19 of 21 and its model row is not measured |
 | PII in prompts or logs | 0 | 0: 132 of 132 planted identifiers absent from the parse output, 9 security tests |
@@ -644,7 +644,9 @@ dashboard export and the redaction count), `python3 -m wapsi.citation_eval` (cit
 `python3 -m wapsi.adversarial_eval` (look-alikes), `python3 -m wapsi.realistic_eval` (realistic
 positives), `python3 -m pytest tests/test_security.py` (injections and PII), and
 `python3 -m pytest tests/test_committed_numbers.py` (that the committed files still hold these
-numbers). The citation file was stale before this run: it recorded 5 of 8 top-1 from an older
+numbers). Known limitation, and the next piece of real work: for "is the 2021 ombudsman scheme still used for new complaints", clause 20(2) outranks clause 20(1), which holds the answer. It wins by 0.02 of BM25 because it says "complaints" twice and is longer. The citation is now complete enough to carry the answer, and the ranking is still wrong for a reason worth fixing rather than hiding.
+
+The citation file was stale before this run: it recorded 5 of 8 top-1 from an older
 corpus, while the code and the corpus as committed answer 7 of 8.
 
 The judge reuses the approach in [ai-eval](https://github.com/9aditya9/ai-eval). `.github/workflows/tests.yml` runs the suite on every push and pull request, on Python 3.10 and 3.12: the four offline evals are part of that suite, because `tests/test_committed_numbers.py` re-runs each one and compares it to the file in `evals/`, so a stale number fails CI rather than reaching this page. The nine Postgres tests skip in CI, which has no database, and `sh db/smoke.sh` is the job that covers them.
