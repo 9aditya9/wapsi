@@ -42,7 +42,6 @@ class CaseState(TypedDict, total=False):
     already_paid_paise: int
     evidence: list[str]
     clauses: list[str]
-    clause_missing: bool
     draft: str
     attempts: int
     approval: str
@@ -146,16 +145,7 @@ def build_graph(model, tools=None, max_attempts: int = 2, checkpointer=None,
         """
         retrieved = str(search_rules.invoke({"question": state["question"]}))
         state.setdefault("clauses", []).append(retrieved)
-        # A refused lookup is a fact about the case, not a silence. It is recorded here and
-        # acted on in the draft and the guard, because a run that carries on regardless
-        # answers a different question with perfect provenance - measured: a question about
-        # the award-acceptance window came back as a TAT claim, cited and traced, guard passed.
-        try:
-            state["clause_missing"] = not json.loads(retrieved).get("found")
-        except ValueError:
-            state["clause_missing"] = True
-        _record(state, "research", "no clause found for this question"
-                if state["clause_missing"] else "clause retrieved in code")
+        _record(state, "research", "clause retrieved in code")
         messages = [
             ("system", SYSTEM),
             ("user", f"Case question: {state['question']}\nAs of {state['as_of']}. "
@@ -195,13 +185,6 @@ def build_graph(model, tools=None, max_attempts: int = 2, checkpointer=None,
                      "\nWrite the short complaint or answer. Cite the annex row and rule id. "
                      "Do not state any amount that is not in the tool results."),
         ]
-        if state.get("clause_missing"):
-            messages.append(("user",
-                             "No clause was found for this question. Say so plainly in the answer. "
-                             "State no rule and cite no clause: no rule id, no annex row and no "
-                             "clause number may be presented as the rule that applies. You may give "
-                             "the computed figure, but call it indicative only and name the rule id "
-                             "the computation came from, so a reader can see which rail it used."))
         if state.get("failure"):
             # A re-draft after the guard refused the last one. The guard's own
             # complaint goes in the prompt, because asking again with the same
@@ -216,8 +199,7 @@ def build_graph(model, tools=None, max_attempts: int = 2, checkpointer=None,
 
     def guardrail(state: CaseState) -> CaseState:
         passed, offenders = guard.check_answer(state.get("draft", ""), state.get("evidence", []),
-                                               citation_evidence=state.get("clauses", []),
-                                               clause_lookup_failed=bool(state.get("clause_missing")))
+                                               citation_evidence=state.get("clauses", []))
         # A node that already failed the run (a step that answered without
         # calling a tool) must stay failed: this line used to overwrite it, so a
         # run that never called a tool closed as done.

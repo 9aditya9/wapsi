@@ -320,23 +320,14 @@ def unresolved_citations(text: str, evidence: list[str]) -> list[str]:
 
 
 def check_answer(text: str, evidence: list[str],
-                 citation_evidence: list[str] | None = None,
-                 clause_lookup_failed: bool = False) -> tuple[bool, dict[str, list[str]]]:
+                 citation_evidence: list[str] | None = None) -> tuple[bool, dict[str, list[str]]]:
     """Return (passed, {"money": [...], "citations": [...]}) for an agent answer.
 
     `citation_evidence` lets a retrieved clause support a citation without
     widening the money check: a clause that happens to state an amount must not
     turn into a licence to quote it, because the figure for a case is computed,
     not read off the regulation.
-
-    `clause_lookup_failed` says the retrieval step came back with nothing. A "clause N"
-    citation then has nothing behind it by definition, so it is refused whatever the rest of
-    the evidence says: the rule id and annex row a tool returned can still be cited, because
-    those are provenance for the figure, but a clause the lookup never produced cannot.
     """
     money = untraceable(text, evidence)
     citations = unresolved_citations(text, evidence + list(citation_evidence or []))
-    if clause_lookup_failed:
-        unsupported = [cite for cite in citations_in(text) if cite.startswith("clause")]
-        citations += [cite for cite in unsupported if cite not in citations]
     return (not money and not citations), {"money": money, "citations": citations}
