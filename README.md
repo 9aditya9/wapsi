@@ -625,20 +625,6 @@ the question's own words are the signal, and a rewrite that replaces them throws
 away. The model is good at knowing what a word means and bad at knowing which words carry
 the lookup signal. It is reported as a loss and not tuned toward a win.
 
-One more check is built and off by default. When the clause lookup refuses a question, the
-agent can still answer with a rule that has nothing to do with it - measured: a question about
-the award-acceptance window came back as a TAT claim, cited and traced, guard passed, because
-the guard checks provenance and not relevance. `wapsi/agent/relevance.py` asks the floor
-question instead: does the annex passage the chosen rule rests on share one content word with
-the question? On this repo's own cases it flags 0 of the 12 pairings that are right and 2 of
-the 4 that are wrong - the two clause 15(4) award-acceptance questions. The two clause 10(1)(f)
-silence questions slip through, because "bank", "complaint" and "reply" appear in the TAT annex
-text as well. It is off by default (`build_graph(..., require_relevance=True)` turns it on) and
-it belongs on the question-answering path only: the reply path takes a bank reply rather than a
-question and never calls `lookup_rule`. Next step, not built: any shared content word satisfies
-it, so a stronger check asks whether the rule's own obligation - its actor and its action -
-appears in the question.
-
 The obvious repair was pre-registered and run once: append the rewrite to the question
 instead of replacing it, so the discriminative terms stay and the bridging vocabulary is
 added on top. It also loses, on both sets - 4 of 6 and 6 of 6 on the circular set, 3 of 6
