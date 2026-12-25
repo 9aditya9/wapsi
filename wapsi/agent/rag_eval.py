@@ -67,6 +67,17 @@ def main() -> None:
     result["corpus_expansion_paraphrase"] = score("corpus_expansion_paraphrase",
                                                   lambda q: rag.corpus_expansion(q, 5),
                                                   PARAPHRASE_CASES)
+    # Fusion, which is the cheap way to combine two retrievers and, on this corpus, never
+    # better than the better of the two it combines: worth having measured rather than
+    # asserted, since reciprocal rank fusion is the obvious next thing anyone would try.
+    for name, first, second in (
+            ("fusion_coarse_fine", rag.bm25, fine_bm25),
+            ("fusion_coarse_char", rag.bm25, rag.char_ngram_bm25),
+            ("fusion_coarse_expansion_fine", rag.corpus_expansion, fine_bm25)):
+        result[name] = score(name, lambda q, a=first, b=second: rag.fuse([a(q, 10), b(q, 10)], 5))
+        result[f"{name}_paraphrase"] = score(
+            f"{name}_paraphrase", lambda q, a=first, b=second: rag.fuse([a(q, 10), b(q, 10)], 5),
+            PARAPHRASE_CASES)
     if "--embeddings" in sys.argv:
         try:
             retriever = rag.EmbeddingRetriever.shared()
