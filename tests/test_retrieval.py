@@ -18,11 +18,15 @@ class CorpusLocators(unittest.TestCase):
 
     def test_scheme_passages_point_at_clauses_and_circular_at_paragraphs(self):
         passages = corpus()
-        scheme = [item for item in passages if item.source == "ombudsman-2026.md" and not item.form]
-        circular = [item for item in passages if item.source == "tat-2019.md" and not item.form]
+        scheme = [item for item in passages if item.source == "ombudsman-2026.md"]
+        circular = [item for item in passages if item.source == "tat-2019.md"]
         self.assertTrue(scheme and circular)
-        self.assertGreaterEqual(sum(item.locator.startswith("clause ") for item in scheme), 0.9 * len(scheme))
-        self.assertGreaterEqual(sum(item.locator.startswith("paragraph ") for item in circular), 0.5 * len(circular))
+        self.assertGreaterEqual(sum(item.locator.startswith("clause ") for item in scheme), 0.5 * len(scheme))
+        self.assertGreaterEqual(sum(item.locator.startswith("paragraph ") for item in circular), 8)
+        # The circular's annex is its rule table, not a form to be avoided: only the Scheme's
+        # complaint form is flagged, so an annex row can be cited when it answers the question.
+        self.assertTrue(all(not item.form for item in circular))
+        self.assertTrue(any(item.form for item in scheme))
 
     def test_annex_rows_and_items_are_distinguishable(self):
         rows = [item.locator for item in corpus() if item.locator.startswith("annex row ")]
@@ -31,6 +35,20 @@ class CorpusLocators(unittest.TestCase):
 
 
 class Citations(unittest.TestCase):
+    def test_circular_annex_row_is_cited_over_the_paragraph_that_names_it(self):
+        # The T+1 reversal timeline lives in the circular's annex table. The table used to be
+        # flagged as a form, so cite() skipped it and answered with paragraph 2, which only
+        # describes that failed transactions draw complaints and states no timeline at all:
+        # a citation to the place that names the rule instead of the rule.
+        answer = cite(
+            "How long does a bank have to reverse a failed UPI transfer when the "
+            "beneficiary account was not credited?"
+        )
+        self.assertTrue(answer["found"], answer)
+        self.assertIn("annex row 4", answer["locator"])
+        self.assertIn("item a", answer["locator"])
+        self.assertIn("T + 1", answer["text"])
+
     def test_upi_merchant_deadline_cites_its_own_annex_row_item(self):
         answer = cite("how long does a bank have to reverse a UPI merchant payment")
         self.assertTrue(answer["found"], answer)
