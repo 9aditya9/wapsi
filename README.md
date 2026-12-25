@@ -244,7 +244,7 @@ the machine spec, the per-label confusion, and the latency of each step:
 | read: what the reply is | 19/21 (0.905) |
 | amount: read out of the reply by code | 21/21 |
 | decide: the next action in the case | 21/21, no unsafe event |
-| draft: no untraceable figure, no unresolved citation | 11/11 needed, all 11 state the figure owed |
+| draft: no untraceable figure, no unresolved citation | 10/10 needed, all 10 state the figure owed |
 | all three at once | 19/21 |
 
 The two misses are the deterministic reader's own limits and they are left in rather than
@@ -569,6 +569,17 @@ narrow the record by accident; `--drop-missing` removes those rows on purpose.
 | Fusion (RRF, k=60), coarse | 4 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
 | BM25 over an LLM rewrite of the question | 1 / 6 | 2 / 6 | 0 / 6 | 0 / 6 |
 | BM25 over the question plus that rewrite (append) | 4 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
+| Character 4-gram BM25, coarse | 3 / 6 | 5 / 6 | 2 / 6 | 4 / 6 |
+| BM25 over the question plus corpus-expansion terms (RRF), coarse | 5 / 6 | 6 / 6 | 3 / 6 | **5 / 6** |
+
+Two more model-free second retrievers were measured after the neural ones, because the
+gap is vocabulary rather than meaning and neither needs a model or an install. A character
+4-gram index, which ought to catch stems and abbreviations, loses to word-level BM25 on
+both sets and loses when fused with it. Corpus-driven expansion - take the top passages,
+re-query with the words they use that the question does not, fuse the two rankings - buys
+one paraphrase at rank five and nothing at rank one, and costs nothing on the regulation's
+own wording. Both are in `wapsi/agent/rag.py` with their numbers in the docstring and in
+`evals/rag_eval.json`, and neither is in the agent's path.
 
 Three measured conclusions, one positive and two negative.
 

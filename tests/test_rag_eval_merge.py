@@ -50,4 +50,9 @@ class MergeInsteadOfOverwrite(unittest.TestCase):
         seeded = {"bm25": {"retriever": "bm25", "top1": 0, "top5": 0, "total": 1, "rows": []}}
         written = self.run_main(seeded)
         self.assertEqual(written["bm25"]["top1"], 1)
-        self.assertEqual(set(written), {"bm25", "bm25_paraphrase", "bm25_fine", "bm25_fine_paraphrase"})
+        # Every retriever the run can measure on any machine is present, and the seeded row
+        # was replaced rather than kept. The model-backed rows are the ones it cannot measure.
+        self.assertEqual(set(written), {
+            "bm25", "bm25_paraphrase", "bm25_fine", "bm25_fine_paraphrase",
+            "char_ngram", "char_ngram_paraphrase",
+            "corpus_expansion", "corpus_expansion_paraphrase"})
