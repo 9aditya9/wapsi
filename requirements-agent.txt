@@ -1,0 +1,14 @@
+# Agent layer only: the deterministic core needs nothing from this file.
+# Installed in a separate 3.12 environment because the core runs on 3.14.
+langgraph>=1.3,<2
+langchain-core>=0.3
+langchain-community>=0.3
+langchain-openai>=0.2
+llama-cpp-python>=0.3
+# Local model server (llama.cpp) extras
+uvicorn
+fastapi
+sse-starlette
+python-multipart
+pydantic-settings
+starlette-context

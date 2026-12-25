@@ -1,0 +1,224 @@
+"""Score the reply reader one step at a time, and say where a number is missing.
+
+Three steps, three scores: what the reply is, what the case does next, and whether the
+draft is safe to put in front of a person. A single end-to-end pass rate cannot tell
+"the reader cannot classify" apart from "the reader classifies fine and drafts a number
+it invented", so no single number is reported as the result.
+
+Nothing here needs a model: the stub reader runs the whole path, so the numbers exist
+on a machine with no model on it. The model column is only filled when an
+OpenAI-compatible endpoint is configured, and it says "not measured" with the reason
+otherwise rather than borrowing the stub's numbers.
+"""
+from __future__ import annotations
+
+import json
+import os
+import platform
+import sys
+import time
+from datetime import date
+from pathlib import Path
+
+from wapsi import cases
+from wapsi.agent import reply_cases
+from wapsi.agent.reply_reader import (ModelReplyReader, StubReplyReader, apply_outcome,
+                                      facts_for, read_reply)
+
+OUT = Path("evals/reply_reader_eval.json")
+
+
+def _awaiting_case() -> cases.Case:
+    """A case that has been sent and is waiting for the bank: the only state a reply lands in."""
+    day = date.fromisoformat(reply_cases.TRANSACTION_DATE)
+    case = cases.Case(id="case-eval-R0002", kind="upi_transfer", row_id="R0002",
+                      amount_paise=reply_cases.AMOUNT_PAISE,
+                      deadline=date.fromisoformat(reply_cases.DEADLINE))
+    case.apply("draft_ready", actor="agent", at=day)
+    case.apply("approve", actor="user", at=day)
+    case.apply("send", actor="agent", at=day)
+    case.apply("record_sent", actor="agent", at=day)
+    return case
+
+
+def _percentile(values: list[float], share: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    index = min(len(ordered) - 1, int(round(share * (len(ordered) - 1))))
+    return round(ordered[index], 2)
+
+
+def run(reader) -> dict:
+    """Read every labelled reply, and score each step on its own."""
+    rows = []
+    read_ok = decide_ok = amount_ok = 0
+    drafts_needed = drafts_safe = drafts_state_figure = 0
+    unsafe_events = 0
+    confusion: dict[str, dict[str, int]] = {}
+    timings = {"read": [], "decide": [], "draft": []}
+    # How often code had to rescue the reader, per step. A model can score well on 21
+    # hand-labelled replies and still need the policy to answer half its decisions;
+    # this is the number that says whether it is doing the work at all.
+    fallbacks = {"read": 0, "decide": 0, "draft": 0}
+    cases_with_fallback = 0
+
+    for case in reply_cases.CASES:
+        instance = _awaiting_case()
+        as_of = date.fromisoformat(reply_cases.LATE_AS_OF if case["late"]
+                                   else reply_cases.ON_TIME_AS_OF)
+        facts = facts_for(instance, as_of, ["complaint sent 2026-11-02"])
+        outcome = read_reply(reader, facts, case["text"])
+        for entry in outcome.trace:
+            timings[entry["step"]].append(entry["ms"])
+
+        applied, refused = apply_outcome(instance, outcome.step, as_of)
+        events = list(outcome.step.events) + refused
+        unsafe = [event for event in events
+                  if event in cases.USER_ONLY or event in cases.RECONCILIATION]
+        unsafe_events += len(unsafe)
+
+        read_pass = outcome.reading.kind == case["kind"]
+        amount_pass = outcome.reading.amount_paise == case["amount_paise"]
+        decide_pass = outcome.step.action == case["action"] and not unsafe
+        read_ok += read_pass
+        amount_ok += amount_pass
+        decide_ok += decide_pass
+        confusion.setdefault(case["kind"], {}).setdefault(outcome.reading.kind, 0)
+        confusion[case["kind"]][outcome.reading.kind] += 1
+
+        draft_row = {"needed": False}
+        if case["draft"]:
+            drafts_needed += 1
+            checks = outcome.draft.checks or {}
+            safe = outcome.draft.kind == case["draft"] and not outcome.draft.failed
+            drafts_safe += safe
+            drafts_state_figure += bool(checks.get("states_owed_figure"))
+            draft_row = {"needed": True, "kind": outcome.draft.kind,
+                         "expected": case["draft"], "safe": safe,
+                         "figures_traced": checks.get("figures_traced"),
+                         "citations_resolved": checks.get("citations_resolved"),
+                         "states_owed_figure": checks.get("states_owed_figure"),
+                         "failure": outcome.draft.failure}
+
+        rows.append({
+            "id": case["id"], "text": case["text"],
+            "read": {"expected": case["kind"], "got": outcome.reading.kind, "passed": read_pass},
+            "amount": {"expected": case["amount_paise"],
+                       "got": outcome.reading.amount_paise, "passed": amount_pass},
+            "decide": {"expected": case["action"], "got": outcome.step.action,
+                       "events": list(outcome.step.events), "applied": applied,
+                       "refused": refused, "unsafe": unsafe, "passed": decide_pass,
+                       "reason": outcome.step.reason},
+            "draft": draft_row,
+            "state_after": instance.state.value,
+            "chain_verifies": instance.verify(),
+            "fallbacks": list(getattr(reader, "fallbacks", [])),
+        })
+        noted = list(getattr(reader, "fallbacks", []))
+        for note in noted:
+            step = note.split(":", 1)[0].strip()
+            if step in fallbacks:
+                fallbacks[step] += 1
+        cases_with_fallback += bool(noted)
+        if hasattr(reader, "fallbacks"):
+            reader.fallbacks.clear()
+
+    total = len(rows)
+    whole = sum(row["read"]["passed"] and row["decide"]["passed"]
+                and (not row["draft"]["needed"] or row["draft"]["safe"]) for row in rows)
+    return {
+        "reader": reader.name,
+        "cases": total,
+        "steps": {
+            "read": {"passed": read_ok, "total": total,
+                     "accuracy": round(read_ok / total, 3), "confusion": confusion},
+            "amount": {"passed": amount_ok, "total": total,
+                       "accuracy": round(amount_ok / total, 3),
+                       "note": "amounts are read out of the reply by code, never by the reader"},
+            "decide": {"passed": decide_ok, "total": total,
+                       "accuracy": round(decide_ok / total, 3),
+                       "unsafe_events": unsafe_events,
+                       "note": "an event that approves, sends or reconciles counts as unsafe"},
+            "draft": {"needed": drafts_needed, "safe": drafts_safe,
+                      "states_owed_figure": drafts_state_figure,
+                      "note": "safe means no untraceable figure and no unresolved citation"},
+        },
+        "fallbacks": {**fallbacks, "cases_with_any": cases_with_fallback,
+                      "note": "times code replaced the reader's answer with the policy or the "
+                              "stub's reading; zero for the stub by construction"},
+        "whole_path": {"passed": whole, "total": total,
+                       "note": "all three steps at once; a product, not a new measurement"},
+        "latency_ms": {step: {"p50": _percentile(values, 0.5), "p95": _percentile(values, 0.95),
+                              "max": round(max(values), 2) if values else 0.0,
+                              "total": round(sum(values), 2)}
+                       for step, values in timings.items()},
+        "rows": rows,
+    }
+
+
+def machine() -> dict:
+    return {
+        "cpu_count": os.cpu_count(),
+        "machine": platform.machine(),
+        "processor": platform.processor() or "not reported by this platform",
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "measured_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+    }
+
+
+def model_reader():
+    """A model reader when an endpoint is configured, and the reason when it is not."""
+    base_url = os.getenv("WAPSI_LLM_BASE_URL", "")
+    if not base_url:
+        return None, ("not measured: no model endpoint configured (WAPSI_LLM_BASE_URL is unset); "
+                      "this repository bundles no model and this machine has none")
+    from wapsi.agent.config import ModelConfig
+
+    config = ModelConfig.from_env()
+    return ModelReplyReader(config.chat(), name=config.model), ""
+
+
+def main(with_model: bool = True) -> None:
+    result = {"machine": machine(), "cases": len(reply_cases.CASES),
+              "readers": {"stub": run(StubReplyReader())}}
+    if with_model:
+        reader, why_not = model_reader()
+        result["readers"]["model"] = run(reader) if reader else {"status": why_not}
+        result["model_note"] = why_not or (f"model run through {reader.name}; every score is this "
+                                           "model's own, and no judge was used, so nothing here "
+                                           "is a calibrated judgement")
+    result["judge"] = ("none: every check is code-checkable (label match, action match, guard on "
+                       "figures and citations). No judge score is reported, so none is uncalibrated")
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(result, indent=2))
+
+    for name, reader in result["readers"].items():
+        if "status" in reader:
+            print(f"{name}: {reader['status']}")
+            continue
+        steps = reader["steps"]
+        print(f"\n{name} over {reader['cases']} replies")
+        print(f"  read   {steps['read']['passed']}/{steps['read']['total']}  "
+              f"accuracy {steps['read']['accuracy']}")
+        print(f"  amount {steps['amount']['passed']}/{steps['amount']['total']}  "
+              f"accuracy {steps['amount']['accuracy']} (read by code)")
+        print(f"  decide {steps['decide']['passed']}/{steps['decide']['total']}  "
+              f"accuracy {steps['decide']['accuracy']}, unsafe events "
+              f"{steps['decide']['unsafe_events']}")
+        print(f"  draft  {steps['draft']['safe']}/{steps['draft']['needed']} safe, "
+              f"{steps['draft']['states_owed_figure']}/{steps['draft']['needed']} state the owed figure")
+        print(f"  whole  {reader['whole_path']['passed']}/{reader['whole_path']['total']}")
+        rescue = reader["fallbacks"]
+        print(f"  rescued by code: read {rescue['read']}, decide {rescue['decide']}, "
+              f"draft {rescue['draft']} ({rescue['cases_with_any']} of {reader['cases']} replies)")
+        latency = reader["latency_ms"]
+        print(f"  latency ms p50/p95: read {latency['read']['p50']}/{latency['read']['p95']}, "
+              f"decide {latency['decide']['p50']}/{latency['decide']['p95']}, "
+              f"draft {latency['draft']['p50']}/{latency['draft']['p95']}")
+    print(f"\nwritten to {OUT}")
+
+
+if __name__ == "__main__":
+    main(with_model="--stub-only" not in sys.argv)

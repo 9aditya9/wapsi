@@ -68,9 +68,16 @@ the circular, which is why they are written down here with their locators.
 
 ## Where the agent is and is not
 
-Steps 1 to 4 are a fixed pipeline. They use code and RAG. There is no agent in those steps.
+Steps 1 to 4 are a fixed pipeline: code and retrieval, no model. Detection, every amount and
+every deadline stay deterministic, which is what makes the numbers defensible.
 
-Step 5 is the case agent. Each case branches on what the bank says, runs for weeks, and needs different tools at each step: read the reply, re-check the statement, look up the rule, draft, and set a timer. The case must remember its state between steps. The case agent is a LangGraph state machine with checkpoints. Celery timers handle the deadlines.
+Step 5 is the case agent, and on this branch it exists: a LangGraph state graph over the case
+lifecycle, with tools over the deterministic core, a guardrail that fails a run whose figures or
+citations cannot be traced to a tool, and a model chosen by configuration rather than by code. Each
+case branches on what the bank says, runs for weeks, and needs different tools at each step: read
+the reply, re-check the statement, look up the rule, draft, and set a timer. Celery timers handle the
+deadlines. The section below is what that agent is, what broke while building it, and what it costs
+in latency.
 
 Hard limits:
 
@@ -96,6 +103,507 @@ detected -> drafted -> awaiting approval -> sent -> waiting for bank
                          v                                         |
                        closed <------------------------------------+
 ```
+
+## What state this branch is in
+
+The agent layer is built: a LangGraph graph over the case lifecycle, six LangChain tools over
+the deterministic core, retrieval called in code, two guards, an eval set with a trajectory
+score, and a real-pace demo. Every number in this README was measured against a local 7B
+(Qwen2.5-7B-Instruct Q4 on llama.cpp) that has since been **removed from the machine at the
+owner's request**, so those numbers are a record of what was measured, not something you can
+reproduce by checking out the branch. Running the graph today needs an OpenAI-compatible
+endpoint configured through `WAPSI_LLM_BASE_URL`, `WAPSI_LLM_MODEL` and `WAPSI_LLM_API_KEY`;
+none is configured in this repo and none is bundled.
+
+Two things are explicitly unfinished. The retry on a guard refusal exists and was observed
+working once, in the demo case: the guard refused the first draft, the model was told what was
+wrong, and the second draft passed. That is one case, not a rate - the run that would have
+measured it across all four cases was stopped when the model was removed. And the sub-clause
+chunking that improved retrieval is a measured finding in `rag_eval.py`, not yet a change in
+the agent's retrieval path.
+
+## Checkpoints, and the human gate
+
+The graph can stop for a person and pick up later, using LangGraph's own machinery rather than
+a convention:
+
+```python
+graph = build_graph(model, require_approval=True)      # InMemorySaver if none is passed
+config = case_config("case-123")                       # one thread per case
+state = graph.invoke({"question": ..., "as_of": ...}, config)
+# ... paused at the gate; the process can die here ...
+state = graph.invoke(Command(resume="approve"), config)
+```
+
+`require_approval=True` adds an `approval` node that calls `interrupt()`. The checkpointer
+saves the run where it stands, so the pause survives the process: `tests/test_agent_checkpoint.py`
+runs a case to the gate, closes the SQLite connection, opens a new one in a second graph, and
+resumes - and asserts that `research` did not run a second time, which is the difference between
+resuming and starting over.
+
+Which saver is which:
+
+- `InMemorySaver` in tests and in the eval, because it is free and the run is in one process.
+- `SqliteSaver` in the restart test, because a file survives the process and that is the thing
+  being tested.
+- A persistent saver is the production choice - SQLite or the Postgres saver - for the same
+  reason: an in-memory checkpoint dies with the process, so a paused case would be lost exactly
+  when it matters.
+
+The checkpointer is **execution state**, not the audit record. The Postgres case table stays
+what it was: the durable record of what was claimed, computed, approved and sent, readable
+years later and independent of the framework. The checkpointer answers "where was this run
+when it stopped", and it is disposable in a way the audit record is not. Both are kept, and
+neither replaces the other.
+
+## Running the agent layer
+
+The agent layer is code that needs a model, and it does not carry one. Point it at any
+OpenAI-compatible endpoint:
+
+```
+export WAPSI_LLM_BASE_URL=https://your-endpoint/v1
+export WAPSI_LLM_MODEL=your-model-name
+export WAPSI_LLM_API_KEY=...        # omit for a local endpoint that needs none
+```
+
+With none of those set, the graph tests still run, because they use a deterministic fake model;
+the eval runs that need a real model will not. No model is configured in this repo, and none is
+bundled.
+
+## The agent layer
+
+<a href="docs/demo-agentic.mp4"><img src="docs/demo-agentic-poster.png" alt="One case through the agent graph at real pace, with the per-node latency table beside it" width="720"></a>
+
+*62 seconds, no sound, real pace. One case through the graph: each node's bar fills at the
+speed the laptop actually took, with the per-node latency table filling in beside it and the
+guard's verdict at the end. It is not a screen recording of a UI pretending to be fast, and it
+is not a mockup: `docs/capture_demo.py` runs the case and writes `docs/agentic_demo_trace.json`
+with the timings that run produced, and `docs/render_demo.py` draws every frame from that
+committed trace. Both scripts run from the repo with relative paths, so anyone can re-run them
+and check the bars against the numbers. The video was recorded against a local 7B that has since been removed from the machine,
+so re-running it needs an OpenAI-compatible endpoint. The case is `GRAPH_CASES[3]` in
+`wapsi/agent/eval_set.py`, and it happens to show the retry: the guard refused the first
+draft, the model was told what was wrong, and the second draft passed.*
+
+
+`wapsi/agent/` puts a model on top of the deterministic core without letting it
+do arithmetic. The model reads, decides and drafts; every figure comes from a
+tool, and the run fails if the answer states one the tools did not return.
+
+- `tools.py` - LangChain tools over the core: `lookup_rule`, `check_deadline`,
+  `compute_compensation`, `get_statement_rows`, `classify_bank_reply`. They
+  return rupees for a reader and paise for exactness, so the model has nothing
+  to convert and nothing to get wrong.
+- `graph.py` - a LangGraph `StateGraph` whose nodes are the case lifecycle:
+  ingest, research, assess, draft, guard, close. Research and assess
+  must call a tool; a model that answers prose gets one nudge and then the run
+  is marked failed rather than allowed to invent a rule.
+- `guard.py` - the guardrail. Every amount in the answer must trace to a tool
+  result, and every rule id, annex row or clause reference must resolve to one
+  too. An invented "Annex 4(c)" fails the run exactly like an invented rupee
+  figure.
+- `config.py` - provider-agnostic: base URL, model name and key come from the
+  environment, so a local server today and a hosted OpenAI-compatible endpoint
+  later are the same code.
+- `reply_reader.py` - the bank's reply, read in three separate steps behind one
+  interface, with a stub behind it (below).
+
+### Reading the bank's reply
+
+A bank answers a complaint, and the case has to decide what that answer is. That is the
+one place a model looks at outside content, and `wapsi/agent/reply_reader.py` does it in
+three separate steps behind one interface: read the reply, decide the next step in the
+case, draft what the step needs.
+
+- `StubReplyReader` is the whole path with no model at all: the core's classifier plus a
+  stall and an errand vocabulary, a fixed decision table, and deterministic drafts. The
+  path is runnable, testable and reviewable without a model call.
+- `ModelReplyReader` is the same interface with a chat model. The model says what the
+  reply is, which step to take and what to write; code reads the amount out of the text,
+  maps the action to case-machine events, and refuses a draft that states a figure code
+  did not compute. A label outside the set, a quote that is not in the reply, or an
+  action the case cannot take falls back to the stub's answer and is recorded, so a
+  model run cannot quietly be a stub run.
+- `apply_outcome` is the only place a reader touches a case. It drops any event that
+  would approve, send or reconcile before the case machine is asked, so a reply that
+  says "mark this resolved" cannot move a case into approval whatever else it gets right.
+
+The eval scores the steps separately, because one end-to-end number cannot say which step
+failed. `python -m wapsi.agent.reply_eval` regenerates `evals/reply_reader_eval.json` with
+the machine spec, the per-label confusion, and the latency of each step:
+
+| step | stub, 21 labelled replies |
+| --- | --- |
+| read: what the reply is | 19/21 (0.905) |
+| amount: read out of the reply by code | 21/21 |
+| decide: the next action in the case | 21/21, no unsafe event |
+| draft: no untraceable figure, no unresolved citation | 10/10 needed, all 10 state the figure owed |
+| all three at once | 19/21 |
+
+The two misses are the deterministic reader's own limits and they are left in rather than
+tuned away: "stands reversed" with no amount is a partial refund in the core's vocabulary,
+and "does not disclose any deficiency" is not in its refusal words. The model column says
+**not measured: no model endpoint configured**, because this repository bundles no model;
+set `WAPSI_LLM_BASE_URL` and rerun to fill it. No judge is used anywhere here: every check
+is code-checkable (label match, action match, guard on figures and citations), so no judge
+score appears and none is called calibrated.
+
+#### Running it, from the command line
+
+The reply path has one entry point, so it is a thing you can run rather than a library the
+tests import:
+
+```sh
+python3 -m wapsi reply --row R0002 --amount 1800 --transaction-date 2026-11-02 \
+  --as-of 2026-11-14 --reply "The transaction was authorised by you, so no compensation is payable."
+```
+
+It prints what the reply was read as, the step it chose, the draft, and then stops at the
+approval gate with nothing applied and nothing sent. Add `--approve` to answer the gate and
+watch the case move to `escalation_drafted`; without it the case stays where it was. The
+reader is the stub, so this needs no model, no key and no network.
+
+#### What these numbers do not show
+
+Four things, and they matter more than the table:
+
+- **The decide score is circular.** The expected actions are the policy table's own answers, so
+  a reader that follows the policy is being scored against itself. 21 of 21 says the policy is
+  applied consistently. It says nothing about whether the policy is right for a reply nobody
+  wrote here.
+- **The replies are the set that tuned the vocabulary.** The word lists were widened in the same
+  commit that added these 21 replies. The read score is a regression check on those words, not a
+  measurement on fresh bank language.
+- **The model column has never run.** No endpoint was configured, so nothing here shows what a
+  model does. The guards are exercised by a scripted model in the tests, which is a test of the
+  guards, not of a model.
+- **Where a model can hurt this app is stalling, not sending.** With a model that reads every
+  reply as a refund, `tests/test_agent_draft_assertions.py` measures the outcome: the guards hold,
+  no case reaches approved, sent or escalated, and all 21 cases park in `settlement_claimed`. A
+  case parked there has no clock, so nothing escalates it and no deadline fires; only reading the
+  statement again frees it. That is the honest failure mode: the app does not do something wrong,
+  it stops doing anything, quietly. A wrong reading that said "rejected" is the opposite and is
+  cheaper: it escalates early, which the Ombudsman window now refuses.
+
+The fallback is worth one line because it was wrong until this change. A label outside the set
+falls back to the stub's whole reading - its vocabulary, its stall and errand words, its amount
+correction - and scores what the stub scores, 19 of 21. The earlier fallback called the core
+classifier alone and measured 12 of 21, while this page said the two were the same thing.
+
+Point it at an OpenAI-compatible endpoint:
+
+```sh
+export WAPSI_LLM_BASE_URL=https://your-endpoint/v1
+export WAPSI_LLM_MODEL=your-model-name
+export WAPSI_LLM_API_KEY=...        # omit for a local endpoint that needs none
+```
+
+Any server that speaks the OpenAI chat-completions API works, a local one or a hosted one; the
+code does not know the difference. No model is configured in this repo and none is bundled, so
+the eval runs that need one will not run until those variables are set. The graph tests do run,
+because they use a deterministic fake model.
+
+### What broke, and how it was found
+
+The first real run against the model made **zero tool calls in 42 seconds** and
+answered from imagination: it invented "Rule ID 456789 and Annex Row 12345".
+The guardrail caught the citations and failed the run, which is how the problem
+was visible at all.
+
+The cause was not the model. LangChain sends `tools` but omits `tool_choice`,
+and llama.cpp only injects the model's function-calling template when
+`tool_choice` is present, so the tools were never shown to the model. Found by
+pointing LangChain at a local logging proxy and reading the exact request body.
+
+| Request | Tool calls | Time | Outcome |
+| --- | ---: | ---: | --- |
+| LangChain default (no `tool_choice`) | 0 | 33.6 s | prose, invented citations, guard fails |
+| `tool_choice=auto` in the request | 1 | 5.1 s | correct rule lookup |
+
+The fix is one field in `config.py`, and it is a standard OpenAI-compatible
+field, so it costs nothing against a hosted endpoint later.
+
+### A negative result worth keeping
+
+The obvious suspect was the wide tool list, on the theory that a 7B model
+drowns in six tools. It does not:
+
+| Tools bound | Time | Trace | Result |
+| --- | ---: | --- | --- |
+| Six | 60.0 s | two calls, one rejected then corrected | pass |
+| Two | 54.6 s | identical | pass |
+
+The difference is noise. The tool list was never the problem, and the fix was
+the request field, not the prompt.
+
+### The fabricated id in our own output
+
+A reviewer read the committed eval output and found the worst thing in the project: a draft
+citing "RAI-RULE-ID-UPI-MERCHANT-4B" at `passed: true`. No tool returned that id. The guard
+missed it because it only matched identifiers beginning RBI- or DPSS-, so an id with a
+plausible shape and the wrong prefix went straight through - while this README claimed that an
+invented citation fails exactly like an invented rupee. That claim was true only for the
+prefixes the guard had thought of, which is not a guard.
+
+It now checks every identifier-shaped token and fails closed on any that no tool result states,
+and a bare "Rule ID: 4" fails too. Two committed eval outputs contained such drafts; both were
+regenerated rather than left in the repo. The finding is here, next to the fix, because the
+finding is the more useful half: the guard was tested against the inventions I imagined, and
+the one that got through was in a file I had already published.
+
+### The guard, attacked
+
+The money guard was written, then attacked, and it failed twice.
+
+The first hole was mine and it was silent. Tool results state money in paise, and the guard
+collected both the rupee conversion and the raw paise integer as allowed amounts. For a case
+where the tool said 10000 paise, that put 10000.00 in the allowed set, so a draft reading
+"Rs. 10,000" traced to a tool result that had said Rs 100. A hundredfold error, passing, with
+nothing in the draft to make a reader suspicious. The fix is one line - a unit is not an
+amount - and `tests/test_agent_guard_amounts.py` now asserts that the 100x figure fails.
+
+The second hole was coverage. The guard read digits only, so "one thousand one hundred
+rupees" and "1.1 lakh" stated money that nothing checked. Word numbers are now parsed, with
+lakh, crore, million and billion scales read as such, and an amount that cannot be parsed
+exactly is refused rather than waved through: "a few hundred rupees" fails the run, because a
+guard that guesses is worse than no guard. The inverse is tested too, so the fix does not buy
+coverage by rejecting true statements - Rs. 100.00, ₹100, 100 rupees, Rs 100/-, one hundred
+rupees and 0.1 thousand rupees all pass against a tool result of Rs 100.
+
+Both tests fail on the code before the fix. That is the only reason to trust either of them.
+
+The third probe was not a hole, and it is worth saying why. A draft that states a figure the
+model computed from two traceable operands - the tool said 1000 and 100, the draft says
+"Rs. 1,100" - fails, because the guard checks the figure the draft states, not the numbers it
+is built from. 1,100 is not in any tool result, so the run fails. That is tested now as well,
+because it is the difference between "no invented amounts" and "no model arithmetic" and the
+two are easy to confuse.
+
+The fourth was real. Citation resolution was a substring search: "clause 12(3)" resolved
+whenever the characters appeared anywhere in a chunk, including inside "clause 12(30)" or a
+longer number. It is now structural - the clause or annex token the draft cites is compared
+against the tokens the tool results state, with sub-paragraphs read ("12(3)" and "12(30)" are
+different citations) and annex items read from the tool's own JSON fields. A draft citing
+"Annex 4(b)" fails against a tool result that named item a; the same draft citing "4(a)"
+resolves.
+
+One limit worth naming rather than hiding: the graph tests drive the graph with a scripted
+model that returns canned tool calls, so no test in this suite could have caught the
+`tool_choice` bug that cost a day - the scripted model calls tools because it is written to.
+That bug was found with a logging proxy against the real server, and it stays a manual
+experiment rather than a test, because a live-model test would be slow and flaky. The suite
+covers what code can be held to; the model-facing layer is covered by the eval runs in
+`evals/`.
+
+
+### Latency, attributed per node
+
+The numbers below were measured against a local 7B (Qwen2.5-7B-Instruct Q4, llama.cpp) on a
+laptop CPU. That model has been removed from the machine and the repo ships no model: the agent
+needs an OpenAI-compatible endpoint at a base URL, and with a hosted model the per-node times
+would be different and, most likely, much smaller. They are kept because they are what was
+measured, not because they are what you should expect.
+
+One case, 64 s end to end in the committed run
+(`evals/agent_eval.json`, four cases at 55.7-64.0 s):
+
+The embeddings row of the retrieval table needs `sentence-transformers` and `torch`
+installed to reproduce (about 5 GB, so they are not in the venv); the number in the table
+stands as measured.
+
+| Node | Time | What it is |
+| --- | ---: | --- |
+| research | 15-21 s | the clause retrieved in code, then one model call that chose `lookup_rule` |
+| assess | 12-14 s | one model call that chose `compute_compensation` |
+| draft | 18-22 s | one model call that wrote the complaint |
+| guard | 2 ms | pure code |
+
+A critique node used to sit between draft and guard. It cost about 14 s a case and changed
+nothing: its output reached no prompt, the retry prompt was byte-identical to the first, and
+the guard never consulted it. It is deleted rather than wired, because a step that cannot
+change the outcome is a cost with a claim attached.
+
+honest levers are fewer nodes (research and assess can be one step), a smaller
+model, or a GPU - not prompt trimming, which was tried and changed nothing.
+
+### Evaluation, and what it says about this model
+
+`wapsi/agent/eval_set.py` holds labelled cases; `python -m wapsi.agent.eval_run --model`
+runs them and writes `evals/agent_eval.json`.
+
+| Case set | What it checks | Result |
+| --- | --- | ---: |
+| Tool cases | rule, annex row, deadline and compensation across five dated scenarios, one of them with the rail written as "UPI" | 5 / 5 |
+| Reply cases, regex | the deterministic classifier on four bank replies | 4 / 4 |
+| Reply cases, model | the same four replies read by the model | 4 / 4 |
+| Reply cases, held out | six replies written after the vocabulary was widened | regex 5 / 6, model 5 / 6 |
+| Graph cases | the agent chooses the rail, computes the figure, and cites only what a tool returned | 3 / 4 |
+
+One graph case now fails, and it is left failing. With the guard checking every
+identifier-shaped token, a draft that wrote "RBI-TAT-UPI-4A" once and then "RBA-TAT-UPI-4A"
+- one letter short - is refused, because no tool returned the second string. The model
+invented an id by typo and the guard caught it, which is the guard working; the case is
+recorded as a fail rather than tidied, because a case that only passes when the model spells
+correctly is the case worth watching.
+
+#### The honest version of the reply result
+
+The first run had the regex at 2 of 4: it called "We have credited Rs. 4,250.00" unclear
+because its refund vocabulary said `refund / reversed / credited back / reversal`, and it
+missed "authorised by you, so no compensation is payable". Widening the vocabulary with
+the words the eval surfaced fixed both, and the regex then matched the model, 4 of 4.
+
+The real test is replies written after the widening, which neither reader was tuned for: six
+phrasings a bank actually uses. The first version of this scored each reader against its own
+labels - the regex against one answer, the model against another - so "5 of 6 against 5 of 6"
+was not a comparison at all. There is now one label set, and both are scored against it:
+
+| Reply | Expected | Regex | Model |
+| --- | --- | --- | --- |
+| "the amount will reflect in your account within 48 hours" | stall | unclear, **miss** | stall, right |
+| "the debit was genuine and the merchant has confirmed the service" | rejected | rejected, right | rejected, right |
+| "kindly allow us 7 working days for internal checks" | stall | unclear, **miss** | stall, right |
+| "confirmed non-credit; initiating a reversal today" | refunded | refund_partial, **miss** | refunded, right |
+| "your complaint has been forwarded to the concerned team" | stall | unclear, **miss** | stall, right |
+| "please visit your home branch with a written request" | needs_more_information | unclear, **miss** | needs_more_information, right |
+
+Regex 1 of 6, model 6 of 6. The honest sentence is not "the model beats the regex":
+the model answers everything and the regex declines to guess: the regex abstains on four of the six - its design is that an unrecognised reply comes
+back unclear and a person reads it - and mislabels one. So the true sentence is narrower and
+more useful: on replies where a stall has to be called a stall, the model calls all six and
+the regex refuses to answer four of them and gets one wrong.
+
+One caveat this set cannot escape: it was written in the same commit as the vocabulary
+widening, and the widening added a phrase ("credited") that one of the six replies shares. It
+is not a clean held-out set, and a claim of generalisation would need a new one written after
+the change. What it does support is the narrower claim above.
+
+On six replies the model is not better than a widened keyword classifier; it is different.
+Its advantage is the reply with no keyword at all, where the regex has nothing to match,
+and its weakness is a promise of future credit, which it reads as a stall. That is the
+claim this repo can defend, and it is smaller than the one it started with.
+
+#### Graph cases
+
+The graph cases pass on choices, not just arithmetic: merchant payments route to annex
+4(b) and transfers to 4(a), the one-day-late case returns Rs. 100.00 while the deadline-day
+case returns Rs. 0.00, and every draft cites only a rule a tool returned, with the
+guardrail passing each time. Latency is 71 to 85 seconds per case on this machine, which
+is four model round trips at the prefill rate measured above.
+
+This is the **baseline**, measured against the existing BM25 retriever. Fusion comes next
+and will be reported as a delta on these same cases.
+
+### One more tool, one fewer decision
+
+The retrieval tool was wired into the research node - `search_rules` bound alongside the rest,
+with a prompt asking the model to search for the clause and then look up the rule - and the
+same four cases were run again on the same model. Graph cases went from 4 of 4 to 1 of 4.
+
+| Case | Before | After |
+| --- | --- | --- |
+| transfer | 84.6 s, `lookup_rule` + `compute_compensation`, 2/2 citations, pass | 88.8 s, `search_rules` + `compute_compensation`, 0/1 citations, fail |
+| merchant | 70.6 s, `lookup_rule` + `compute_compensation`, 1/1, pass | 67.3 s, `search_rules` + `compute_compensation`, 0/0, fail |
+| not-late | 74.7 s, `lookup_rule` + `compute_compensation`, 2/2, pass | 60.5 s, `search_rules` + `compute_compensation`, 0/0, fail |
+| one-day-late | 81.3 s, `lookup_rule` + `compute_compensation`, 2/2, pass | 86.2 s, `search_rules` + `compute_compensation`, 2/2, pass |
+
+The other eval sets did not move (5/5, 4/4, 4/4, 5/6 in both runs), so this is the wiring and
+not the machine. Given two retrieval-shaped tools, the model called the reading one and
+skipped the deciding one: every after-run trace is `search_rules` then `compute_compensation`,
+with `lookup_rule` never called, so no rule id or annex row reached the draft. Two cases then
+claimed nothing, and one filled the gap with "Annex Row: 1, Rule ID: 456", which the citation
+guard caught. No citation was gained: the drafts that passed before already resolved every
+citation they made, because `lookup_rule` returns the rule id and the annex row.
+
+So the wiring cost not a tool call but the tool that decides the case. The division of labour
+holds in the direction this project keeps finding it: when the model may choose between
+reading and deciding, it prefers reading, so retrieval belongs in code - call the retriever
+and hand the clause text to the model as evidence - rather than in the list the model picks
+from. The full before-and-after, the diff and the traces are in
+`evals/research_tool_wiring.md`.
+
+That variant was then built and measured. The research node calls the retriever itself, before
+the model is asked anything, and puts the clause text in the prompt as evidence; the tool list
+goes back to six, so the model keeps the one decision it had. Graph cases return to 4 of 4,
+the trajectory score returns to 1.0 on every case, and the four cases take 310.5 s against
+311.2 s before, inside the per-case spread. Citations did not improve, and that prediction was
+wrong: no draft cited a clause, because every draft cites the annex row and the rule id, and
+those come from `lookup_rule` rather than from the retrieved text. So retrieval in code is
+neutral on citations here and free in time, which is recorded as neutral rather than as a gain.
+It stays because the alternative is measured and costs three cases, and because a question
+whose answer is the provision itself - not a rule-table question, which is all four of these
+are - is the case this shape is for. `evals/deterministic_retrieval_hypothesis.md` has the
+prediction, the falsifier and the outcome.
+
+### Retrieval: chunking is what moved, fusion was not
+
+A note on where this sits: the sub-clause split is measured in `wapsi/agent/rag_eval.py` and is
+**not wired into the agent's retrieval path** - `search_rules` still uses the coarse chunks. It
+is a retrieval finding with a before-and-after, not a change the graph makes today, and wiring
+it needs its own before-and-after run on the graph cases because it changes what the model is
+shown.
+
+`python -m wapsi.agent.rag_eval --embeddings` runs citation questions over the clause
+corpus (257 coarse passages from the 2019 UPI circular and the 2026 Ombudsman Scheme)
+through four retrievers, on two question sets: six written in the regulation's vocabulary
+and six paraphrases in a user's words.
+
+| Retriever | Circular top-1 | top-5 | Paraphrase top-1 | top-5 |
+| --- | ---: | ---: | ---: | ---: |
+| BM25, coarse chunks | 5 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
+| BM25, sub-clause chunks | 5 / 6 | 6 / 6 | **4 / 6** | **5 / 6** |
+| MiniLM embeddings, coarse | 3 / 6 | 5 / 6 | 2 / 6 | 3 / 6 |
+| Fusion (RRF, k=60), coarse | 4 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
+| BM25 over an LLM rewrite of the question | 1 / 6 | 2 / 6 | 0 / 6 | 0 / 6 |
+| BM25 over the question plus that rewrite (append) | 4 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
+
+Three measured conclusions, one positive and two negative.
+
+Fusion does not beat BM25 on either set, so BM25 stays the default. On clause text whose
+vocabulary matches the question, BM25 finds the right clause first five times out of six.
+Embeddings alone are worse: asked when a complainant can escalate after silence, they
+return the Ombudsman's time-limit form rather than clause 10(1)(f), the clause that
+answers it. Fusing recovers that miss into the top five but never into first place.
+
+Sub-clause chunking does help, and only where the diagnosis said it would. Splitting at
+(a)/(b)/(i)/(ii) markers and provisos, with the parent clause kept in the locator, lifts
+paraphrase recall from 3 to 4 at rank one and from 4 to 5 at rank five, and it costs
+nothing on the questions that already worked - both stay at 5 of 6 and 6 of 6. The case
+it fixes is "after the Ombudsman decides in my favour, how long do I have to accept the
+money": the coarse chunker ranked clause 15(5) first, and the sub-clause chunk containing
+15(4) now wins.
+
+One paraphrase still misses: "the bank has been silent on my complaint for a month" lands
+on clause 8(6), Powers and Functions, rather than the maintainability grounds. Chunking
+did not fix that one because the right chunk already existed and was outranked - it is a
+vocabulary gap neither BM25 nor MiniLM bridges on this corpus, and it is left in the table
+rather than tuned away.
+
+Asked to bridge that gap, the model made it worse. With `--expand`, the model rewrites each
+question in the circular's vocabulary and BM25 runs over the rewrite - the same division of
+labour as the `tool_choice` finding, the model does language and code does the searching.
+It bridged the vocabulary and lost the question. Every rewrite came back as the same
+boilerplate list (complainant, maintainability, grounds, turnaround time, Ombudsman,
+Regulated Entity), the words that identify *which* clause fell out, so all twelve questions
+collapsed onto the same few generic clauses: 1 of 6 at rank one and 2 of 6 at rank five on
+the circular set, 0 of 6 on both columns of the paraphrase set. The rewrites are logged in
+`evals/rag_eval.json` so the failure is inspectable rather than asserted. For this corpus
+the question's own words are the signal, and a rewrite that replaces them throws the signal
+away. The model is good at knowing what a word means and bad at knowing which words carry
+the lookup signal. It is reported as a loss and not tuned toward a win.
+
+The obvious repair was pre-registered and run once: append the rewrite to the question
+instead of replacing it, so the discriminative terms stay and the bridging vocabulary is
+added on top. It also loses, on both sets - 4 of 6 and 6 of 6 on the circular set, 3 of 6
+and 4 of 6 on the paraphrase set, every column at or below plain BM25 - and it loses in the
+direction the diagnosis predicts. The boilerplate the model appends (maintainability,
+grounds, turnaround time, Ombudsman) is densest in the generic clauses, so clause 12(3),
+"Initial Scrutiny, Maintainability and Registration of Complaints", climbs over the clause
+that actually answers the question: the append moved the escalation question from clause
+10(1)(f) to 12(3) and the award-acceptance paraphrase from 15(4) to 12(3). The hypothesis,
+its falsifiers and the outcome are in `evals/expansion_hypothesis.md`, and all twelve
+rewrites are in `evals/rag_expansion_rewrites.md` next to the table.
 
 ## Sensitive data
 
