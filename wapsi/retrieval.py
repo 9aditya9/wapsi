@@ -2,8 +2,10 @@
 
 Locators name the place a reader would look: a numbered clause of the Scheme, a
 numbered paragraph of the 2019 circular, a row and item of its annex table, or a
-numbered paragraph of the complaint form. The Scheme text is cited in preference
-to the complaint form, which only restates it.
+numbered paragraph of the Scheme's complaint form. The Scheme text is cited in
+preference to the complaint form, which only restates it. The 2019 circular's
+annex is not a form: it is the table that holds the T+1 and T+5 timelines, so its
+rows are ordinary rule passages.
 """
 from __future__ import annotations
 
@@ -37,7 +39,7 @@ TAT_ANNEX = re.compile(r"^\s*\*{2}\s*Annex\s*\*{2}\s*$", re.IGNORECASE)
 MIN_SCORE = 3.0
 # A passage must answer at least this share of the question's distinct terms.
 MIN_COVERAGE_SHARE = 0.3
-# The complaint form restates the Scheme; a form passage must beat the Scheme clearly to win.
+# The Scheme's complaint form restates the Scheme; a form passage must beat the Scheme clearly to win.
 FORM_MARGIN = 1.25
 
 
@@ -95,7 +97,11 @@ def chunk(name: str, document: str) -> list[Passage]:
         if body and row_title and " item " in table_row:
             body = f"{row_title}. {body}"
         if len(tokens(body)) >= 4:
-            passages.append(Passage(name, where(), body, SOURCES[name], form=in_annex))
+            # Only the Scheme's annex is the complaint form, which restates the Scheme and must
+            # not outrank it. The 2019 circular's annex is the rule table: T+1 and T+5 live in
+            # its rows, so flagging them as a form to be avoided made a citation skip the
+            # passage that answers an annex-row question.
+            passages.append(Passage(name, where(), body, SOURCES[name], form=in_annex and scheme))
 
     for line in document.splitlines():
         stripped = line.strip()
