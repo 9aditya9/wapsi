@@ -18,7 +18,9 @@ from __future__ import annotations
 AMOUNT_PAISE = 180000
 TRANSACTION_DATE = "2026-11-02"
 DEADLINE = "2026-11-03"
-LATE_AS_OF = "2026-11-14"
+# The complaint goes out on the transaction date, so the Ombudsman window closes on 2026-12-02.
+# LATE_AS_OF is past it: silence there is a ground to file. ON_TIME_AS_OF is before it.
+LATE_AS_OF = "2026-12-05"
 ON_TIME_AS_OF = "2026-11-03"
 
 CASES = [

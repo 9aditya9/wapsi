@@ -19,7 +19,12 @@ from wapsi.agent.reply_reader import (ModelReplyReader, Reading, Step, StubReply
                                       read_reply, stub_kind)
 
 DAY = date(2026, 11, 2)
+# The complaint goes out on DAY, so the Ombudsman window (Scheme 2026, clause 10(1)(f)) closes
+# on 2026-12-02. LATE sits inside that window, eleven days past the reversal deadline: a case
+# there may be refused and escalated, but silence is not yet a ground to file. PAST_WINDOW is
+# the other side of the boundary, where silence is.
 LATE = date(2026, 11, 14)
+PAST_WINDOW = date(2026, 12, 5)
 
 
 def a_case() -> cases.Case:
@@ -85,7 +90,8 @@ def test_a_request_for_documents_drafts_a_reply_and_asks_the_user():
 def test_the_reader_cannot_approve_send_or_reconcile():
     case = a_case()
     hostile = Step("escalate", ("approve", "send", "reconciled", "deadline_passed"), "x", "hostile")
-    applied, refused = apply_outcome(case, hostile, LATE)
+    # Past the window, so deadline_passed is legal and the test is about what else is dropped.
+    applied, refused = apply_outcome(case, hostile, PAST_WINDOW)
     assert applied == ["deadline_passed"]
     assert set(refused) == {"approve", "send", "reconciled"}
     assert case.state is cases.State.ESCALATION_DRAFTED
