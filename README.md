@@ -561,8 +561,8 @@ shown.
 
 `python -m wapsi.agent.rag_eval --embeddings` runs citation questions over the clause
 corpus (257 coarse passages from the 2019 UPI circular and the 2026 Ombudsman Scheme)
-through four retrievers, on two question sets: six written in the regulation's vocabulary
-and six paraphrases in a user's words.
+through every retriever in the table below, on two question sets: six written in the
+regulation's vocabulary and six paraphrases in a user's words.
 
 `evals/rag_eval.json` is the record of every retriever measured so far, including the
 model-backed rows that only a machine with the endpoint can measure, and the eval merges
@@ -624,6 +624,24 @@ the circular set, 0 of 6 on both columns of the paraphrase set. The rewrites are
 the question's own words are the signal, and a rewrite that replaces them throws the signal
 away. The model is good at knowing what a word means and bad at knowing which words carry
 the lookup signal. It is reported as a loss and not tuned toward a win.
+
+One more check is built and off by default. When the clause lookup refuses a question, the
+agent can still answer with a rule that has nothing to do with it - measured: a question about
+the award-acceptance window came back as a TAT claim, cited and traced, guard passed, because
+the guard checks provenance and not relevance. `wapsi/agent/relevance.py` asks the floor
+question instead: does the annex passage the chosen rule rests on share one content word with
+the question? On this repo's own cases it flags none of the 10 pairings the agent can actually
+produce - the four graph cases and the six citation questions that name a rule the rule table
+covers, enumerated in `tests/test_agent_relevance.py` so the zero can be re-run - and 2 of the
+6 that are wrong. It catches the two clause 15(4) award-acceptance questions; it misses the two
+clause 10(1)(f) silence questions, whose words the TAT annex text shares, and both IMPS
+questions, because IMPS and UPI share almost all of their vocabulary. It can tell a payment
+claim from an award question, not one rail from another. It is off by default
+(`build_graph(..., require_relevance=True)` turns it on) and it belongs on the question-answering
+path only: the reply path takes a bank reply rather than a
+question and never calls `lookup_rule`. Next step, not built: any shared content word satisfies
+it, so a stronger check asks whether the rule's own obligation - its actor and its action -
+appears in the question.
 
 The obvious repair was pre-registered and run once: append the rewrite to the question
 instead of replacing it, so the discriminative terms stay and the bridging vocabulary is
