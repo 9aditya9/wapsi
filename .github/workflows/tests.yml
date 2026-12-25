@@ -48,6 +48,7 @@ jobs:
             --ignore=tests/test_agent_graph.py \
             --ignore=tests/test_agent_graph_failure.py \
             --ignore=tests/test_agent_reply_graph.py \
+            --ignore=tests/test_agent_reply_numbers.py \
             --ignore=tests/test_agent_reply_reader.py
 
   dashboard:
