@@ -9,12 +9,7 @@ import sys
 from pathlib import Path
 
 from wapsi.agent import rag
-
 from wapsi.agent.eval_set import CITATION_CASES as CASES, CITATION_PARAPHRASE_CASES as PARAPHRASE_CASES
-
-
-
-# The same six answers asked in a user's words rather than the regulation's.
 
 
 def score(name: str, search, cases=None) -> dict:
@@ -62,6 +57,16 @@ def main() -> None:
     result["bm25_paraphrase"] = score("bm25_paraphrase", lambda q: rag.bm25(q, 5), PARAPHRASE_CASES)
     result["bm25_fine"] = score("bm25_fine", lambda q: fine_bm25(q, 5))
     result["bm25_fine_paraphrase"] = score("bm25_fine_paraphrase", lambda q: fine_bm25(q, 5), PARAPHRASE_CASES)
+    # Two model-free second retrievers, measured rather than assumed. Both are in rag.py
+    # with their result written into the docstring: the n-gram index loses outright, the
+    # corpus expansion buys one paraphrase at rank five and nothing at rank one.
+    result["char_ngram"] = score("char_ngram", lambda q: rag.char_ngram_bm25(q, 5))
+    result["char_ngram_paraphrase"] = score("char_ngram_paraphrase",
+                                            lambda q: rag.char_ngram_bm25(q, 5), PARAPHRASE_CASES)
+    result["corpus_expansion"] = score("corpus_expansion", lambda q: rag.corpus_expansion(q, 5))
+    result["corpus_expansion_paraphrase"] = score("corpus_expansion_paraphrase",
+                                                  lambda q: rag.corpus_expansion(q, 5),
+                                                  PARAPHRASE_CASES)
     if "--embeddings" in sys.argv:
         try:
             retriever = rag.EmbeddingRetriever.shared()

@@ -569,6 +569,17 @@ narrow the record by accident; `--drop-missing` removes those rows on purpose.
 | Fusion (RRF, k=60), coarse | 4 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
 | BM25 over an LLM rewrite of the question | 1 / 6 | 2 / 6 | 0 / 6 | 0 / 6 |
 | BM25 over the question plus that rewrite (append) | 4 / 6 | 6 / 6 | 3 / 6 | 4 / 6 |
+| Character 4-gram BM25, coarse | 3 / 6 | 5 / 6 | 2 / 6 | 4 / 6 |
+| BM25 over the question plus corpus-expansion terms (RRF), coarse | 5 / 6 | 6 / 6 | 3 / 6 | **5 / 6** |
+
+Two more model-free second retrievers were measured after the neural ones, because the
+gap is vocabulary rather than meaning and neither needs a model or an install. A character
+4-gram index, which ought to catch stems and abbreviations, loses to word-level BM25 on
+both sets and loses when fused with it. Corpus-driven expansion - take the top passages,
+re-query with the words they use that the question does not, fuse the two rankings - buys
+one paraphrase at rank five and nothing at rank one, and costs nothing on the regulation's
+own wording. Both are in `wapsi/agent/rag.py` with their numbers in the docstring and in
+`evals/rag_eval.json`, and neither is in the agent's path.
 
 Three measured conclusions, one positive and two negative.
 

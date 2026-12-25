@@ -566,5 +566,277 @@
         ]
       }
     ]
+  },
+  "char_ngram": {
+    "retriever": "char_ngram",
+    "top1": 3,
+    "top5": 5,
+    "total": 6,
+    "rows": [
+      {
+        "id": "transfer-reversal-timeline",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item a",
+          "annex row 2 (Card Transaction) item a",
+          "annex row 3 (Immediate Payment System (IMPS)) item a"
+        ]
+      },
+      {
+        "id": "merchant-confirmation-timeline",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item b",
+          "annex row 2 (Card Transaction) item c",
+          "annex row 8 (Prepaid Payment Instruments (PPIs) \u2013 Car) item b"
+        ]
+      },
+      {
+        "id": "ombudsman-no-reply",
+        "top1": false,
+        "top5": true,
+        "got": [
+          "annex form para 3: Using the services of an advocate for filing of a complaint",
+          "clause 8(3): Powers and Functions",
+          "clause 10(1)(f): Grounds for maintainability of a Complaint"
+        ]
+      },
+      {
+        "id": "compensation-payable",
+        "top1": false,
+        "top5": false,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item b",
+          "annex form para 7: failed transactions using authorised Payment Systems",
+          "annex row 7 (National Automated Clearing House (NACH)) item a"
+        ]
+      },
+      {
+        "id": "award-acceptance-window",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "clause 15(4): Award by the RBI Ombudsman",
+          "clause 8(3): Powers and Functions",
+          "clause 14(8)(a): Resolution of Complaints"
+        ]
+      },
+      {
+        "id": "imps-reversal",
+        "top1": false,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item a",
+          "annex row 2 (Card Transaction) item a",
+          "annex row 3 (Immediate Payment System (IMPS)) item a"
+        ]
+      }
+    ]
+  },
+  "char_ngram_paraphrase": {
+    "retriever": "char_ngram_paraphrase",
+    "top1": 2,
+    "top5": 4,
+    "total": 6,
+    "rows": [
+      {
+        "id": "p-transfer-money-back",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item a",
+          "annex row 2 (Card Transaction) item a",
+          "annex form para 1: General Instructions covering the TAT :"
+        ]
+      },
+      {
+        "id": "p-shop-no-confirmation",
+        "top1": false,
+        "top5": true,
+        "got": [
+          "annex form para 5: General Instructions covering the TAT :",
+          "annex row 4 (Unified Payments Interface (UPI)) item b",
+          "annex row 2 (Card Transaction) item c"
+        ]
+      },
+      {
+        "id": "p-bank-silent-month",
+        "top1": false,
+        "top5": false,
+        "got": [
+          "clause 8(6): Powers and Functions",
+          "paragraph 6: Customers who do not get the benefit of redress of the failure as defi",
+          "annex form para 1"
+        ]
+      },
+      {
+        "id": "p-how-much-per-day",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item a",
+          "annex row 5 (Aadhaar Enabled Payment System (includin) item a",
+          "annex row 5 (Aadhaar Enabled Payment System (includin)"
+        ]
+      },
+      {
+        "id": "p-accept-award",
+        "top1": false,
+        "top5": false,
+        "got": [
+          "clause 8(3): Powers and Functions",
+          "annex form para 6",
+          "clause 8(4): Powers and Functions"
+        ]
+      },
+      {
+        "id": "p-imps-never-credited",
+        "top1": false,
+        "top5": true,
+        "got": [
+          "annex form para 1: General Instructions covering the TAT :",
+          "annex row 2 (Card Transaction) item a",
+          "annex row 4 (Unified Payments Interface (UPI)) item a"
+        ]
+      }
+    ]
+  },
+  "corpus_expansion": {
+    "retriever": "corpus_expansion",
+    "top1": 5,
+    "top5": 6,
+    "total": 6,
+    "rows": [
+      {
+        "id": "transfer-reversal-timeline",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item a",
+          "annex row 2 (Card Transaction) item a",
+          "annex row 3 (Immediate Payment System (IMPS)) item a"
+        ]
+      },
+      {
+        "id": "merchant-confirmation-timeline",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item b",
+          "annex row 2 (Card Transaction) item b",
+          "annex row 8 (Prepaid Payment Instruments (PPIs) \u2013 Car) item b"
+        ]
+      },
+      {
+        "id": "ombudsman-no-reply",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "clause 10(1)(f): Grounds for maintainability of a Complaint",
+          "annex form para 2: Time limits for filing a complaint",
+          "clause 8(2): Powers and Functions"
+        ]
+      },
+      {
+        "id": "compensation-payable",
+        "top1": false,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item b",
+          "annex row 1 (Automated Teller Machines (ATMs) includi) item a",
+          "annex row 4 (Unified Payments Interface (UPI)) item a"
+        ]
+      },
+      {
+        "id": "award-acceptance-window",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "clause 15(4): Award by the RBI Ombudsman",
+          "clause 14(6): Resolution of Complaints",
+          "clause 17(2): Appeal before the Appellate Authority"
+        ]
+      },
+      {
+        "id": "imps-reversal",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 3 (Immediate Payment System (IMPS)) item a",
+          "annex row 4 (Unified Payments Interface (UPI)) item a",
+          "annex row 2 (Card Transaction) item a"
+        ]
+      }
+    ]
+  },
+  "corpus_expansion_paraphrase": {
+    "retriever": "corpus_expansion_paraphrase",
+    "top1": 3,
+    "top5": 5,
+    "total": 6,
+    "rows": [
+      {
+        "id": "p-transfer-money-back",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item a",
+          "Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems",
+          "clause 8(2): Powers and Functions"
+        ]
+      },
+      {
+        "id": "p-shop-no-confirmation",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 4 (Unified Payments Interface (UPI)) item b",
+          "paragraph 7: This directive is issued under Section 10(2) read with Section 18 of t",
+          "clause 1(2): Short Title, Commencement, Extent and Application"
+        ]
+      },
+      {
+        "id": "p-bank-silent-month",
+        "top1": false,
+        "top5": false,
+        "got": [
+          "clause 8(6): Powers and Functions",
+          "clause 8(2): Powers and Functions",
+          "clause 10(1)(a): Grounds for maintainability of a Complaint"
+        ]
+      },
+      {
+        "id": "p-how-much-per-day",
+        "top1": false,
+        "top5": true,
+        "got": [
+          "annex row 5 (Aadhaar Enabled Payment System (includin) item a",
+          "annex row 6 (Aadhaar Payment Bridge System (APBS)) item a",
+          "annex row 3 (Immediate Payment System (IMPS)) item a"
+        ]
+      },
+      {
+        "id": "p-accept-award",
+        "top1": false,
+        "top5": true,
+        "got": [
+          "clause 14(6): Resolution of Complaints",
+          "clause 14(7): Resolution of Complaints",
+          "clause 15(5): Award by the RBI Ombudsman"
+        ]
+      },
+      {
+        "id": "p-imps-never-credited",
+        "top1": true,
+        "top5": true,
+        "got": [
+          "annex row 3 (Immediate Payment System (IMPS)) item a",
+          "annex row 4 (Unified Payments Interface (UPI)) item a",
+          "annex form para 1: General Instructions covering the TAT :"
+        ]
+      }
+    ]
   }
 }
