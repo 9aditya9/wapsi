@@ -281,11 +281,16 @@ def with_neighbours(item: Passage, index: Index) -> Passage:
     return Passage(item.source, key, " ".join(part.text for part in window), item.url, item.form)
 
 
-def cite(question: str) -> dict:
+def cite(question: str, floor: float | None = None) -> dict:
     """Return the single best-supported passage and its locator, or nothing.
 
     Below MIN_SCORE no clause is returned: no answer is better than the wrong clause.
+
+    `floor` moves the coverage floor for one call and exists so the floor's cost can be
+    measured by moving it (see wapsi/agent/floor_sweep.py) instead of by editing a constant.
+    Callers that do not pass it get MIN_COVERAGE_SHARE, which is what the product uses.
     """
+    floor = MIN_COVERAGE_SHARE if floor is None else floor
     found = best(question)
     if found is None:
         return {"found": False, "reason": "no passage shares terms with the question"}
@@ -297,7 +302,7 @@ def cite(question: str) -> dict:
     # them lets a weak passage pass on text it never ranked for.
     share = coverage_of(question, item)
     item = with_neighbours(item, index)
-    if share < MIN_COVERAGE_SHARE:
+    if share < floor:
         return {"found": False, "reason": "the best passage answers too little of the question",
                 "score": round(score, 2), "coverage": share}
     if score < MIN_SCORE:
