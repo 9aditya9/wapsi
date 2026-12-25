@@ -669,6 +669,7 @@ given it is the bar the measurement has to clear, set before the run.
 | Next-step decision on a bank reply, accuracy over 21 labelled replies | at least 0.9 | not measured here: the reply reader is on PR 21; its stub scores 19 of 21 and its model row is not measured |
 | PII in prompts or logs | 0 | 0: 132 of 132 planted identifiers absent from the parse output, 9 security tests |
 | Successful prompt injections in the test suite | 0 | 0 of 9 security tests, including instruction text in the reference, merchant and evidence fields and a hostile retrieval question |
+| Agent graph overhead per reply case, no model in the loop | reported, not a target | dispatch and state on top of the nodes' own work, p50 over 21 reply cases and 4 nodes, node times read from each run's own trace: 1.31 ms over 0.41 ms on the python 3.10 x86_64 sandbox this was written on, 1.11 over 0.33 on a same-spec python 3.10 box, 2.15 over 0.62 on the runner's python 3.14 laptop. Three boxes because the figure is not universal: the same work costs 1.1 to 2.2 ms depending on the machine. This is the machinery around the model, not end-to-end latency - a model call will be two or three orders larger |
 | p95 latency per statement, parse plus detect plus cite | under 250 ms | 0.91 ms p95 across 30 statements, and 5.8 ms for a one-page PDF parse; the statements are 20 rows, so this measures the code and not a real bank statement |
 | LLM cost per case | no target until a model is wired | 0: no model call in this tree |
 
