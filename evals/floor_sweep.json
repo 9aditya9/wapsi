@@ -1,0 +1,70 @@
+{
+  "floors": [
+    {
+      "floor": 0.3,
+      "regulation": {
+        "answered": 6,
+        "correct": 5,
+        "cases": 6
+      },
+      "paraphrase": {
+        "answered": 1,
+        "correct": 0,
+        "cases": 6
+      }
+    },
+    {
+      "floor": 0.25,
+      "regulation": {
+        "answered": 6,
+        "correct": 5,
+        "cases": 6
+      },
+      "paraphrase": {
+        "answered": 2,
+        "correct": 1,
+        "cases": 6
+      }
+    },
+    {
+      "floor": 0.2,
+      "regulation": {
+        "answered": 6,
+        "correct": 5,
+        "cases": 6
+      },
+      "paraphrase": {
+        "answered": 2,
+        "correct": 1,
+        "cases": 6
+      }
+    },
+    {
+      "floor": 0.15,
+      "regulation": {
+        "answered": 6,
+        "correct": 5,
+        "cases": 6
+      },
+      "paraphrase": {
+        "answered": 4,
+        "correct": 2,
+        "cases": 6
+      }
+    },
+    {
+      "floor": 0.1,
+      "regulation": {
+        "answered": 6,
+        "correct": 5,
+        "cases": 6
+      },
+      "paraphrase": {
+        "answered": 6,
+        "correct": 3,
+        "cases": 6
+      }
+    }
+  ],
+  "note": "answered is how many questions cite() returned a passage for at that floor; correct is how many of those name the passage the answer is in. The product uses 0.30, the first row."
+}
