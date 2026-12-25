@@ -1,6 +1,10 @@
 # Agent layer only: the deterministic core needs nothing from this file.
 # Installed in a separate 3.12 environment because the core runs on 3.14.
 langgraph>=1.3,<2
+# The graph's checkpointer is a separate distribution in langgraph 1.x. Both checkpoint test
+# modules import langgraph.checkpoint.sqlite, so without this line a clean environment dies at
+# collection with "No module named 'langgraph.checkpoint.sqlite'" before a test runs.
+langgraph-checkpoint-sqlite>=2
 langchain-core>=0.3
 langchain-community>=0.3
 langchain-openai>=0.2
@@ -12,3 +16,8 @@ sse-starlette
 python-multipart
 pydantic-settings
 starlette-context
+# Optional, and deliberately not installed by default: the embedding comparison in
+# wapsi/agent/rag.py imports sentence-transformers inside the class, so nothing else needs it.
+# It pulls in torch, which is why the branch that dropped the model also dropped it here.
+# sentence-transformers>=3
+# pytest is what runs the suite; it is a test dependency, not a runtime one.
