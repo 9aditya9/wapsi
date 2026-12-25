@@ -32,6 +32,7 @@ class ReplyState(TypedDict, total=False):
     deadline: str
     case_state: str
     as_of: str
+    complaint_deadline: str | None
     history: list[str]
     figures: dict[str, Any]
     reply: str
@@ -51,7 +52,9 @@ def facts_from_state(state: ReplyState) -> CaseFacts:
         amount_paise=int(state["amount_paise"]),
         deadline=date.fromisoformat(state["deadline"]), state=state["case_state"],
         as_of=date.fromisoformat(state["as_of"]), history=tuple(state.get("history", [])),
-        figures=state["figures"])
+        figures=state["figures"],
+        complaint_deadline=(date.fromisoformat(state["complaint_deadline"])
+                            if state.get("complaint_deadline") else None))
 
 
 def initial_state(facts: CaseFacts, reply: str) -> ReplyState:
@@ -59,6 +62,8 @@ def initial_state(facts: CaseFacts, reply: str) -> ReplyState:
         "case_id": facts.case_id, "rail": facts.rail, "row_id": facts.row_id,
         "amount_paise": facts.amount_paise, "deadline": facts.deadline.isoformat(),
         "case_state": facts.state, "as_of": facts.as_of.isoformat(),
+        "complaint_deadline": (facts.complaint_deadline.isoformat()
+                               if facts.complaint_deadline else None),
         "history": list(facts.history), "figures": facts.figures, "reply": reply,
     }
 

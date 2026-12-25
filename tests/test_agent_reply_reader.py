@@ -20,11 +20,16 @@ from wapsi.agent.reply_reader import (ModelReplyReader, Reading, Step, StubReply
 
 DAY = date(2026, 11, 2)
 # The complaint goes out on DAY, so the Ombudsman window (Scheme 2026, clause 10(1)(f)) closes
-# on 2026-12-02. LATE sits inside that window, eleven days past the reversal deadline: a case
-# there may be refused and escalated, but silence is not yet a ground to file. PAST_WINDOW is
-# the other side of the boundary, where silence is.
+# on 2026-12-02. LATE sits inside it, eleven days past the reversal deadline: a refusal may
+# escalate there because a refusal is its own ground, but silence may not. PAST_WINDOW is the
+# other side, where silence is.
 LATE = date(2026, 11, 14)
 PAST_WINDOW = date(2026, 12, 5)
+
+
+def owed_text(as_of: date = LATE) -> str:
+    """What the rule owes at this as-of date, read from the same code the draft uses."""
+    return facts_for(a_case(), as_of, []).figures["owed_rupees"]
 
 
 def a_case() -> cases.Case:
@@ -52,18 +57,21 @@ def test_a_rejection_after_the_deadline_escalates_and_the_chain_still_verifies()
     assert case.verify()
     # A draft exists, and nothing has been sent: the escalation still needs the user.
     assert outcome.draft.kind == "escalation" and not outcome.draft.failed
-    assert "1,100.00" in outcome.draft.text
+    assert owed_text() in outcome.draft.text
 
 
-def test_a_rejection_before_the_deadline_does_not_escalate():
+def test_a_rejection_escalates_even_before_the_window_closes():
+    # Clause 10(1)(f) names an unsatisfactory reply as its own ground to file, so a refusal
+    # does not wait out the 30 days that silence does.
     case = a_case()
-    facts = facts_for(case, DAY, [])
+    facts = facts_for(case, LATE, [])
     outcome = read_reply(StubReplyReader(), facts, "Your request is rejected: no deficiency.")
 
-    assert outcome.step.action == "note_rejection"
-    apply_outcome(case, outcome.step, DAY)
-    assert case.state is cases.State.REJECTED
-    assert outcome.draft.kind == "none"
+    assert outcome.step.action == "escalate"
+    applied, refused = apply_outcome(case, outcome.step, LATE)
+    assert applied == ["refused", "deadline_passed"] and refused == []
+    assert case.state is cases.State.ESCALATION_DRAFTED
+    assert outcome.draft.kind == "escalation" and not outcome.draft.failed
 
 
 def test_a_claim_of_refund_moves_the_case_to_settlement_claimed_only():
@@ -188,12 +196,12 @@ def test_an_action_the_case_cannot_take_is_replaced_by_the_policy():
 
 def test_an_invented_figure_fails_the_draft_and_a_retry_can_fix_it():
     invented = "DRAFT. The bank owes Rs. 4,250.00 under RBI-TAT-UPI-4A, annex 4(a)."
-    good = "DRAFT. The bank owes 1,100.00 rupees under RBI-TAT-UPI-4A, annex 4(a)."
+    good = f"DRAFT. The bank owes {owed_text()} rupees under RBI-TAT-UPI-4A, annex 4(a)."
     reader = ModelReplyReader(ScriptedReader('{"kind": "rejected", "quote": "authorised"}',
                                              draft=[invented, good]))
     outcome = read_reply(reader, facts_for(a_case(), LATE, []), "The transaction was authorised by you.")
     assert not outcome.draft.failed
-    assert "1,100.00" in outcome.draft.text
+    assert owed_text() in outcome.draft.text
     assert any("refused once" in note for note in reader.fallbacks)
 
 
