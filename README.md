@@ -611,6 +611,13 @@ it fixes is "after the Ombudsman decides in my favour, how long do I have to acc
 money": the coarse chunker ranked clause 15(5) first, and the sub-clause chunk containing
 15(4) now wins.
 
+That makes sub-clause chunking the only candidate in this table that moves the paraphrase
+column, and the only one whose gain does not survive being combined: every fusion with a
+coarser ranking gives the rank-one improvement back, which is what the three fusion rows
+above record. It is still wired into nothing: the one paraphrase question sub-clause chunks get right
+covers 0.18 of its own words against a 0.30 floor, so it is refused before its rank is read;
+the one the floor does let through is answered wrongly and chunking does not change it.
+
 One paraphrase still misses: "the bank has been silent on my complaint for a month" lands
 on clause 8(6), Powers and Functions, rather than the maintainability grounds. Chunking
 did not fix that one because the right chunk already existed and was outranked - it is a
