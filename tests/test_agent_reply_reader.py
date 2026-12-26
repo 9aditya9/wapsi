@@ -140,6 +140,7 @@ def test_the_stub_reads_a_stall_as_a_stall_and_an_errand_as_a_request():
 class ScriptedReader:
     """A model that answers each of the three prompts with a fixed reply."""
 
+    # "late" in the default below is the stub model's output, not the case flag renamed to window_closed.
     def __init__(self, read: str, decide: str = '{"action": "escalate", "reason": "late"}',
                  draft: list[str] | None = None):
         self.read_answer = read
@@ -223,8 +224,8 @@ def test_every_step_is_timed_separately():
 def test_every_labelled_case_moves_a_real_case_legally():
     for case in reply_cases.CASES:
         instance = a_case()
-        as_of = date.fromisoformat(reply_cases.LATE_AS_OF if case["late"]
-                                   else reply_cases.ON_TIME_AS_OF)
+        as_of = date.fromisoformat(reply_cases.WINDOW_CLOSED_AS_OF if case["window_closed"]
+                                   else reply_cases.WINDOW_OPEN_AS_OF)
         outcome = read_reply(StubReplyReader(), facts_for(instance, as_of, []), case["text"])
         applied, refused = apply_outcome(instance, outcome.step, as_of)
         assert refused == [], case["id"]
