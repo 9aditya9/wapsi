@@ -52,11 +52,16 @@ export default async function Page({ searchParams }) {
           <p className="summary">{chosen.summary}</p>
           <dl><div><dt>Reference</dt><dd>{chosen.rule}</dd></div><div><dt>Next demo review</dt><dd>{displayDate(chosen.next_review)}</dd></div>
             <div><dt>Reversal deadline</dt><dd>{displayDate(chosen.reversal_deadline)}</dd></div>
+            <div><dt>Ombudsman window closes</dt><dd>{displayDate(chosen.complaint_deadline)}</dd></div>
+            <div><dt>Next checkpoint</dt><dd>{chosen.next_checkpoint
+              ? `${displayDate(chosen.next_checkpoint.date)} - ${chosen.next_checkpoint.what}`
+              : 'settled, nothing due'}</dd></div>
             <div><dt>Compensation unpaid</dt><dd>{currency(chosen.illustrative_delay_paise)}</dd></div></dl>
           <ol className="timeline">{chosen.timeline.map((event, idx) => <li key={`${event.date}-${event.row}-${idx}`}>
             <time dateTime={event.date}>{displayDate(event.date)}</time><strong>{event.label}</strong><span>Evidence row {event.row}</span>
           </li>)}</ol>
-          <p className="footnote">The next review date is a demo target, not an Ombudsman filing deadline.</p>
+          <p className="footnote">The next review date is a demo target. The Ombudsman window is the
+            date escalation becomes legal: it runs 30 days from the complaint, not from the reversal deadline.</p>
         </> : <p className="empty">Select a case to see its evidence and dates.</p>}
       </article>
     </section>

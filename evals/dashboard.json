@@ -2,10 +2,15 @@
   "as_of": "2026-11-13",
   "cases": [
     {
+      "complaint_deadline": "2026-12-01",
       "found_paise": 7800,
       "id": "case-035891c1cb-R0003",
       "illustrative_delay_paise": 0,
       "kind": "duplicate_debit",
+      "next_checkpoint": {
+        "date": "2026-12-01",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -26,10 +31,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-05",
       "found_paise": 71,
       "id": "case-1a73495ffc-R0002",
       "illustrative_delay_paise": 0,
       "kind": "fee_mismatch",
+      "next_checkpoint": {
+        "date": "2026-12-05",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -50,10 +60,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-01",
       "found_paise": 7800,
       "id": "case-1be352a8cb-R0003",
       "illustrative_delay_paise": 0,
       "kind": "duplicate_debit",
+      "next_checkpoint": {
+        "date": "2026-12-01",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -74,10 +89,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-05",
       "found_paise": 351,
       "id": "case-1da426b702-R0002",
       "illustrative_delay_paise": 0,
       "kind": "fee_mismatch",
+      "next_checkpoint": {
+        "date": "2026-12-05",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -98,10 +118,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-05",
       "found_paise": 211,
       "id": "case-275d9c8f4c-R0002",
       "illustrative_delay_paise": 0,
       "kind": "fee_mismatch",
+      "next_checkpoint": {
+        "date": "2026-12-05",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -122,10 +147,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-01",
       "found_paise": 7800,
       "id": "case-28589c7b7b-R0002",
       "illustrative_delay_paise": 110000,
       "kind": "delayed_upi",
+      "next_checkpoint": {
+        "date": "2026-12-01",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 3000,
@@ -156,10 +186,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-08",
       "found_paise": 3206,
       "id": "case-2cab0b1d78-R0002",
       "illustrative_delay_paise": 0,
       "kind": "unwanted_autopay",
+      "next_checkpoint": {
+        "date": "2026-12-08",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -180,10 +215,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-08",
       "found_paise": 3205,
       "id": "case-3536b11e94-R0002",
       "illustrative_delay_paise": 0,
       "kind": "unwanted_autopay",
+      "next_checkpoint": {
+        "date": "2026-12-08",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -204,10 +244,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-08",
       "found_paise": 3203,
       "id": "case-419bd71048-R0002",
       "illustrative_delay_paise": 0,
       "kind": "unwanted_autopay",
+      "next_checkpoint": {
+        "date": "2026-12-08",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -228,10 +273,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-08",
       "found_paise": 3202,
       "id": "case-41d46ab088-R0002",
       "illustrative_delay_paise": 0,
       "kind": "unwanted_autopay",
+      "next_checkpoint": {
+        "date": "2026-12-08",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -252,10 +302,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-01",
       "found_paise": 7800,
       "id": "case-50034b5844-R0002",
       "illustrative_delay_paise": 70000,
       "kind": "delayed_upi",
+      "next_checkpoint": {
+        "date": "2026-12-01",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 3000,
@@ -286,10 +341,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-01",
       "found_paise": 7800,
       "id": "case-529ce90005-R0002",
       "illustrative_delay_paise": 70000,
       "kind": "delayed_upi",
+      "next_checkpoint": {
+        "date": "2026-12-01",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -315,10 +375,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-01",
       "found_paise": 7800,
       "id": "case-658ad0b944-R0003",
       "illustrative_delay_paise": 0,
       "kind": "duplicate_debit",
+      "next_checkpoint": {
+        "date": "2026-12-01",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -339,10 +404,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-01",
       "found_paise": 7800,
       "id": "case-758cad62ec-R0002",
       "illustrative_delay_paise": 110000,
       "kind": "delayed_upi",
+      "next_checkpoint": {
+        "date": "2026-12-01",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -368,10 +438,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-01",
       "found_paise": 7800,
       "id": "case-81f30f3504-R0003",
       "illustrative_delay_paise": 0,
       "kind": "duplicate_debit",
+      "next_checkpoint": {
+        "date": "2026-12-01",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -392,10 +467,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-08",
       "found_paise": 3204,
       "id": "case-8a6c315535-R0002",
       "illustrative_delay_paise": 0,
       "kind": "unwanted_autopay",
+      "next_checkpoint": {
+        "date": "2026-12-08",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -416,10 +496,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-01",
       "found_paise": 7800,
       "id": "case-9e6b54a9a9-R0003",
       "illustrative_delay_paise": 0,
       "kind": "duplicate_debit",
+      "next_checkpoint": {
+        "date": "2026-12-01",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -440,10 +525,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-05",
       "found_paise": 1,
       "id": "case-b34a472a14-R0002",
       "illustrative_delay_paise": 0,
       "kind": "fee_mismatch",
+      "next_checkpoint": {
+        "date": "2026-12-05",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -464,10 +554,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-05",
       "found_paise": 141,
       "id": "case-ba9eebbe38-R0002",
       "illustrative_delay_paise": 0,
       "kind": "fee_mismatch",
+      "next_checkpoint": {
+        "date": "2026-12-05",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -488,10 +583,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-01",
       "found_paise": 7800,
       "id": "case-df81b96b85-R0003",
       "illustrative_delay_paise": 0,
       "kind": "duplicate_debit",
+      "next_checkpoint": {
+        "date": "2026-12-01",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -512,10 +612,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-01",
       "found_paise": 7800,
       "id": "case-ee62344f4d-R0002",
       "illustrative_delay_paise": 30000,
       "kind": "delayed_upi",
+      "next_checkpoint": {
+        "date": "2026-12-01",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 7800,
@@ -546,10 +651,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-05",
       "found_paise": 281,
       "id": "case-f4293c035b-R0002",
       "illustrative_delay_paise": 0,
       "kind": "fee_mismatch",
+      "next_checkpoint": {
+        "date": "2026-12-05",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -570,10 +680,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-08",
       "found_paise": 3201,
       "id": "case-f813937aeb-R0002",
       "illustrative_delay_paise": 0,
       "kind": "unwanted_autopay",
+      "next_checkpoint": {
+        "date": "2026-12-08",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 0,
@@ -594,10 +709,15 @@
       ]
     },
     {
+      "complaint_deadline": "2026-12-01",
       "found_paise": 7800,
       "id": "case-fbef21cef8-R0002",
       "illustrative_delay_paise": 70000,
       "kind": "delayed_upi",
+      "next_checkpoint": {
+        "date": "2026-12-01",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
       "next_review": "2026-11-14",
       "open": true,
       "recovered_paise": 7800,
