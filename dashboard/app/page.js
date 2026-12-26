@@ -51,10 +51,13 @@ export default async function Page({ searchParams }) {
           <p className="kicker">Case timeline</p><h2>{labels[chosen.kind]}</h2>
           <p className="summary">{chosen.summary}</p>
           <dl><div><dt>Reference</dt><dd>{chosen.rule}</dd></div><div><dt>Next demo review</dt><dd>{displayDate(chosen.next_review)}</dd></div>
-            <div><dt>Reversal deadline</dt><dd>{displayDate(chosen.reversal_deadline)}</dd></div>
+            {/* No row at all when there is no deadline: "Not set" says nothing and pushes the dates that matter down. */}
+            {chosen.reversal_deadline && <div><dt>Reversal deadline</dt><dd>{displayDate(chosen.reversal_deadline)}</dd></div>}
             <div><dt>Ombudsman window closes</dt><dd>{displayDate(chosen.complaint_deadline)}</dd></div>
             <div><dt>Next checkpoint</dt><dd>{chosen.next_checkpoint
-              ? `${displayDate(chosen.next_checkpoint.date)} - ${chosen.next_checkpoint.what}`
+              ? (chosen.next_checkpoint.date === chosen.complaint_deadline
+                ? chosen.next_checkpoint.what
+                : `${displayDate(chosen.next_checkpoint.date)} - ${chosen.next_checkpoint.what}`)
               : 'settled, nothing due'}</dd></div>
             <div><dt>Compensation unpaid</dt><dd>{currency(chosen.illustrative_delay_paise)}</dd></div></dl>
           <ol className="timeline">{chosen.timeline.map((event, idx) => <li key={`${event.date}-${event.row}-${idx}`}>
