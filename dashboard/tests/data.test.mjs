@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadDataset, validateDataset, currency, displayDate } from '../lib/data.mjs';
+import { checkpointLabel, loadDataset, validateDataset, currency, displayDate } from '../lib/data.mjs';
 
 test('binds displayed data to the synthetic evaluation cases', async () => {
   const data = await loadDataset();
@@ -13,4 +13,15 @@ test('binds displayed data to the synthetic evaluation cases', async () => {
   assert.equal(displayDate('2026-11-13'), '13 Nov 2026');
   assert.throws(() => validateDataset({ ...data, synthetic: false }));
   assert.throws(() => validateDataset({ ...data, totals: { ...data.totals, open_cases: 99 } }));
+});
+
+test('prints the checkpoint date only when it differs from the window close', () => {
+  const onWindowClose = { date: '2026-12-01', what: 'Escalate to the Ombudsman if no reply has arrived by this date' };
+  const later = { date: '2026-12-10', what: 'Escalate to the Ombudsman, then follow up in writing' };
+  // The row above already carries the window close, so the same date must not print a second time.
+  assert.equal(checkpointLabel(onWindowClose, '2026-12-01'), onWindowClose.what);
+  assert.doesNotMatch(checkpointLabel(onWindowClose, '2026-12-01'), /2026/);
+  // A checkpoint on any other date has no row above it, so it has to carry its own date.
+  assert.equal(checkpointLabel(later, '2026-12-01'), '10 Dec 2026 - Escalate to the Ombudsman, then follow up in writing');
+  assert.equal(checkpointLabel(null, '2026-12-01'), 'settled, nothing due');
 });

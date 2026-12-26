@@ -49,6 +49,13 @@ export const currency = paise => new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR', minimumFractionDigits: 2,
 }).format(paise / 100);
 
+export function checkpointLabel(checkpoint, complaintDeadline) {
+  if (!checkpoint) return 'settled, nothing due';
+  return checkpoint.date === complaintDeadline
+    ? checkpoint.what
+    : `${displayDate(checkpoint.date)} - ${checkpoint.what}`;
+}
+
 export function displayDate(value) {
   return value ? new Intl.DateTimeFormat('en-IN', {
     timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric',
