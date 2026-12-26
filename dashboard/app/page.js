@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { currency, displayDate, loadDataset } from '../lib/data.mjs';
+import { checkpointLabel, currency, displayDate, loadDataset } from '../lib/data.mjs';
 
 export const dynamic = 'force-dynamic';
 const labels = {
@@ -54,11 +54,7 @@ export default async function Page({ searchParams }) {
             {/* No row at all when there is no deadline: "Not set" says nothing and pushes the dates that matter down. */}
             {chosen.reversal_deadline && <div><dt>Reversal deadline</dt><dd>{displayDate(chosen.reversal_deadline)}</dd></div>}
             <div><dt>Ombudsman window closes</dt><dd>{displayDate(chosen.complaint_deadline)}</dd></div>
-            <div><dt>Next checkpoint</dt><dd>{chosen.next_checkpoint
-              ? (chosen.next_checkpoint.date === chosen.complaint_deadline
-                ? chosen.next_checkpoint.what
-                : `${displayDate(chosen.next_checkpoint.date)} - ${chosen.next_checkpoint.what}`)
-              : 'settled, nothing due'}</dd></div>
+            <div><dt>Next checkpoint</dt><dd>{checkpointLabel(chosen.next_checkpoint, chosen.complaint_deadline)}</dd></div>
             <div><dt>Compensation unpaid</dt><dd>{currency(chosen.illustrative_delay_paise)}</dd></div></dl>
           <ol className="timeline">{chosen.timeline.map((event, idx) => <li key={`${event.date}-${event.row}-${idx}`}>
             <time dateTime={event.date}>{displayDate(event.date)}</time><strong>{event.label}</strong><span>Evidence row {event.row}</span>
