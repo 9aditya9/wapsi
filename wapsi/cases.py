@@ -157,7 +157,7 @@ class Case:
         self.entries.append(Entry(index, event, actor, target.value, at, detail, previous, digest))
         self.state = target
         if event == "record_sent":
-            self.complaint_deadline = at + timedelta(days=max(OMBUDSMAN_WAIT_DAYS, rule_days(self.kind)))
+            self.complaint_deadline = complaint_deadline_for(at, self.kind)
         if event == "settled_claimed":
             self.settlement_check = at + timedelta(days=SETTLEMENT_RECHECK_DAYS)
         return target
@@ -204,6 +204,21 @@ def rule_for(rail: str) -> dict:
             return item
     covered = ", ".join(item["kind"] for item in table["cases"])
     raise Refused(f"no rule row for {rail!r}; the table covers {covered}")
+
+
+def complaint_deadline_for(complaint_on: date, kind: str) -> date:
+    """The date the Ombudsman window closes, counted from the day the complaint arrived.
+
+    Scheme 2026 clause 10(1)(f) counts the 30-day wait from the day the entity received the
+    complaint, not from the day the payment failed. A kind whose own TAT rule is longer than that
+    wait gets the longer one, because the entity is entitled to its own timeline first; today no
+    kind in the table is longer than 30 days, so the wait is what decides, but the max is here so
+    that adding a slower kind does not quietly shorten its window.
+
+    One implementation, called by the case machine on record_sent and by the dashboard export, so
+    the two cannot drift apart when a complaint is recorded later than the debit.
+    """
+    return complaint_on + timedelta(days=max(OMBUDSMAN_WAIT_DAYS, rule_days(kind)))
 
 
 def rule_days(rail: str) -> int:

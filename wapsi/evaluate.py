@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .__main__ import policy_from
+from .cases import complaint_deadline_for
 from .detectors import detect, KINDS, pending
 from .fixtures import generate
 from .statement import load_statement
@@ -66,6 +67,16 @@ def evaluate(directory: Path):
             # A case is settled only when the principal came back and nothing is still owed.
             settled = bool(recovered >= debit.amount_paise and delay_owed == 0)
             review_on = None if settled else cutoff + timedelta(days=1)
+            # When escalation becomes legal is not the reversal deadline: the Ombudsman window
+            # runs from the day the entity received the complaint (Scheme 2026, clause 10(1)(f)).
+            # This demo has no complaint record, so it assumes the complaint went out on the
+            # transaction date - the same assumption reply_cases.py makes for its labelled cases -
+            # and the window is computed by the case machine's own function so there is one
+            # implementation of the rule rather than two that agree only by coincidence.
+            complaint_deadline = complaint_deadline_for(debit.date, lead.kind)
+            checkpoint = (None if settled else
+                          {"date": str(complaint_deadline),
+                           "what": "Escalate to the Ombudsman if no reply has arrived by this date"})
             events = [{"date": str(debit.date), "label": "Debit recorded", "row": debit.row_id}]
             if lead.deadline:
                 events.append({"date": str(lead.deadline), "label": "RBI reversal deadline in fixture", "row": debit.row_id})
@@ -75,6 +86,7 @@ def evaluate(directory: Path):
                     "found_paise": found, "recovered_paise": recovered,
                     "illustrative_delay_paise": delay_owed, "rule": lead.rule_id,
                     "summary": lead.summary, "reversal_deadline": str(lead.deadline) if lead.deadline else None,
+                    "complaint_deadline": str(complaint_deadline), "next_checkpoint": checkpoint,
                     "next_review": str(review_on) if review_on else None,
                     "timeline": sorted(events, key=lambda event: event["date"])}
             cases.append(case)

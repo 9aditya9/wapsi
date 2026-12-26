@@ -19,6 +19,9 @@ export function validateDataset(input) {
         !money(row.illustrative_delay_paise) ||
         !boundedText(row.rule) || !boundedText(row.summary) ||
         !(row.reversal_deadline === null || dateLike(row.reversal_deadline)) ||
+        !dateLike(row.complaint_deadline) ||
+        !(row.next_checkpoint === null ||
+          (row.next_checkpoint && dateLike(row.next_checkpoint.date) && boundedText(row.next_checkpoint.what))) ||
         !(row.open ? dateLike(row.next_review) : row.next_review === null) ||
         !Array.isArray(row.timeline) || row.timeline.length === 0 || row.timeline.length > 80 ||
         row.timeline.some(event => !event || !dateLike(event.date) || !boundedText(event.label) || !boundedText(event.row))) {
