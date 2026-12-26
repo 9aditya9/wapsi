@@ -65,8 +65,8 @@ def run(reader) -> dict:
 
     for case in reply_cases.CASES:
         instance = _awaiting_case()
-        as_of = date.fromisoformat(reply_cases.LATE_AS_OF if case["late"]
-                                   else reply_cases.ON_TIME_AS_OF)
+        as_of = date.fromisoformat(reply_cases.WINDOW_CLOSED_AS_OF if case["window_closed"]
+                                   else reply_cases.WINDOW_OPEN_AS_OF)
         facts = facts_for(instance, as_of, ["complaint sent 2026-11-02"])
         outcome = read_reply(reader, facts, case["text"])
         for entry in outcome.trace:

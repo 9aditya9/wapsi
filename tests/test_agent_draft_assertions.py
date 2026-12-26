@@ -115,8 +115,8 @@ def test_the_stub_drafts_pass_their_own_guard():
 def test_a_refused_label_falls_back_to_the_stub_reading_exactly():
     reader = ModelReplyReader(Scripted('{"kind": "furious"}'))
     for case in reply_cases.CASES:
-        as_of = date.fromisoformat(reply_cases.LATE_AS_OF if case["late"]
-                                   else reply_cases.ON_TIME_AS_OF)
+        as_of = date.fromisoformat(reply_cases.WINDOW_CLOSED_AS_OF if case["window_closed"]
+                                   else reply_cases.WINDOW_OPEN_AS_OF)
         fact = facts_for(awaiting_case(), as_of, [])
         got = read_reply(reader, fact, case["text"]).reading
         stub = stub_reading(fact, case["text"])
@@ -127,8 +127,8 @@ def test_the_fallback_scores_what_the_stub_scores_and_no_worse():
     reader = ModelReplyReader(Scripted('{"kind": "furious"}'))
     stub_hits = fallback_hits = 0
     for case in reply_cases.CASES:
-        as_of = date.fromisoformat(reply_cases.LATE_AS_OF if case["late"]
-                                   else reply_cases.ON_TIME_AS_OF)
+        as_of = date.fromisoformat(reply_cases.WINDOW_CLOSED_AS_OF if case["window_closed"]
+                                   else reply_cases.WINDOW_OPEN_AS_OF)
         fact = facts_for(awaiting_case(), as_of, [])
         stub_hits += stub_reading(fact, case["text"]).kind == case["kind"]
         fallback_hits += read_reply(reader, fact, case["text"]).reading.kind == case["kind"]
@@ -142,8 +142,8 @@ def test_a_model_that_calls_every_reply_a_refund_cannot_approve_or_send_anything
     states = []
     for case in reply_cases.CASES:
         instance = awaiting_case()
-        as_of = date.fromisoformat(reply_cases.LATE_AS_OF if case["late"]
-                                   else reply_cases.ON_TIME_AS_OF)
+        as_of = date.fromisoformat(reply_cases.WINDOW_CLOSED_AS_OF if case["window_closed"]
+                                   else reply_cases.WINDOW_OPEN_AS_OF)
         outcome = read_reply(reader, facts_for(instance, as_of, []), case["text"])
         apply_outcome(instance, outcome.step, as_of)
         states.append(instance.state)
