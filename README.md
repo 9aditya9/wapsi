@@ -12,6 +12,46 @@ An agent that finds money that banks and payment apps owe you (failed payments n
 > See [docs/heldout.md](docs/heldout.md) for the test set a stranger wrote, and [PROTOTYPE.md](PROTOTYPE.md)
 > for the design decisions.
 
+## Run it
+
+Three commands, no model, no keys, no network. This is the whole spine: it generates thirty
+synthetic statements, runs the four detectors, prints what it found and writes the dashboard
+export.
+
+```sh
+git clone https://github.com/9aditya9/wapsi && cd wapsi
+python3 -m venv .venv && . .venv/bin/activate
+python3 -m wapsi demo
+```
+
+The agent layer and the PDF reader need third-party packages: `requirements-agent.txt` and
+`requirements-pdf.txt`. Everything else is the standard library.
+
+## What it does not do
+
+- **It does not connect to a bank.** Statements are uploaded PDFs or generated fixtures. The
+  Account Aggregator flow is a mock.
+- **It does not send anything.** A complaint or an escalation is a draft a person approves. There
+  is no mail path and no bank API in this tree.
+- **It does not carry a model.** The agent layer needs an OpenAI-compatible endpoint in
+  `WAPSI_LLM_BASE_URL`. Without one, the reply reader falls back to its stub and the model column
+  of the eval is reported as not measured, which is what it says today.
+- **It is not a hosted service.** One user, one machine, SQLite or a local Postgres. Nothing runs
+  for you anywhere.
+- **No model in the money path.** Detection is deterministic code. The model reads replies and
+  drafts words; it never decides whether money is owed, and the eval column that measures it is
+  reported as not measured.
+- **It does not hold keys.** No secret management, no encryption at rest, no multi-tenancy.
+- **It is not production software.** Synthetic data only, and no support commitment.
+
+The table below is the reason to trust the rest of this page. Six held-out statements the tool had
+never seen: zero issues found, because the parser refused every one of them. The six of six in the
+last row is a regression check written with the answers in hand, and the row says so itself. A repo
+that only shows its good numbers is not worth reading.
+
+Every number below comes from those fixtures, and where a number is a run on this machine rather
+than something reproducible from the repo, the row says so.
+
 ## What the tests say
 
 | Measurement | Result |
@@ -766,3 +806,7 @@ Nothing in this tree exists yet.
 - Not legal or financial advice.
 - Not affiliated with RBI, NPCI or any bank.
 - The user sends or approves every message. The agent does not file or send anything on its own.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
