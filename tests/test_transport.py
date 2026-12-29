@@ -46,6 +46,7 @@ class FakeOpenCode:
         self.mode = mode          # "json", "html" (a 200 that is not an API) or "auth"
         self.calls: list[tuple[str, str]] = []
         self.bodies: list[tuple[str, object]] = []
+        self.last_prompt = ""
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
 
@@ -97,9 +98,16 @@ class FakeOpenCode:
                 if self.path == "/doc" and fake.version == 1:
                     return self._send(200, {"openapi": "3.1.0"})
                 if fake.version == 2 and self.path == "/api/session/session-1/message":
-                    return self._send(200, {"data": [{"role": "assistant",
-                                                      "content": [{"type": "text",
-                                                                   "text": fake.answer}]}]})
+                    # The shape the real service returns: the user's message, the assistant's
+                    # answer, then an "idle" record - none of them carrying a "role".
+                    answer = fake.last_prompt if fake.mode == "echo" else fake.answer
+                    return self._send(200, {"data": [
+                        {"id": "msg_1", "type": "user",
+                         "content": [{"type": "text", "text": fake.last_prompt}]},
+                        {"id": "msg_2", "type": "assistant",
+                         "content": [{"type": "text", "text": answer}]},
+                        {"id": "msg_3", "type": "idle"},
+                    ]})
                 return self._send(404)
 
             def do_POST(self):
@@ -119,6 +127,7 @@ class FakeOpenCode:
                 if fake.version == 2 and self.path == "/api/session/session-1/prompt":
                     if "text" not in (fake.bodies[-1][1] or {}):
                         return self._send(400, {"error": 'Missing key at ["text"]'})
+                    fake.last_prompt = fake.bodies[-1][1]["text"]
                     return self._send(200, {})
                 if fake.version == 2 and self.path == "/api/experimental/session/session-1/wait":
                     return self._send(200, {})
@@ -143,13 +152,28 @@ def test_version_1_sends_a_message_and_reads_the_text():
 def test_version_2_queues_then_waits_then_reads():
     with FakeOpenCode(2) as fake:
         chat = transport.OpenCodeChat(base_url=fake.url)
-        assert chat.invoke([("system", "s"), ("user", REPLY)]).content == ANSWER
+        answer = chat.invoke([("system", "s"), ("user", REPLY)]).content
+    assert answer == ANSWER
+    # The list also holds the user's own message and an "idle" record. Returning the question
+    # would be this client's most expensive bug: every "model" answer would be the prompt.
+    assert "authorised by you, so no compensation" not in answer
     paths = fake.paths()
     assert "/api/session/session-1/prompt" in paths
     assert "/api/experimental/session/session-1/wait" in paths
     assert ("DELETE", "/api/session/session-1") in fake.calls
     prompt = dict(fake.bodies)["/api/session/session-1/prompt"]
     assert set(prompt) == {"text"}, "v2 takes one text field and rejects unknown keys"
+
+
+def test_an_answer_that_is_the_question_is_a_client_failure():
+    with FakeOpenCode(2, mode="echo") as fake:
+        chat = transport.OpenCodeChat(base_url=fake.url)
+        try:
+            chat.invoke([("system", "s"), ("user", REPLY)])
+        except transport.TransportError as error:
+            assert "echoed the question" in str(error)
+        else:
+            raise AssertionError("a question handed back was accepted as an answer")
 
 
 def test_a_200_that_is_html_is_not_an_api():

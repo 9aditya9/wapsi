@@ -125,9 +125,10 @@ class OpenCodeChat:
         """Send a conversation and return the answer as text."""
         system, text = _split(messages)
         version = self.probe()
-        if version == 2:
-            return Reply(self._invoke_v2(system, text))
-        return Reply(self._invoke_v1(system, text))
+        answer = self._invoke_v2(system, text) if version == 2 else self._invoke_v1(system, text)
+        if _echoes(answer, text):
+            raise TransportError("the service echoed the question instead of answering it")
+        return Reply(answer)
 
     # -- version 1: no /api prefix, the message call waits for the answer -------
 
@@ -220,6 +221,16 @@ def _text_of(answer: Any) -> str:
     return text
 
 
+def _echoes(answer: str, question: str, window: int = 120) -> bool:
+    """True when the "answer" is the question handed back.
+
+    A service that returns the prompt is not answering, and a reader that scores it produces a
+    number about nothing. Checked on the client so every caller gets it, not only the eval.
+    """
+    head = " ".join(question.split())[:window]
+    return bool(head) and head in " ".join(answer.split())
+
+
 def _session_id(session: Any) -> str | None:
     """The new session's id, under the envelope the API actually uses.
 
@@ -261,8 +272,12 @@ def _last_assistant(messages: Any) -> str:
         if not isinstance(item, dict):
             continue
         info = item.get("info") if isinstance(item.get("info"), dict) else item
-        role = str(info.get("role") or item.get("role") or "").lower()
-        if role and "assistant" not in role:
+        # v2 messages carry "type": "assistant" and no role at all, and the list ends with
+        # records like "idle" that carry neither. Walking from the end and taking the first
+        # item with text therefore hands back the user's own question, which is exactly the
+        # bug this line prevents: only an assistant record counts.
+        role = str(info.get("role") or item.get("role") or item.get("type") or "").lower()
+        if role != "assistant":
             continue
         try:
             return _message_text(item)

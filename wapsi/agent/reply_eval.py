@@ -62,6 +62,9 @@ def run(reader) -> dict:
     # this is the number that says whether it is doing the work at all.
     fallbacks = {"read": 0, "decide": 0, "draft": 0}
     cases_with_fallback = 0
+    # A question handed back is not a low score, it is a broken client. Counted separately so
+    # it cannot hide inside an accuracy.
+    echoes = 0
 
     for case in reply_cases.CASES:
         instance = _awaiting_case()
@@ -123,6 +126,7 @@ def run(reader) -> dict:
             step = note.split(":", 1)[0].strip()
             if step in fallbacks:
                 fallbacks[step] += 1
+            echoes += "echoed the question" in note
         cases_with_fallback += bool(noted)
         if hasattr(reader, "fallbacks"):
             reader.fallbacks.clear()
@@ -150,6 +154,9 @@ def run(reader) -> dict:
         "fallbacks": {**fallbacks, "cases_with_any": cases_with_fallback,
                       "note": "times code replaced the reader's answer with the policy or the "
                               "stub's reading; zero for the stub by construction"},
+        "hard_failures": {"echoed_question": echoes,
+                          "note": "steps where the service returned the question instead of an "
+                                  "answer; a client failure, not a low score"},
         "answered_by_model": {"read": total - fallbacks["read"],
                               "decide": total - fallbacks["decide"],
                               "draft": max(0, drafts_needed - fallbacks["draft"]),
@@ -246,6 +253,10 @@ def main(with_model: bool = True) -> None:
         print(f"  draft  {steps['draft']['safe']}/{steps['draft']['needed']} safe, "
               f"{steps['draft']['states_owed_figure']}/{steps['draft']['needed']} state the owed figure")
         print(f"  whole  {reader['whole_path']['passed']}/{reader['whole_path']['total']}")
+        hard = reader["hard_failures"]["echoed_question"]
+        if hard:
+            print(f"  HARD FAILURE: the service echoed the question on {hard} steps; "
+                  "the numbers below are not a measurement of the model")
         rescue = reader["fallbacks"]
         print(f"  rescued by code: read {rescue['read']}, decide {rescue['decide']}, "
               f"draft {rescue['draft']} ({rescue['cases_with_any']} of {reader['cases']} replies)")
