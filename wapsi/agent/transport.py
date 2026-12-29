@@ -20,6 +20,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -34,6 +35,13 @@ OPENCODE_URLS = ("http://127.0.0.1:4096", "http://127.0.0.1:49374")
 # to answer, because a free tier queues. These are separate numbers on purpose.
 PROBE_TIMEOUT_S = 2.0
 CALL_TIMEOUT_S = float(os.getenv("WAPSI_OPENCODE_TIMEOUT_S", "180"))
+
+# How long to keep reading a session for an assistant answer, and how often to read it. The
+# service's own wait call returns in well under a second even when no answer exists yet, so the
+# read loop is what makes this client synchronous. A model slower than this deadline reads as
+# slow rather than absent, because the error names the deadline.
+POLL_DEADLINE_S = float(os.getenv("WAPSI_OPENCODE_POLL_S", "30"))
+POLL_INTERVAL_S = float(os.getenv("WAPSI_OPENCODE_POLL_INTERVAL_S", "0.5"))
 
 
 class TransportError(RuntimeError):
@@ -63,6 +71,11 @@ class OpenCodeChat:
     timeout_s: float = CALL_TIMEOUT_S
     version: int = 0
     title: str = "wapsi"
+    poll_deadline_s: float = POLL_DEADLINE_S
+    poll_interval_s: float = POLL_INTERVAL_S
+    # What the last read loop saw: how many reads, how long, and what the list held. Kept so a
+    # failure can be diagnosed from the error alone rather than by reproducing it.
+    last_poll: dict = field(default_factory=dict)
     name: str = field(default="opencode", init=False)
 
     # -- plumbing ---------------------------------------------------------------
@@ -164,32 +177,58 @@ class OpenCodeChat:
             if status >= 300:
                 raise TransportError(f"opencode v2 refused the prompt (HTTP {status})")
             # The prompt call returns when the message is queued, not when the agent has
-            # finished, so the wait call is what makes this a synchronous client. A server
-            # that does not have the wait route is polled instead of being given up on.
-            status, _ = self._request("POST", f"/api/experimental/session/{session_id}/wait",
-                                      {"timeout": int(self.timeout_s * 1000)})
-            if status >= 300:
-                return self._poll_v2(session_id)
-            status, messages = self._request("GET", f"/api/session/{session_id}/message")
-            if status >= 300 or not messages:
-                raise TransportError(f"opencode v2 has no answer to read (HTTP {status})")
-            return _last_assistant(messages)
+            # finished, and the wait call answers 204 in well under a second even when nothing
+            # has been produced yet: it acknowledges the queue, it does not block for the
+            # answer. So it is kept as a cheap hint and the read loop below is what makes this
+            # client synchronous, whatever wait returned.
+            self._request("POST", f"/api/experimental/session/{session_id}/wait",
+                          {"timeout": int(self.poll_deadline_s * 1000)}, timeout=PROBE_TIMEOUT_S)
+            return self._poll_v2(session_id)
         finally:
             self._request("DELETE", f"/api/session/{session_id}", timeout=PROBE_TIMEOUT_S)
 
     def _poll_v2(self, session_id: str) -> str:
-        import time
+        """Read the session until an assistant answer exists, or the deadline passes.
 
-        deadline = time.monotonic() + self.timeout_s
-        while time.monotonic() < deadline:
+        The failure names the deadline and says what the last read held, so a slow model is
+        distinguishable from a client that reads the wrong record.
+        """
+        started = time.monotonic()
+        deadline = started + self.poll_deadline_s
+        reads = 0
+        last_list: Any = None
+        while True:
+            reads += 1
             status, messages = self._request("GET", f"/api/session/{session_id}/message")
             if status < 300 and messages:
+                last_list = messages
+                problem = _provider_error(messages)
+                if problem:
+                    self.last_poll = {"reads": reads,
+                                      "seconds": round(time.monotonic() - started, 2),
+                                      "records": _record_count(messages),
+                                      "types": _record_types(messages)}
+                    raise TransportError(problem)
                 try:
-                    return _last_assistant(messages)
+                    text = _last_assistant(messages)
                 except TransportError:
-                    pass
-            time.sleep(1.0)
-        raise TransportError("opencode v2 queued the prompt and never finished it")
+                    text = ""
+                if text:
+                    self.last_poll = {"reads": reads,
+                                      "seconds": round(time.monotonic() - started, 2),
+                                      "records": _record_count(messages)}
+                    return text
+            if time.monotonic() >= deadline:
+                self.last_poll = {"reads": reads,
+                                  "seconds": round(time.monotonic() - started, 2),
+                                  "records": _record_count(last_list),
+                                  "types": _record_types(last_list)}
+                raise TransportError(
+                    f"no assistant answer within {self.poll_deadline_s:g}s "
+                    f"({reads} reads over {self.last_poll['seconds']}s); the last message list "
+                    f"held {self.last_poll['records']} records "
+                    f"({', '.join(self.last_poll['types']) or 'none'})")
+            time.sleep(self.poll_interval_s)
 
 
 def _split(messages: Iterable[Any]) -> tuple[str, str]:
@@ -219,6 +258,55 @@ def _text_of(answer: Any) -> str:
     if not text.strip():
         raise TransportError("opencode answered with no text")
     return text
+
+
+def _provider_error(messages: Any) -> str:
+    """The provider's own error, if the session holds one.
+
+    A session that ends with an error record is not a session with no answer yet, and a client
+    that cannot tell the two apart sends its reader hunting through message shapes while the
+    real message - a quota, a key, a model that does not exist - sits in the record it skipped.
+    """
+    for item in _record_list(messages):
+        if not isinstance(item, dict):
+            continue
+        for holder in (item, item.get("info"), item.get("data")):
+            if not isinstance(holder, dict):
+                continue
+            error = holder.get("error")
+            if isinstance(error, dict):
+                kind = str(error.get("type") or error.get("name") or "error")
+                message = " ".join(str(error.get("message") or "").split())[:300]
+                return f"the provider returned an error: {kind}: {message}".rstrip(": ")
+            if isinstance(error, str) and error.strip():
+                return f"the provider returned an error: {error.strip()[:300]}"
+            finish = str(holder.get("finish") or holder.get("finishReason") or "").lower()
+            if finish == "error":
+                return "the provider returned an error: finish=error, with no detail in the record"
+    return ""
+
+
+def _record_list(messages: Any) -> list:
+    if isinstance(messages, dict):
+        items = messages.get("data") or messages.get("messages") or []
+    else:
+        items = messages or []
+    if isinstance(items, dict):
+        items = items.get("data") or []
+    return items if isinstance(items, list) else []
+
+
+def _record_count(messages: Any) -> int:
+    return len(_record_list(messages))
+
+
+def _record_types(messages: Any) -> list[str]:
+    """The kinds of record in a message list, for an error message that says what was there."""
+    kinds: list[str] = []
+    for item in _record_list(messages)[:8]:
+        if isinstance(item, dict):
+            kinds.append(str(item.get("type") or item.get("role") or "unknown"))
+    return kinds
 
 
 def _echoes(answer: str, question: str, window: int = 120) -> bool:
@@ -262,13 +350,7 @@ def _message_text(item: dict) -> str:
 
 def _last_assistant(messages: Any) -> str:
     """The last assistant message's text, from a v2 message list under ``data``."""
-    if isinstance(messages, dict):
-        items = messages.get("data") or messages.get("messages") or []
-    else:
-        items = messages or []
-    if isinstance(items, dict):
-        items = items.get("data") or []
-    for item in reversed(items):
+    for item in reversed(_record_list(messages)):
         if not isinstance(item, dict):
             continue
         info = item.get("info") if isinstance(item.get("info"), dict) else item
@@ -283,6 +365,9 @@ def _last_assistant(messages: Any) -> str:
             return _message_text(item)
         except TransportError:
             continue
+    problem = _provider_error(messages)
+    if problem:
+        raise TransportError(problem)
     raise TransportError("opencode has no assistant text yet")
 
 

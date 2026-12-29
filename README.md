@@ -347,7 +347,17 @@ The first attempt to fill that column, on a machine with a local model running, 
 numbers that were the stub's: the client sent the wrong shapes to the local service, so no
 question ever reached a model and code replaced every answer. The shapes are fixed and covered
 by tests. Until the rerun lands, this column is not measured, and the eval's own note is
-computed from how often code replaced an answer so it cannot claim the model's work as its own. No judge is used anywhere here: every check
+computed from how often code replaced an answer so it cannot claim the model's work as its own.
+
+The second attempt, on 29 December 2026, got as far as a real model and then stopped on
+quota. A spot check on three of this eval's own replies answered two correctly, the miss a real
+judgement ("credited the full amount" read as a partial refund) rather than a parsing fault.
+The provider then returned `free usage limit reached` (status 429) on every call, because the
+afternoon's evaluation runs had spent the free tier. So the column is unmeasured because the
+quota ran out, not because the client failed, and the client's own defects from that afternoon -
+the wrong message shapes, a wait call that returns before the answer exists, and a reader that
+took the user's own message for the answer - are fixed and each has a test. Run this where the
+quota is fresh and the number will be real. No judge is used anywhere here: every check
 is code-checkable (label match, action match, guard on figures and citations), so no judge
 score appears and none is called calibrated.
 

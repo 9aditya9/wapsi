@@ -47,6 +47,7 @@ class FakeOpenCode:
         self.calls: list[tuple[str, str]] = []
         self.bodies: list[tuple[str, object]] = []
         self.last_prompt = ""
+        self.reads = 0
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
 
@@ -100,7 +101,24 @@ class FakeOpenCode:
                 if fake.version == 2 and self.path == "/api/session/session-1/message":
                     # The shape the real service returns: the user's message, the assistant's
                     # answer, then an "idle" record - none of them carrying a "role".
+                    fake.reads += 1
                     answer = fake.last_prompt if fake.mode == "echo" else fake.answer
+                    waiting = {"data": [
+                        {"id": "msg_1", "type": "user",
+                         "content": [{"type": "text", "text": fake.last_prompt}]},
+                        {"id": "msg_3", "type": "idle"}]}
+                    if fake.mode == "silent":
+                        return self._send(200, waiting)
+                    if fake.mode == "provider_error":
+                        return self._send(200, {"data": [
+                            {"id": "msg_1", "type": "user",
+                             "content": [{"type": "text", "text": fake.last_prompt}]},
+                            {"id": "msg_2", "type": "assistant", "finish": "error",
+                             "error": {"type": "ProviderError",
+                                       "message": "free usage limit reached (status 429)"}},
+                            {"id": "msg_3", "type": "idle"}]})
+                    if fake.mode == "slow" and fake.reads < 3:
+                        return self._send(200, waiting)
                     return self._send(200, {"data": [
                         {"id": "msg_1", "type": "user",
                          "content": [{"type": "text", "text": fake.last_prompt}]},
@@ -130,7 +148,8 @@ class FakeOpenCode:
                     fake.last_prompt = fake.bodies[-1][1]["text"]
                     return self._send(200, {})
                 if fake.version == 2 and self.path == "/api/experimental/session/session-1/wait":
-                    return self._send(200, {})
+                    # The real service answers 204, immediately, whether or not an answer exists.
+                    return self._send(204)
                 return self._send(404)
 
             def do_DELETE(self):
@@ -163,6 +182,43 @@ def test_version_2_queues_then_waits_then_reads():
     assert ("DELETE", "/api/session/session-1") in fake.calls
     prompt = dict(fake.bodies)["/api/session/session-1/prompt"]
     assert set(prompt) == {"text"}, "v2 takes one text field and rejects unknown keys"
+
+
+def test_a_fast_wait_does_not_end_the_read_loop():
+    with FakeOpenCode(2, mode="slow") as fake:
+        chat = transport.OpenCodeChat(base_url=fake.url, poll_interval_s=0.02)
+        answer = chat.invoke([("system", "s"), ("user", REPLY)]).content
+    assert answer == ANSWER
+    assert chat.last_poll["reads"] >= 3, "the loop must read again after a wait that returns early"
+    assert chat.last_poll["seconds"] >= 0
+
+
+def test_a_provider_error_is_surfaced_not_waited_out():
+    with FakeOpenCode(2, mode="provider_error") as fake:
+        chat = transport.OpenCodeChat(base_url=fake.url, poll_deadline_s=30, poll_interval_s=0.02)
+        try:
+            chat.invoke([("system", "s"), ("user", REPLY)])
+        except transport.TransportError as error:
+            text = str(error)
+            assert "free usage limit reached" in text, text
+            assert "429" in text, text
+            assert "ProviderError" in text, text
+        else:
+            raise AssertionError("a provider error was treated as a missing answer")
+    assert chat.last_poll["reads"] == 1, "an error is reported at once, not after the deadline"
+
+
+def test_a_model_that_never_answers_names_the_deadline():
+    with FakeOpenCode(2, mode="silent") as fake:
+        chat = transport.OpenCodeChat(base_url=fake.url, poll_deadline_s=0.3, poll_interval_s=0.02)
+        try:
+            chat.invoke([("system", "s"), ("user", REPLY)])
+        except transport.TransportError as error:
+            assert "within 0.3s" in str(error), str(error)
+            assert "idle" in str(error), "the error says what the list actually held"
+        else:
+            raise AssertionError("a session with no answer was accepted")
+    assert chat.last_poll["reads"] >= 2
 
 
 def test_an_answer_that_is_the_question_is_a_client_failure():
