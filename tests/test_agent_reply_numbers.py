@@ -47,4 +47,4 @@ def test_the_scores_that_are_pinned_are_the_ones_the_readme_quotes():
     assert f"| read: what the reply is | {steps['read']['passed']}/21" in readme
     assert f"| amount: read out of the reply by code | {steps['amount']['passed']}/21" in readme
     assert f"| all three at once | {committed['whole_path']['passed']}/21" in readme
-    assert "not measured: no model endpoint configured" in readme
+    assert "not measured: no model endpoint is reachable" in readme

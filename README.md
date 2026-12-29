@@ -299,8 +299,18 @@ the machine spec, the per-label confusion, and the latency of each step:
 The two misses are the deterministic reader's own limits and they are left in rather than
 tuned away: "stands reversed" with no amount is a partial refund in the core's vocabulary,
 and "does not disclose any deficiency" is not in its refusal words. The model column says
-**not measured: no model endpoint configured**, because this repository bundles no model;
-set `WAPSI_LLM_BASE_URL` and rerun to fill it. No judge is used anywhere here: every check
+**not measured: no model endpoint is reachable**, because this repository bundles no model. A
+model is reached one of two ways, checked in that order: `OPENAI_API_KEY` (with
+`WAPSI_LLM_BASE_URL` for any OpenAI-compatible endpoint), or OpenCode's own local service,
+called through OpenCode's own HTTP API so the request is OpenCode's and its free tier covers it,
+with no token stored here. When neither is there the stub answers; when a model stops answering
+mid-case the reader falls back to the stub and records it rather than stalling the case.
+
+The first attempt to fill that column, on a machine with a local model running, produced
+numbers that were the stub's: the client sent the wrong shapes to the local service, so no
+question ever reached a model and code replaced every answer. The shapes are fixed and covered
+by tests. Until the rerun lands, this column is not measured, and the eval's own note is
+computed from how often code replaced an answer so it cannot claim the model's work as its own. No judge is used anywhere here: every check
 is code-checkable (label match, action match, guard on figures and citations), so no judge
 score appears and none is called calibrated.
 

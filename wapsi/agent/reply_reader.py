@@ -741,15 +741,36 @@ class ModelReplyReader:
         self.name = f"model:{name}" if name else "model"
         self.retries = retries
         self.fallbacks: list[str] = []
+        self.transport_failures = 0
+        # What the model actually answered, in order, so an eval can report it instead of
+        # assuming the model did the work.
+        self.answers: list[dict] = []
 
-    def _ask(self, prompt: str) -> str:
+    def _unavailable(self, step: str, fallback, error: Exception):
+        """Degrade to the stub instead of stalling the case.
+
+        A model that is not there - a free service busy, a queue full, a socket that never
+        opened - is a normal condition, not an exception the case machine should die of. The
+        stub answers, the fallback is recorded, and the caller can count it.
+        """
+        self.transport_failures += 1
+        self.fallbacks.append(f"{step}: the model did not answer "
+                              f"({type(error).__name__}: {error}); used the stub's answer")
+        return fallback
+
+    def _ask(self, prompt: str, step: str = "") -> str:
         reply = self.model.invoke([("system", SYSTEM), ("user", prompt)])
         content = getattr(reply, "content", reply)
-        return content if isinstance(content, str) else str(content)
+        text = content if isinstance(content, str) else str(content)
+        self.answers.append({"step": step, "answer": text[:2000]})
+        return text
 
     def read(self, facts: CaseFacts, reply: str) -> Reading:
         labels = "\n".join(f"- {kind}: {KIND_HELP[kind]}" for kind in KINDS)
-        answer = self._ask(READ_PROMPT.format(reply=reply, labels=labels))
+        try:
+            answer = self._ask(READ_PROMPT.format(reply=reply, labels=labels), "read")
+        except Exception as error:
+            return self._unavailable("read", stub_reading(facts, reply, self.name), error)
         data = _json_object(answer)
         kind = str(data.get("kind", "")).strip().casefold()
         quote = str(data.get("quote", "")).strip()
@@ -773,7 +794,10 @@ class ModelReplyReader:
             self.fallbacks.append("decide: no action is allowed, used the policy")
             return Step(fallback.action, fallback.events, fallback.reason, self.name)
         prompt = decide_prompt(facts, reading, allowed, reply)
-        data = _json_object(self._ask(prompt))
+        try:
+            data = _json_object(self._ask(prompt, "decide"))
+        except Exception as error:
+            return self._unavailable("decide", fallback, error)
         action = str(data.get("action", "")).strip().casefold()
         reason = " ".join(str(data.get("reason", "")).split())[:300]
         if action not in allowed:
@@ -795,14 +819,18 @@ class ModelReplyReader:
             kind=kind, figures=json.dumps(facts.figures, indent=2),
             history="\n".join(f"- {line}" for line in facts.history) or "none",
             reply=reply[:1500])
-        text = self._ask(prompt).strip()
-        checks = check_draft(text, facts)
-        attempt = 0
-        while not checks["passed"] and attempt < self.retries:
-            attempt += 1
-            self.fallbacks.append(f"draft: refused once ({checks['failure']})")
-            text = self._ask(prompt + f"\n\nThe previous draft was refused: {checks['failure']}. "
-                                       "Rewrite it without that error.").strip()
+        try:
+            text = self._ask(prompt, "draft").strip()
             checks = check_draft(text, facts)
+            attempt = 0
+            while not checks["passed"] and attempt < self.retries:
+                attempt += 1
+                self.fallbacks.append(f"draft: refused once ({checks['failure']})")
+                text = self._ask(prompt + f"\n\nThe previous draft was refused: {checks['failure']}. "
+                                           "Rewrite it without that error.", "draft").strip()
+                checks = check_draft(text, facts)
+        except Exception as error:
+            return self._unavailable(
+                "draft", StubReplyReader().draft(facts, reply, reading, step), error)
         return Draft(text, kind, failed=not checks["passed"], failure=checks["failure"],
                      checks=checks)

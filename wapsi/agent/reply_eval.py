@@ -114,8 +114,11 @@ def run(reader) -> dict:
             "state_after": instance.state.value,
             "chain_verifies": instance.verify(),
             "fallbacks": list(getattr(reader, "fallbacks", [])),
+            "model_answers": list(getattr(reader, "answers", [])),
         })
         noted = list(getattr(reader, "fallbacks", []))
+        if hasattr(reader, "answers"):
+            reader.answers.clear()
         for note in noted:
             step = note.split(":", 1)[0].strip()
             if step in fallbacks:
@@ -147,6 +150,12 @@ def run(reader) -> dict:
         "fallbacks": {**fallbacks, "cases_with_any": cases_with_fallback,
                       "note": "times code replaced the reader's answer with the policy or the "
                               "stub's reading; zero for the stub by construction"},
+        "answered_by_model": {"read": total - fallbacks["read"],
+                              "decide": total - fallbacks["decide"],
+                              "draft": max(0, drafts_needed - fallbacks["draft"]),
+                              "note": "steps whose answer came from the reader itself rather than "
+                                      "from code; the accuracies are the reader's only where this "
+                                      "counts the whole step"},
         "whole_path": {"passed": whole, "total": total,
                        "note": "all three steps at once; a product, not a new measurement"},
         "latency_ms": {step: {"p50": _percentile(values, 0.5), "p95": _percentile(values, 0.95),
@@ -169,15 +178,44 @@ def machine() -> dict:
 
 
 def model_reader():
-    """A model reader when an endpoint is configured, and the reason when it is not."""
-    base_url = os.getenv("WAPSI_LLM_BASE_URL", "")
-    if not base_url:
-        return None, ("not measured: no model endpoint configured (WAPSI_LLM_BASE_URL is unset); "
-                      "this repository bundles no model and this machine has none")
-    from wapsi.agent.config import ModelConfig
+    """A model reader when a model can be reached, and the reason when one cannot.
 
-    config = ModelConfig.from_env()
-    return ModelReplyReader(config.chat(), name=config.model), ""
+    The route is `transport.resolve()`: an OpenAI-compatible endpoint when OPENAI_API_KEY is
+    set, OpenCode's own local service when it is running, and nothing otherwise. The reason
+    is a sentence rather than a blank, because a missing number has to say why it is missing.
+    """
+    from wapsi.agent import transport
+
+    chat, note = transport.resolve()
+    if chat is None:
+        return None, note
+    return ModelReplyReader(chat, name=getattr(chat, "name", "model")), ""
+
+
+def model_note(reader_name: str, result: dict) -> str:
+    """What the model column actually measures, computed from the run rather than assumed.
+
+    A model can be attached and answer nothing that survives the checks: when code replaces
+    every answer, the accuracies below are the stub's, and saying "every score is this
+    model's own" would be false. The note is derived from the fallback counts so it cannot
+    drift from the numbers it sits beside.
+    """
+    rescue = result["fallbacks"]
+    cases = result["cases"]
+    replaced = rescue["read"] + rescue["decide"] + rescue["draft"]
+    tail = " No judge was used, so nothing here is a calibrated judgement."
+    if not replaced:
+        return (f"model run through {reader_name}; code replaced none of its answers, so every "
+                "score here is the model's own." + tail)
+    if rescue["cases_with_any"] >= cases:
+        return (f"model run through {reader_name}; code replaced an answer on all {cases} replies "
+                f"(read {rescue['read']}, decide {rescue['decide']}, draft {rescue['draft']}), so "
+                "these accuracies are the stub's and the model contributed latency only: this "
+                "column measures latency, not accuracy, until the cause is understood." + tail)
+    return (f"model run through {reader_name}; code replaced an answer on "
+            f"{rescue['cases_with_any']} of {cases} replies (read {rescue['read']}, decide "
+            f"{rescue['decide']}, draft {rescue['draft']}), so the accuracies are a mixture of the "
+            "model's answers and the stub's and neither alone." + tail)
 
 
 def main(with_model: bool = True) -> None:
@@ -186,9 +224,7 @@ def main(with_model: bool = True) -> None:
     if with_model:
         reader, why_not = model_reader()
         result["readers"]["model"] = run(reader) if reader else {"status": why_not}
-        result["model_note"] = why_not or (f"model run through {reader.name}; every score is this "
-                                           "model's own, and no judge was used, so nothing here "
-                                           "is a calibrated judgement")
+        result["model_note"] = why_not or model_note(reader.name, result["readers"]["model"])
     result["judge"] = ("none: every check is code-checkable (label match, action match, guard on "
                        "figures and citations). No judge score is reported, so none is uncalibrated")
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -213,6 +249,9 @@ def main(with_model: bool = True) -> None:
         rescue = reader["fallbacks"]
         print(f"  rescued by code: read {rescue['read']}, decide {rescue['decide']}, "
               f"draft {rescue['draft']} ({rescue['cases_with_any']} of {reader['cases']} replies)")
+        answered = reader["answered_by_model"]
+        print(f"  answered by the reader: read {answered['read']}, decide {answered['decide']}, "
+              f"draft {answered['draft']}")
         latency = reader["latency_ms"]
         print(f"  latency ms p50/p95: read {latency['read']['p50']}/{latency['read']['p95']}, "
               f"decide {latency['decide']['p50']}/{latency['decide']['p95']}, "

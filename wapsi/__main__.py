@@ -74,7 +74,16 @@ def reply_tour(args) -> None:
                          ("send", "agent"), ("record_sent", "agent")):
         case.apply(event, actor=actor, at=started)
     facts = facts_for(case, as_of, [f"complaint sent on {started.isoformat()}"])
-    graph = build_reply_graph(StubReplyReader())
+    reader = StubReplyReader()
+    if getattr(args, "model", False):
+        from .agent import transport
+        from .agent.reply_reader import ModelReplyReader
+
+        chat, note = transport.resolve()
+        print(f"model: {note}")
+        if chat is not None:
+            reader = ModelReplyReader(chat, name=getattr(chat, "name", "model"))
+    graph = build_reply_graph(reader)
     config = case_config(f"reply-cli-{args.row}")
     state = graph.invoke(initial_state(facts, args.reply), config)
     print(f"case {case.id} ({case.state.value}), reversal deadline {case.deadline.isoformat()}")
@@ -97,6 +106,8 @@ def reply_tour(args) -> None:
                                                 reader=step["reader"]), as_of)
     print(f"  applied {applied or 'nothing'}"
           + (f", refused {refused}" if refused else "") + f"; case is now {case.state.value}")
+    for line in getattr(reader, "fallbacks", []):
+        print(f"  fallback {line}")
 
 
 def main():
@@ -114,6 +125,9 @@ def main():
     tour_reply.add_argument("--as-of", required=True, help="YYYY-MM-DD")
     tour_reply.add_argument("--reply", required=True, help="the bank's reply, copied verbatim")
     tour_reply.add_argument("--approve", action="store_true", help="answer the approval gate with approve")
+    tour_reply.add_argument("--model", action="store_true",
+                            help="read this reply with a model when one is reachable (an OpenAI "
+                                 "key, or OpenCode's own local service); the stub answers otherwise")
     run = commands.add_parser("detect", help="show synthetic evidence leads as JSON")
     run.add_argument("statement", type=Path)
     run.add_argument("--policy", type=Path, required=True)
