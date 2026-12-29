@@ -52,6 +52,43 @@ that only shows its good numbers is not worth reading.
 Every number below comes from those fixtures, and where a number is a run on this machine rather
 than something reproducible from the repo, the row says so.
 
+## A model that invented a number, and what stopped it
+
+The draft step is the only place a model writes prose that could carry money, so code checks
+every figure in a draft against the figures it computed itself. The run below used a scripted
+stand-in for the model, not a real one, because no real model is reachable from the machine
+this was built on. The point is not the model; the point is what the guard did with it.
+
+The reply was a bank refusing the claim. The model read it, chose the next step, and wrote a
+draft:
+
+1. read: `{"kind": "rejected", "quote": "authorised by you"}`
+2. decide: `{"action": "escalate", "reason": "the bank refused the claim"}`
+3. draft: "We request Rs 99,000.00 as compensation for the failed payment."
+
+The guard refused that draft, and refused the retry, which invented the same figure and added
+a citation that does not exist:
+
+- untraceable amounts: 99000.00, when the case computes 1,100.00 of compensation on a 1,800.00 payment
+- wrong slot: the compensation sentence states 99,000.00 instead of 1,100.00 or 100.00
+- unsupported citations: clause101f, which retrieval never returned
+
+The case then stopped at the approval gate: nothing applied, nothing sent. That is the
+arrangement the rest of the design rests on. The model reads and drafts; code owns every
+figure; a draft that fails its checks is refused rather than handed to the model to correct.
+
+To watch it happen:
+
+```sh
+python3 -m wapsi reply --model --rail upi_transfer --row R0002 --amount 1800 \
+  --transaction-date 2026-11-02 --as-of 2026-11-14 \
+  --reply "The transaction was authorised by you, so no compensation is payable."
+```
+
+With a real model reachable, the words will differ. What should not differ is the refusal: a
+figure the guard cannot trace is refused whatever wrote it. With no model reachable at all, the
+command prints why and the stub answers instead, which is the other half of the same design.
+
 ## What the tests say
 
 | Measurement | Result |
