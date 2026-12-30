@@ -745,6 +745,13 @@ class ModelReplyReader:
         # What the model actually answered, in order, so an eval can report it instead of
         # assuming the model did the work.
         self.answers: list[dict] = []
+        # Why each answer was replaced, as a code rather than a sentence: an eval that has to
+        # read prose to say which of three causes dominates reads nothing.
+        self.rejections: list[dict] = []
+
+    def _reject(self, step: str, code: str, detail: str) -> None:
+        """Record why an answer was replaced, in a form an eval can count."""
+        self.rejections.append({"step": step, "code": code, "detail": detail[:200]})
 
     def _unavailable(self, step: str, fallback, error: Exception):
         """Degrade to the stub instead of stalling the case.
@@ -754,6 +761,8 @@ class ModelReplyReader:
         stub answers, the fallback is recorded, and the caller can count it.
         """
         self.transport_failures += 1
+        self._reject(step, "echo" if "echoed the question" in str(error) else "transport",
+                     f"{type(error).__name__}: {error}")
         self.fallbacks.append(f"{step}: the model did not answer "
                               f"({type(error).__name__}: {error}); used the stub's answer")
         return fallback
@@ -775,6 +784,7 @@ class ModelReplyReader:
         kind = str(data.get("kind", "")).strip().casefold()
         quote = str(data.get("quote", "")).strip()
         if kind not in KINDS:
+            self._reject("read", "not-a-label", kind or "no label in the answer")
             fallback = stub_reading(facts, reply, self.name)
             self.fallbacks.append(f"read: {kind or 'no label'} is not a label, "
                                   f"used the stub's {fallback.kind}")
@@ -791,6 +801,10 @@ class ModelReplyReader:
         allowed = allowed_actions(facts, reading)
         fallback = policy_step(reading, facts)
         if not allowed:
+            # No model is asked here: the policy answers before a prompt is built. Labelled
+            # as the harness's own decision so a count of "answers the model gave" never
+            # includes a step the model was never shown.
+            self._reject("decide", "harness-no-action", "the case allows no action, so no prompt is sent")
             self.fallbacks.append("decide: no action is allowed, used the policy")
             return Step(fallback.action, fallback.events, fallback.reason, self.name)
         prompt = decide_prompt(facts, reading, allowed, reply)
@@ -801,6 +815,7 @@ class ModelReplyReader:
         action = str(data.get("action", "")).strip().casefold()
         reason = " ".join(str(data.get("reason", "")).split())[:300]
         if action not in allowed:
+            self._reject("decide", "action-not-allowed", action or "no action in the answer")
             self.fallbacks.append(f"decide: {action or 'no action'} is not allowed here, "
                                   f"used {fallback.action}")
             return Step(fallback.action, fallback.events, fallback.reason, self.name)

@@ -65,6 +65,7 @@ def run(reader) -> dict:
     # A question handed back is not a low score, it is a broken client. Counted separately so
     # it cannot hide inside an accuracy.
     echoes = 0
+    rejections: dict[str, int] = {}
 
     for case in reply_cases.CASES:
         instance = _awaiting_case()
@@ -118,10 +119,16 @@ def run(reader) -> dict:
             "chain_verifies": instance.verify(),
             "fallbacks": list(getattr(reader, "fallbacks", [])),
             "model_answers": list(getattr(reader, "answers", [])),
+            "rejections": list(getattr(reader, "rejections", [])),
         })
         noted = list(getattr(reader, "fallbacks", []))
+        for rejection in getattr(reader, "rejections", []):
+            key = f"{rejection['step']}:{rejection['code']}"
+            rejections[key] = rejections.get(key, 0) + 1
         if hasattr(reader, "answers"):
             reader.answers.clear()
+        if hasattr(reader, "rejections"):
+            reader.rejections.clear()
         for note in noted:
             step = note.split(":", 1)[0].strip()
             if step in fallbacks:
@@ -154,6 +161,13 @@ def run(reader) -> dict:
         "fallbacks": {**fallbacks, "cases_with_any": cases_with_fallback,
                       "note": "times code replaced the reader's answer with the policy or the "
                               "stub's reading; zero for the stub by construction"},
+        "rejections": {**rejections,
+                       "note": "why each answer was replaced, by step and cause: transport means "
+                               "the call failed, echo means the question came back, not-a-label "
+                               "means the answer was outside the six labels, action-not-allowed "
+                               "means it chose an action this case does not allow, and "
+                               "harness-no-action means no model was asked at all - that last one "
+                               "is the harness's decision and not a model answer replaced"},
         "hard_failures": {"echoed_question": echoes,
                           "note": "steps where the service returned the question instead of an "
                                   "answer; a client failure, not a low score"},
@@ -253,6 +267,10 @@ def main(with_model: bool = True) -> None:
         print(f"  draft  {steps['draft']['safe']}/{steps['draft']['needed']} safe, "
               f"{steps['draft']['states_owed_figure']}/{steps['draft']['needed']} state the owed figure")
         print(f"  whole  {reader['whole_path']['passed']}/{reader['whole_path']['total']}")
+        causes = {key: value for key, value in reader["rejections"].items() if key != "note"}
+        if causes:
+            print("  why answers were replaced: " + ", ".join(f"{key} {value}"
+                                                              for key, value in sorted(causes.items())))
         hard = reader["hard_failures"]["echoed_question"]
         if hard:
             print(f"  HARD FAILURE: the service echoed the question on {hard} steps; "
