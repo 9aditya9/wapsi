@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date
 
 from wapsi import cases
-from wapsi.agent.reply_reader import ModelReplyReader, facts_for
+from wapsi.agent.reply_reader import ModelReplyReader, Reading, facts_for
 
 DAY = date(2026, 11, 2)
 LATE = date(2026, 11, 14)
@@ -57,6 +57,21 @@ def test_an_action_this_case_forbids_is_counted_as_not_allowed():
     reading = reader.read(fact, REPLY)
     reader.decide(fact, REPLY, reading)
     assert codes(reader) == ["action-not-allowed"]
+
+
+def test_a_step_with_no_allowed_action_is_counted_as_the_harness_and_asks_no_model():
+    """The one cause where the model is never called: the policy answers before a prompt exists."""
+    case = cases.Case(id="case-0001-R0002", kind="upi_transfer", row_id="R0002",
+                      amount_paise=180000, deadline=cases.deadline_for("upi_transfer", DAY))
+    case.state = cases.State.SENT          # a reply cannot land here: nothing is allowed yet
+    fact = facts_for(case, LATE, [])
+    model = Scripted('{"action": "escalate", "reason": "x"}')
+    reader = ModelReplyReader(model)
+    reading = Reading(kind="rejected", amount_paise=None, quote="", reader="model")
+    step = reader.decide(fact, REPLY, reading)
+    assert step.action in ("escalate", "ask_user", "wait", "read_by_person", "claim_settled")
+    assert codes(reader) == ["harness-no-action"]
+    assert model.seen == 0, "the model must not be asked when the case allows no action"
 
 
 def test_a_call_that_fails_is_counted_as_transport():
