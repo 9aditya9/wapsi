@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
@@ -48,7 +49,9 @@ class FakeOpenCode:
         self.bodies: list[tuple[str, object]] = []
         self.last_prompt = ""
         self.reads = 0
+        self.started = time.monotonic()
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
+        self.server.daemon_threads = True
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
 
     @property
@@ -109,6 +112,8 @@ class FakeOpenCode:
                         {"id": "msg_3", "type": "idle"}]}
                     if fake.mode == "silent":
                         return self._send(200, waiting)
+                    if fake.mode == "slow_answer" and time.monotonic() - fake.started < 5:
+                        return self._send(200, waiting)
                     if fake.mode == "provider_error":
                         return self._send(200, {"data": [
                             {"id": "msg_1", "type": "user",
@@ -129,6 +134,8 @@ class FakeOpenCode:
                 return self._send(404)
 
             def do_POST(self):
+                if fake.mode == "slow_wait" and self.path.endswith("/wait"):
+                    time.sleep(5)
                 length = int(self.headers.get("Content-Length") or 0)
                 raw = self.rfile.read(length)
                 try:
@@ -154,6 +161,8 @@ class FakeOpenCode:
 
             def do_DELETE(self):
                 fake.calls.append(("DELETE", self.path))
+                if fake.mode == "slow_delete":
+                    time.sleep(5)
                 return self._send(200, True)
 
         return Handler
@@ -182,6 +191,44 @@ def test_version_2_queues_then_waits_then_reads():
     assert ("DELETE", "/api/session/session-1") in fake.calls
     prompt = dict(fake.bodies)["/api/session/session-1/prompt"]
     assert set(prompt) == {"text"}, "v2 takes one text field and rejects unknown keys"
+
+
+def test_the_poll_keeps_reading_until_the_answer_appears():
+    """Coverage for the read loop: it keeps reading while the session has no answer.
+
+    This one also passes on the code before the timeout fix, because the fake slows the read
+    rather than the wait call. It is here so the loop's behaviour is pinned; the test that
+    pins the fix is the wait-exceeds-cap one below.
+    """
+    with FakeOpenCode(2, mode="slow_answer") as fake:
+        chat = transport.OpenCodeChat(base_url=fake.url, poll_interval_s=0.05)
+        started = time.monotonic()
+        answer = chat.invoke([("system", "s"), ("user", REPLY)]).content
+        elapsed = time.monotonic() - started
+    assert answer == ANSWER
+    assert elapsed >= 4.5, f"the call returned in {elapsed:.1f}s, so it gave up before the answer"
+
+
+def test_a_slow_cleanup_does_not_discard_the_answer():
+    """The session DELETE runs in a finally block, so its failure used to replace the answer."""
+    with FakeOpenCode(2, mode="slow_delete") as fake:
+        chat = transport.OpenCodeChat(base_url=fake.url, poll_interval_s=0.02)
+        started = time.monotonic()
+        answer = chat.invoke([("system", "s"), ("user", REPLY)]).content
+        elapsed = time.monotonic() - started
+    assert answer == ANSWER, "cleanup threw away an answer the client already had"
+    assert elapsed < 4.5, f"the call waited {elapsed:.1f}s for cleanup"
+
+
+def test_a_wait_call_that_exceeds_its_cap_does_not_abort_the_call():
+    """The wait call is capped at two seconds; hitting that cap must not fail the model call."""
+    with FakeOpenCode(2, mode="slow_wait") as fake:
+        chat = transport.OpenCodeChat(base_url=fake.url, poll_interval_s=0.02)
+        started = time.monotonic()
+        answer = chat.invoke([("system", "s"), ("user", REPLY)]).content
+        elapsed = time.monotonic() - started
+    assert answer == ANSWER
+    assert elapsed < 5, "the call waited for the whole wait call instead of polling"
 
 
 def test_a_fast_wait_does_not_end_the_read_loop():

@@ -349,17 +349,23 @@ question ever reached a model and code replaced every answer. The shapes are fix
 by tests. Until the rerun lands, this column is not measured, and the eval's own note is
 computed from how often code replaced an answer so it cannot claim the model's work as its own.
 
-The second attempt, on 29 December 2026, got as far as a real model and then stopped on
-quota. A spot check on three of this eval's own replies answered two correctly, the miss a real
-judgement ("credited the full amount" read as a partial refund) rather than a parsing fault.
-The provider then returned `free usage limit reached` (status 429) on every call, because the
-afternoon's evaluation runs had spent the free tier. So the column is unmeasured because the
-quota ran out, not because the client failed, and the client's own defects from that afternoon -
-the wrong message shapes, a wait call that returns before the answer exists, and a reader that
-took the user's own message for the answer - are fixed and each has a test. Run this where the
-quota is fresh and the number will be real. No judge is used anywhere here: every check
-is code-checkable (label match, action match, guard on figures and citations), so no judge
-score appears and none is called calibrated.
+The second attempt, on 30 December 2026, reached a real model and still did not produce a
+measurement, for a reason worth recording. All 44 replacements in that run were transport
+failures, not refused answers: 8 reads timed out and 5 hit the free limit, 15 decisions timed
+out and 5 hit the limit, 8 drafts timed out and 3 hit it. Not one answer was rejected as
+off-vocabulary. The model answered 8 reads and 1 decision before the quota bit, and everything
+after that in the block is the stub. A spot check on three of this eval's own replies, taken
+before the quota went, answered two correctly, the miss a real judgement ("credited the full
+amount" read as a partial refund) rather than a parsing fault.
+
+A full run is 53 calls and the free tier cannot complete one, so any number measured on that
+route would be partial and not repeatable. This column therefore stays not measured rather than
+carrying a score that would mislead a reader about what the model did.
+
+Two defects that run exposed are fixed and tested: a wait call capped at two seconds could abort
+a whole model call, so a slow model was recorded as absent; and a provider error was reported as
+a missing answer instead of being surfaced with its own message. What would fill this column is
+a route that can complete 53 calls in one run.
 
 #### Running it, from the command line
 

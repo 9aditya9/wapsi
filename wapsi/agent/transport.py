@@ -96,7 +96,9 @@ class OpenCodeChat:
         except urllib.error.HTTPError as error:
             return error.code, None
         except (urllib.error.URLError, TimeoutError, OSError) as error:
-            raise TransportError(f"{self.base_url} did not answer: {error}") from error
+            limit = timeout or self.timeout_s
+            raise TransportError(f"{self.base_url} did not answer within {limit:g}s: "
+                                 f"{error}") from error
         try:
             return status, (json.loads(raw) if raw.strip() else None)
         except ValueError:
@@ -159,7 +161,7 @@ class OpenCodeChat:
                 raise TransportError(f"opencode v1 refused the message (HTTP {status})")
             return _text_of(answer)
         finally:
-            self._request("DELETE", f"/session/{session_id}", timeout=PROBE_TIMEOUT_S)
+            self._close(session_id, "")
 
     # -- version 2: /api prefix, the prompt call queues and the wait call blocks -
 
@@ -181,11 +183,32 @@ class OpenCodeChat:
             # has been produced yet: it acknowledges the queue, it does not block for the
             # answer. So it is kept as a cheap hint and the read loop below is what makes this
             # client synchronous, whatever wait returned.
-            self._request("POST", f"/api/experimental/session/{session_id}/wait",
-                          {"timeout": int(self.poll_deadline_s * 1000)}, timeout=PROBE_TIMEOUT_S)
+            try:
+                self._request("POST", f"/api/experimental/session/{session_id}/wait",
+                              {"timeout": int(self.poll_deadline_s * 1000)},
+                              timeout=PROBE_TIMEOUT_S)
+            except TransportError:
+                # A wait call that is slow, or absent, is not a failure. It is a hint; the read
+                # loop below is what waits for the answer, and it has its own deadline. Capping
+                # this call at two seconds and letting it abort the whole model call is how a
+                # slow-but-fine model got recorded as absent.
+                pass
             return self._poll_v2(session_id)
         finally:
-            self._request("DELETE", f"/api/session/{session_id}", timeout=PROBE_TIMEOUT_S)
+            self._close(session_id, "/api")
+
+    def _close(self, session_id: str, prefix: str) -> None:
+        """Delete the session, and never let cleanup destroy an answer already in hand.
+
+        Cleanup runs in a finally block, so anything it raises replaces the return value: a
+        server that is slow to delete turned a completed model call into "did not answer".
+        A failed delete costs a stale session on the service, which is cheaper than losing the
+        text the model produced.
+        """
+        try:
+            self._request("DELETE", f"{prefix}/session/{session_id}", timeout=PROBE_TIMEOUT_S)
+        except TransportError:
+            pass
 
     def _poll_v2(self, session_id: str) -> str:
         """Read the session until an assistant answer exists, or the deadline passes.
