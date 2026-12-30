@@ -87,6 +87,8 @@ class FakeOpenCode:
 
             def do_GET(self):
                 fake.calls.append(("GET", self.path))
+                if fake.mode == "slow_probe":
+                    time.sleep(3)
                 if fake.mode == "auth":
                     return self._send(401, {"error": "unauthorized"})
                 if fake.mode == "html":
@@ -288,6 +290,19 @@ def test_a_200_that_is_html_is_not_an_api():
             assert "not an OpenCode server" in str(error)
         else:
             raise AssertionError("an HTML page was accepted as an API")
+
+
+def test_a_slow_server_is_not_reported_as_the_wrong_kind_of_server():
+    with FakeOpenCode(2, mode="slow_probe") as fake:
+        chat = transport.OpenCodeChat(base_url=fake.url)
+        try:
+            chat.probe()
+        except transport.TransportError as error:
+            text = str(error)
+            assert "did not answer within" in text, text
+            assert "is not an OpenCode server" not in text, "a slow server is not the wrong kind"
+        else:
+            raise AssertionError("a probe that timed out was read as an answer")
 
 
 def test_a_server_that_wants_a_password_says_so():

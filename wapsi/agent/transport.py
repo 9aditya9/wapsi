@@ -116,10 +116,15 @@ class OpenCodeChat:
         if self.version:
             return self.version
         refused = False
+        slow = False
         for path, version in (("/api/info", 2), ("/doc", 1)):
             try:
                 status, payload = self._request("GET", path, timeout=PROBE_TIMEOUT_S)
-            except TransportError:
+            except TransportError as error:
+                # A probe that ran out of time says nothing about what the server is, so it is
+                # remembered rather than reported as "not an OpenCode server": a slow endpoint
+                # and the wrong endpoint need different fixes.
+                slow = slow or "did not answer within" in str(error)
                 continue
             if status in (401, 403):
                 refused = True
@@ -132,6 +137,10 @@ class OpenCodeChat:
             raise TransportError(
                 f"{self.base_url} is an OpenCode server that wants a password; set "
                 "OPENCODE_PASSWORD, or let it be read from OpenCode's own service record")
+        if slow:
+            raise TransportError(
+                f"{self.base_url} did not answer within {PROBE_TIMEOUT_S:g}s when asked what API "
+                "it speaks; a slow server is not the wrong kind of server")
         raise TransportError(f"{self.base_url} is not an OpenCode server")
 
     # -- the one public method --------------------------------------------------
