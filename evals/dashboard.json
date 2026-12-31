@@ -3,10 +3,84 @@
   "cases": [
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-035891c1cb-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01"
+        },
+        "draft_at": "2026-12-02",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-01 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-035891c1cb-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-035891c1cb-R0003, row R0003, 78.00 rupees.\nThe finding is a duplicate debit on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -39,10 +113,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-1a73495ffc-R0002, row R0002, 20.71 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05"
+        },
+        "draft_at": "2026-12-06",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-05 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-1a73495ffc-R0002, row R0002, 20.71 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-1a73495ffc-R0002, row R0002, 20.71 rupees.\nThe finding is a fee mismatch on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-05"
       },
       "complaint_deadline": "2026-12-05",
@@ -75,10 +223,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-1be352a8cb-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01"
+        },
+        "draft_at": "2026-12-02",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-01 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-1be352a8cb-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-1be352a8cb-R0003, row R0003, 78.00 rupees.\nThe finding is a duplicate debit on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -111,10 +333,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-1da426b702-R0002, row R0002, 23.51 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05"
+        },
+        "draft_at": "2026-12-06",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-05 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-1da426b702-R0002, row R0002, 23.51 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-1da426b702-R0002, row R0002, 23.51 rupees.\nThe finding is a fee mismatch on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-05"
       },
       "complaint_deadline": "2026-12-05",
@@ -147,10 +443,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-275d9c8f4c-R0002, row R0002, 22.11 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05"
+        },
+        "draft_at": "2026-12-06",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-05 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-275d9c8f4c-R0002, row R0002, 22.11 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-275d9c8f4c-R0002, row R0002, 22.11 rupees.\nThe finding is a fee mismatch on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-05"
       },
       "complaint_deadline": "2026-12-05",
@@ -302,10 +672,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-2cab0b1d78-R0002, row R0002, 32.06 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08"
+        },
+        "draft_at": "2026-12-09",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-08 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-2cab0b1d78-R0002, row R0002, 32.06 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-2cab0b1d78-R0002, row R0002, 32.06 rupees.\nThe finding is a unwanted autopay on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-08"
       },
       "complaint_deadline": "2026-12-08",
@@ -338,10 +782,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-3536b11e94-R0002, row R0002, 32.05 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08"
+        },
+        "draft_at": "2026-12-09",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-08 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-3536b11e94-R0002, row R0002, 32.05 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-3536b11e94-R0002, row R0002, 32.05 rupees.\nThe finding is a unwanted autopay on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-08"
       },
       "complaint_deadline": "2026-12-08",
@@ -374,10 +892,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-419bd71048-R0002, row R0002, 32.03 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08"
+        },
+        "draft_at": "2026-12-09",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-08 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-419bd71048-R0002, row R0002, 32.03 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-419bd71048-R0002, row R0002, 32.03 rupees.\nThe finding is a unwanted autopay on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-08"
       },
       "complaint_deadline": "2026-12-08",
@@ -410,10 +1002,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-41d46ab088-R0002, row R0002, 32.02 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08"
+        },
+        "draft_at": "2026-12-09",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-08 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-41d46ab088-R0002, row R0002, 32.02 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-41d46ab088-R0002, row R0002, 32.02 rupees.\nThe finding is a unwanted autopay on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-08"
       },
       "complaint_deadline": "2026-12-08",
@@ -679,10 +1345,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-658ad0b944-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01"
+        },
+        "draft_at": "2026-12-02",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-01 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-658ad0b944-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-658ad0b944-R0003, row R0003, 78.00 rupees.\nThe finding is a duplicate debit on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -829,10 +1569,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-81f30f3504-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01"
+        },
+        "draft_at": "2026-12-02",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-01 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-81f30f3504-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-81f30f3504-R0003, row R0003, 78.00 rupees.\nThe finding is a duplicate debit on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -865,10 +1679,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-8a6c315535-R0002, row R0002, 32.04 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08"
+        },
+        "draft_at": "2026-12-09",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-08 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-8a6c315535-R0002, row R0002, 32.04 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-8a6c315535-R0002, row R0002, 32.04 rupees.\nThe finding is a unwanted autopay on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-08"
       },
       "complaint_deadline": "2026-12-08",
@@ -901,10 +1789,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-9e6b54a9a9-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01"
+        },
+        "draft_at": "2026-12-02",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-01 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-9e6b54a9a9-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-9e6b54a9a9-R0003, row R0003, 78.00 rupees.\nThe finding is a duplicate debit on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -937,10 +1899,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-b34a472a14-R0002, row R0002, 20.01 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05"
+        },
+        "draft_at": "2026-12-06",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-05 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-b34a472a14-R0002, row R0002, 20.01 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-b34a472a14-R0002, row R0002, 20.01 rupees.\nThe finding is a fee mismatch on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-05"
       },
       "complaint_deadline": "2026-12-05",
@@ -973,10 +2009,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-ba9eebbe38-R0002, row R0002, 21.41 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05"
+        },
+        "draft_at": "2026-12-06",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-05 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-ba9eebbe38-R0002, row R0002, 21.41 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-ba9eebbe38-R0002, row R0002, 21.41 rupees.\nThe finding is a fee mismatch on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-05"
       },
       "complaint_deadline": "2026-12-05",
@@ -1009,10 +2119,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-df81b96b85-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01"
+        },
+        "draft_at": "2026-12-02",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-01 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-df81b96b85-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-df81b96b85-R0003, row R0003, 78.00 rupees.\nThe finding is a duplicate debit on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -1164,10 +2348,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-f4293c035b-R0002, row R0002, 22.81 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05"
+        },
+        "draft_at": "2026-12-06",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-05 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-f4293c035b-R0002, row R0002, 22.81 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-f4293c035b-R0002, row R0002, 22.81 rupees.\nThe finding is a fee mismatch on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-05"
       },
       "complaint_deadline": "2026-12-05",
@@ -1200,10 +2458,84 @@
     },
     {
       "agent": {
-        "action": "person_review",
-        "draft": null,
-        "draft_at": null,
-        "reason": "This finding has no TAT rule row, so the agent has no deadline to file against; it goes to a person",
+        "action": "wait",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation_silence",
+          "no_compensation_claimed": true,
+          "safe": true,
+          "states_owed_figure": false,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-f813937aeb-R0002, row R0002, 32.01 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08"
+        },
+        "draft_at": "2026-12-09",
+        "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-08 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-f813937aeb-R0002, row R0002, 32.01 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank_silence",
+              "safe": true,
+              "states_owed_figure": false,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-f813937aeb-R0002, row R0002, 32.01 rupees.\nThe finding is a unwanted autopay on the statement above; no RBI turnaround rule applies to it, so no compensation is claimed."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
         "waiting_until": "2026-12-08"
       },
       "complaint_deadline": "2026-12-08",

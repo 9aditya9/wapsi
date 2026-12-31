@@ -10,8 +10,8 @@ from tempfile import TemporaryDirectory
 from . import cases as case_machine
 from .__main__ import policy_from
 from .agent.reply_cases import CASES as LABELLED_REPLIES
-from .agent.reply_reader import (StubReplyReader, apply_outcome, check_draft, escalation_text,
-                                 facts_for, read_reply)
+from .agent.reply_reader import (StubReplyReader, apply_outcome, check_draft, check_silence_draft,
+                                 escalation_text, facts_for, read_reply, silence_escalation_text)
 from .cases import complaint_deadline_for
 from .detectors import detect, KINDS, pending
 from .fixtures import generate
@@ -35,7 +35,7 @@ def _sent_case(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadl
     return case
 
 
-def reply_branches(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadline: date,
+def reply_branches(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadline: date | None,
                    debit_date: date, cutoff: date, history: list[str]) -> list[dict]:
     """What the agent does with this case if the bank answers, for three real replies.
 
@@ -102,6 +102,40 @@ def agent_view(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadl
                       "failure": checks.get("failure") or ""},
             "replies": reply_branches(case_id=case_id, rail=rail, row_id=row_id,
                                       amount_paise=amount_paise, deadline=deadline,
+                                      debit_date=debit_date, cutoff=cutoff, history=history)}
+
+
+def silence_view(*, case_id: str, rail: str, row_id: str, amount_paise: int, debit_date: date,
+                 complaint_deadline: date, cutoff: date) -> dict:
+    """What the agent does next for a finding the TAT circular has no row for.
+
+    There is no compensation to compute and no rule id to cite, but the silence ground is still
+    the case's: the 30-day wait runs from the complaint whatever the finding is. So the agent
+    waits, then files a letter that asks for the amount back and claims nothing else.
+    """
+    case = _sent_case(case_id=case_id, rail=rail, row_id=row_id, amount_paise=amount_paise,
+                      deadline=None, debit_date=debit_date)
+    history = [f"complaint sent on {debit_date.isoformat()}"]
+    facts = facts_for(case, cutoff, history)
+    text = silence_escalation_text(facts)
+    checks = check_silence_draft(text, facts)
+    escalate_now = cutoff > complaint_deadline
+    return {"state": case.state.value,
+            "reason": ("the entity's 30 days from the complaint have run out"
+                       if escalate_now else
+                       "no TAT rule covers this finding, so no compensation is claimed; the "
+                       f"entity still has until {complaint_deadline.isoformat()} to answer"),
+            "action": "escalate" if escalate_now else "wait",
+            "waiting_until": str(complaint_deadline),
+            "draft_at": str(complaint_deadline + timedelta(days=1)),
+            "draft": {"kind": "escalation_silence", "text": text, "safe": bool(checks["passed"]),
+                      "figures_traced": checks["figures_traced"],
+                      "citations_resolved": checks["citations_resolved"],
+                      "states_owed_figure": False,
+                      "no_compensation_claimed": checks["no_compensation_claimed"],
+                      "failure": checks["failure"]},
+            "replies": reply_branches(case_id=case_id, rail=rail, row_id=row_id,
+                                      amount_paise=amount_paise, deadline=None,
                                       debit_date=debit_date, cutoff=cutoff, history=history)}
 
 
@@ -185,15 +219,10 @@ def evaluate(directory: Path):
                                    amount_paise=debit.amount_paise, deadline=lead.deadline,
                                    debit_date=debit.date, complaint_deadline=complaint_deadline,
                                    cutoff=cutoff)
-                        if lead.deadline else {
-                            # A duplicate, a fee or an autopay finding has no row in the TAT
-                            # circular, so there is no deadline to draft an escalation against.
-                            # The honest state is that a person looks at it, not a draft with a
-                            # rule id that does not cover it.
-                            "action": "person_review", "waiting_until": str(complaint_deadline),
-                            "draft_at": None, "draft": None,
-                            "reason": "This finding has no TAT rule row, so the agent has no "
-                                      "deadline to file against; it goes to a person"}))}
+                        if lead.deadline else
+                        silence_view(case_id=case_id, rail=lead.kind, row_id=lead.row_id,
+                                     amount_paise=debit.amount_paise, debit_date=debit.date,
+                                     complaint_deadline=complaint_deadline, cutoff=cutoff)))}
             cases.append(case)
     for kind, row in stats.items():
         tp = row["tp"]

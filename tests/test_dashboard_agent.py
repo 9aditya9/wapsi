@@ -102,3 +102,66 @@ def test_the_committed_export_carries_branches_for_every_case_that_has_a_draft_p
     assert with_draft, "the export should have cases the agent drafts for"
     for case in with_draft:
         assert len(case["agent"]["replies"]) == 3, f"{case['id']} is missing the reply branches"
+
+
+# --- findings with no TAT row ----------------------------------------------------
+# A duplicate debit, a fee mismatch and an unwanted autopay have no row in the TAT circular, so
+# there is no compensation to claim and no rule id to cite. The silence ground is still theirs:
+# the 30-day wait runs from the complaint whatever the finding. Before this, the export sent all
+# eighteen of them to "a person looks at it" and the agent did nothing.
+
+from wapsi.agent.reply_reader import check_silence_draft, silence_escalation_text
+from wapsi.evaluate import silence_view
+
+
+def silence(cutoff: date) -> dict:
+    return silence_view(case_id="case-0002-R0003", rail="duplicate_debit", row_id="R0003",
+                        amount_paise=7800, debit_date=date(2026, 11, 1),
+                        complaint_deadline=date(2026, 12, 1), cutoff=cutoff)
+
+
+def test_a_finding_with_no_rule_row_waits_and_then_files_on_silence():
+    waiting = silence(date(2026, 11, 13))
+    assert waiting["action"] == "wait"
+    assert waiting["waiting_until"] == "2026-12-01"
+    assert waiting["draft_at"] == "2026-12-02"
+    assert waiting["draft"]["kind"] == "escalation_silence"
+    assert waiting["draft"]["safe"] is True
+    assert "78.00" in waiting["draft"]["text"]
+    assert silence(date(2026, 12, 5))["action"] == "escalate"
+
+
+def test_the_silence_letter_claims_no_compensation_and_cites_no_rule():
+    text = silence(date(2026, 11, 13))["draft"]["text"]
+    for banned in ("RBI-TAT", "annex", "per day", "a day"):
+        assert banned not in text, f"a finding with no TAT row must not claim {banned!r}"
+    checks = silence(date(2026, 11, 13))["draft"]
+    assert checks["no_compensation_claimed"] is True
+    assert checks["figures_traced"] is True
+
+
+def test_the_silence_guard_refuses_a_letter_it_should():
+    """A guard that cannot fail is decoration: both of these are the letter, made wrong."""
+    from wapsi import cases
+    from wapsi.agent.reply_reader import facts_for
+    machine = cases.Case(id="case-0002-R0003", kind="duplicate_debit", row_id="R0003",
+                         amount_paise=7800, deadline=None)
+    for event, actor in (("draft_ready", "agent"), ("approve", "user"),
+                         ("send", "agent"), ("record_sent", "agent")):
+        machine.apply(event, actor=actor, at=date(2026, 11, 1))
+    facts = facts_for(machine, date(2026, 11, 13), ["complaint sent on 2026-11-01"])
+    second_amount = silence_escalation_text(facts) + "\nA further Rs 9,999.00 is also due."
+    assert check_silence_draft(second_amount, facts)["passed"] is False
+    claim = silence_escalation_text(facts) + "\nCompensation of 3,000.00 rupees is claimed."
+    checks = check_silence_draft(claim, facts)
+    assert checks["passed"] is False and checks["no_compensation_claimed"] is False
+
+
+def test_no_open_case_in_the_export_is_left_to_a_person_without_a_reason():
+    data = json.loads(EXPORT.read_text(encoding="utf-8"))
+    open_cases = [case for case in data["cases"] if case["open"]]
+    assert open_cases
+    for case in open_cases:
+        assert case["agent"]["action"] in {"wait", "escalate"}, \
+            f"{case['id']} is still handed to a person although the silence ground is its own"
+        assert case["agent"]["draft"]["safe"] is True, f"{case['id']} drafts something the guard refuses"

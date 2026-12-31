@@ -144,7 +144,7 @@ class CaseFacts:
     @property
     def late(self) -> bool:
         """The reversal deadline has passed: the day after it, not the day itself."""
-        return self.as_of > self.deadline
+        return self.deadline is not None and self.as_of > self.deadline
 
     @property
     def reply_window_closed(self) -> bool:
@@ -257,6 +257,24 @@ def figures_for(case: cases.Case, as_of: date) -> dict[str, Any]:
 
 
 def facts_for(case: cases.Case, as_of: date, history: list[str] | None = None) -> CaseFacts:
+    """Every figure a reader may state, or none of them for a finding with no TAT row.
+
+    A duplicate debit, a fee mismatch and an unwanted autopay have no row in the circular, so
+    there is no rule id, no deadline and no compensation to compute. The rest of the case still
+    exists - the amount, the complaint, the 30-day wait - so the facts are built with the rule
+    fields empty rather than raising a KeyError the caller cannot act on.
+    """
+    if cases.rule_days(case.kind) == 0:
+        return CaseFacts(
+            case_id=case.id, rail=case.kind, row_id=case.row_id,
+            amount_paise=case.amount_paise, deadline=case.deadline, state=case.state.value,
+            as_of=as_of, history=tuple(history or ()),
+            figures={"case_id": case.id, "rail": case.kind, "row_id": case.row_id,
+                     "rule_id": None, "annex_row": None, "deadline": None, "days_late": 0,
+                     "daily_compensation_rupees": None, "amount_paise": int(case.amount_paise),
+                     "owed_paise": 0, "owed_rupees": "0.00",
+                     "already_paid_paise": int(case.refunded_paise)},
+            complaint_deadline=case.complaint_deadline)
     return CaseFacts(
         case_id=case.id,
         rail=case.kind,
@@ -573,6 +591,79 @@ def reply_to_bank_text(facts: CaseFacts) -> str:
     ])
 
 
+# A claim of compensation is money the case has not computed: the letter for a finding with no
+# TAT row may say that nothing is claimed, and may not put a figure next to the word.
+_COMPENSATION_CLAIM = re.compile(r"(?:compensation|owed|payable)[^.\n]{0,40}?(?:rs|inr|₹|\d)", re.I)
+
+
+def silence_escalation_text(facts: CaseFacts) -> str:
+    """The letter for a finding with no TAT row, filed because the entity went silent.
+
+    It states the amount that went missing and the day the 30-day wait ran out, and it claims
+    no compensation, because the circular has no row that would produce one. The figure is the
+    case's own, so the guard can trace it.
+    """
+    closed = facts.complaint_deadline or facts.as_of
+    lines = [
+        "DRAFT, not sent. Requires the user's approval before it goes anywhere.",
+        f"Case {facts.case_id}, row {facts.row_id}, {_rupees(facts.amount_paise)} rupees.",
+        "No RBI turnaround rule covers this finding, so no compensation is claimed here.",
+        f"The complaint reached the entity and its thirty-day window closed on {closed.isoformat()}.",
+        "The request: the Ombudsman directs the entity to return the amount stated above.",
+    ]
+    if facts.history:
+        lines.append("History:")
+        lines.extend(f"  - {line}" for line in facts.history)
+    return "\n".join(lines)
+
+
+def silence_reply_text(facts: CaseFacts) -> str:
+    """The reply to a bank that asked for documents, for a finding with no TAT row."""
+    return "\n".join([
+        "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.",
+        f"Case {facts.case_id}, row {facts.row_id}, {_rupees(facts.amount_paise)} rupees.",
+        f"The finding is a {facts.rail.replace('_', ' ')} on the statement above; no RBI "
+        "turnaround rule applies to it, so no compensation is claimed.",
+    ])
+
+
+def check_silence_draft(text: str, facts: CaseFacts) -> dict[str, Any]:
+    """What code can prove about the no-rule letter: the amount, the ids, the dates, no claim.
+
+    `check_draft` cannot do this job: it is built around a rule row's figures, and this letter
+    has none. It is a smaller check rather than a looser one - the only money allowed is the
+    case's own amount, the only date is the day the window closed, and any figure next to the
+    word compensation is refused, because nothing computed one.
+    """
+    allowed_money = {guard.normalise(_rupees(facts.amount_paise))}
+    money = [amount for amount in guard.amounts_in(text) if amount not in allowed_money]
+    ids = [token for token in _DRAFT_ID.findall(text or "")
+           if token not in {facts.case_id, facts.row_id}]
+    allowed_dates = set(dates_in("\n".join(facts.history)))
+    if facts.complaint_deadline:
+        allowed_dates.add(facts.complaint_deadline.isoformat())
+    dates = [day for day in dates_in(text) if day not in allowed_dates]
+    citations = guard.unresolved_citations(text, [])
+    claims = bool(_COMPENSATION_CLAIM.search(text or ""))
+    offenders = {"money": money, "citations": citations, "ids": ids, "dates": dates,
+                 "compensation": [text] if claims else []}
+    parts = []
+    if money:
+        parts.append("untraceable amounts: " + ", ".join(money))
+    if citations:
+        parts.append("unsupported citations: " + ", ".join(citations))
+    if ids:
+        parts.append("identifiers that are not this case: " + ", ".join(ids))
+    if dates:
+        parts.append("dates that are not the complaint or the window close: " + ", ".join(dates))
+    if claims:
+        parts.append("a compensation claim, which no rule row supports")
+    return {"passed": not any(offenders.values()), "figures_traced": not money,
+            "citations_resolved": not citations, "identifiers_ok": not ids,
+            "dates_ok": not dates, "no_compensation_claimed": not claims,
+            "offenders": offenders, "failure": "; ".join(parts)}
+
+
 def stub_reading(facts: CaseFacts, reply: str, reader: str = "stub") -> Reading:
     """The code answer for one reply: the label, the quote and the amount.
 
@@ -613,6 +704,14 @@ class StubReplyReader:
         kind = DRAFT_FOR.get(step.action)
         if kind is None:
             return Draft("", "none", checks={"draft_needed": False})
+        if facts.figures.get("rule_id") is None:
+            # No TAT row: nothing to compute compensation from, so the letter asks for the
+            # amount and claims nothing else. Checked by the guard that fits it.
+            text = (silence_escalation_text(facts) if kind == "escalation"
+                    else silence_reply_text(facts))
+            checks = check_silence_draft(text, facts)
+            return Draft(text, f"{kind}_silence", failed=not checks["passed"],
+                         failure=checks["failure"], checks=checks)
         text = escalation_text(facts) if kind == "escalation" else reply_to_bank_text(facts)
         checks = check_draft(text, facts)
         return Draft(text, kind, failed=not checks["passed"], failure=checks["failure"],

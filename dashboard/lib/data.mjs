@@ -40,7 +40,9 @@ export function validateDataset(input) {
           !(agent.draft === null ||
             (boundedText(agent.draft.text) && typeof agent.draft.safe === 'boolean' &&
              [agent.draft.figures_traced, agent.draft.citations_resolved, agent.draft.states_owed_figure]
-               .every(value => typeof value === 'boolean')))) {
+               .every(value => typeof value === 'boolean') &&
+             (agent.draft.no_compensation_claimed === undefined ||
+              typeof agent.draft.no_compensation_claimed === 'boolean')))) {
         throw new Error(`Invalid agent view in the synthetic evidence export: ${row.id}`);
       }
       // The reply half of the loop. A branch the page cannot fully render is refused here rather
@@ -55,7 +57,9 @@ export function validateDataset(input) {
               (boundedText(branch.draft.text) && label(branch.draft.kind) &&
                typeof branch.draft.safe === 'boolean' &&
                [branch.draft.figures_traced, branch.draft.citations_resolved,
-                branch.draft.states_owed_figure].every(value => typeof value === 'boolean')))))) {
+                branch.draft.states_owed_figure].every(value => typeof value === 'boolean') &&
+               (branch.draft.no_compensation_claimed === undefined ||
+                typeof branch.draft.no_compensation_claimed === 'boolean')))))) {
         throw new Error(`Invalid reply branch in the synthetic evidence export: ${row.id}`);
       }
     }

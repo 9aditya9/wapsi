@@ -12,6 +12,12 @@ const ACTED = {
   claim_settled: 'Treats the claim as settled', read_by_person: 'Sends it to a person',
 };
 const words = value => String(value ?? '').replaceAll('_', ' ');
+// The draft's internal name is not a sentence: say what the letter is instead of printing
+// "escalation_silence" at a reader.
+const DRAFT_WORDS = {
+  escalation: 'an escalation letter', escalation_silence: 'an escalation letter, no compensation',
+  reply_to_bank: 'a reply to the bank', reply_to_bank_silence: 'a reply to the bank',
+};
 
 // The other half of the loop: the case page used to show only what happens if the bank stays
 // silent. These are the reader's own answers for three replies banks actually send, run against
@@ -31,7 +37,8 @@ function ReplyBranches({ branches }) {
           {branch.state_after !== branch.state_before &&
             <small>case moves to {words(branch.state_after)}</small>}
           {branch.draft &&
-            <small>{words(branch.draft.kind)}, guard {branch.draft.safe ? 'passed' : 'refused'}</small>}
+            <small>{DRAFT_WORDS[branch.draft.kind] || words(branch.draft.kind)},
+              guard {branch.draft.safe ? 'passed' : 'refused'}</small>}
         </span>
       </li>)}
     </ul>
@@ -59,7 +66,11 @@ function AgentNext({ agent, chosen }) {
         <div className="checks">
           {check('figures traced', agent.draft.figures_traced)}
           {check('citations resolved', agent.draft.citations_resolved)}
-          {check('states the owed figure', agent.draft.states_owed_figure)}
+          {/* A finding with no TAT row has no owed figure to state, and a chip claiming one
+              would be the page asserting something the letter does not say. */}
+          {agent.draft.kind === 'escalation_silence'
+            ? check('no compensation claimed', agent.draft.no_compensation_claimed)
+            : check('states the owed figure', agent.draft.states_owed_figure)}
           <span className="chip quiet">not sent, a person approves</span>
         </div>
         <ReplyBranches branches={agent.replies} />
