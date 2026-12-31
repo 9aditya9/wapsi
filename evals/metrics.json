@@ -6,7 +6,7 @@
       "fp": 0,
       "precision": 1.0,
       "recall": 1.0,
-      "tp": 6
+      "tp": 7
     },
     "duplicate_debit": {
       "fn": 0,
@@ -37,9 +37,9 @@
   },
   "pending_claims": 30,
   "redaction": {
-    "markers_absent_after_parse": 132,
-    "markers_planted": 132
+    "markers_absent_after_parse": 136,
+    "markers_planted": 136
   },
-  "statements": 30,
+  "statements": 31,
   "synthetic": true
 }

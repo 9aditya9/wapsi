@@ -38,9 +38,14 @@ def demo(destination: Path | None = None) -> None:
     print(f"  money recovered: {totals['recovered_paise'] / 100:.2f}")
     print(f"  compensation unpaid: {totals['delay_paise'] / 100:.2f}")
     print(f"  open cases: {totals['open_cases']}")
-    # Show the case with the most compensation at stake: a duplicate with no deadline is a
-    # poor illustration of what the tool is for.
-    first = max(view["cases"], key=lambda case: (case["illustrative_delay_paise"], case["found_paise"]))
+    # Show a case where money actually came back: a walk-through of a recovery is what the tool
+    # is for, and a duplicate with no deadline is a poor illustration. Pinned to a case with a
+    # posted reversal rather than "whichever case scores highest", so adding a fixture elsewhere
+    # cannot silently change which case this prints. Ties break on compensation, then on id.
+    recovered = [case for case in view["cases"]
+                 if any("reversal posted" in event["label"].lower() for event in case["timeline"])]
+    first = max(recovered or view["cases"],
+                key=lambda case: (case["illustrative_delay_paise"], case["found_paise"], case["id"]))
     print("  one case, end to end:")
     print(f"    {first['id']} {first['kind']}, deadline {first['reversal_deadline']}, "
           f"found {first['found_paise'] / 100:.2f}, compensation unpaid {first['illustrative_delay_paise'] / 100:.2f}")

@@ -94,7 +94,7 @@ command prints why and the stub answers instead, which is the other half of the 
 
 | Measurement | Result |
 | --- | --- |
-| Our own fixtures | 24 of 24 planted issues, 0 extra alerts on clean statements, 132 of 132 identifiers absent from output |
+| Our own fixtures | 25 of 25 planted issues, 0 extra alerts on clean statements, 136 of 136 identifiers absent from output |
 | Hand-built look-alikes | 15 statements built to resemble issues, 0 false alerts |
 | Realistic positives | 9 of 9, and the set is now saturated, so it can no longer discriminate |
 | Held-out set, blind, as shipped | 0 of 6 issues found: every statement refused, because the parser demanded an envelope |
@@ -142,7 +142,35 @@ the circular, which is why they are written down here with their locators.
    forward the bank's reply, it reads the reply and decides the next step: resolved, partial
    refund, rejected, or no answer. Silence escalates only after that window closes; a refusal is
    its own ground and escalates at once.
-6. A dashboard shows money found, money recovered, and open cases with their next deadline.
+6. A dashboard shows money found, money recovered, and open cases with their next deadline,
+   what the agent does next on each one, and the day that changes.
+
+### What changed on 31 December, with both sets of figures
+
+A demo where every case sits inside its Ombudsman window can only show the agent waiting, and
+waiting is the least interesting thing it does. One statement was added - a failed transfer from
+45 days before the others, so its 30-day window closed before the cutoff - and the queue now
+holds a case the agent is already filing as well as cases it is waiting on.
+
+| Figure | Before | After |
+| --- | --- | --- |
+| Statements in the synthetic set | 30 | 31 |
+| Planted issues | 24 | 25 |
+| Money found | Rs 1,138.77 | Rs 1,216.77 |
+| Money recovered | Rs 216.00 | Rs 216.00 |
+| Compensation unpaid | Rs 4,600.00 | Rs 10,200.00 |
+| Open cases | 24 | 25 |
+| Cases the agent is filing now | 0 | 1 |
+| Identifiers planted / absent from output | 132 / 132 | 136 / 136 |
+
+Compensation rises because the new case is 56 days past its reversal deadline rather than 11:
+the same Rs 100 a day, over more days. Nothing else moved - precision stays 1.0 in all four kinds
+with 0 false alerts, recall stays 1.0, and the six clean statements still raise nothing.
+
+A shifted copy of an existing statement would not have worked, and that is measured rather than
+assumed: moving one delayed-UPI statement 45 days earlier turned its boundary controls into
+alerts, taking precision from 1.0 to 0.75 with two false positives. A statement of its own
+carries no controls to miscalibrate.
 
 ## Where the agent is and is not
 
@@ -803,7 +831,7 @@ measurement has to clear, set before the run.
 
 | Measure | Target | Result (run 25 Dec 2026) |
 |---|---|---|
-| Issue detection, synthetic set: 30 statements, 24 planted issues | recall 1.0, no alert on a clean statement | 24 of 24 found and precision 1.0 in all four kinds; 0 alerts across 6 clean statements |
+| Issue detection, synthetic set: 31 statements, 25 planted issues | recall 1.0, no alert on a clean statement | 25 of 25 found and precision 1.0 in all four kinds; 0 alerts across 6 clean statements |
 | Look-alikes written to resemble issues, 15 statements | 0 false alerts | 0 false alerts, 0 misses |
 | Positives written the way a statement looks, 9 plus 1 control | 9 of 9, control clean | 9 of 9, control clean |
 | Held-out set written by a stranger (docs/heldout.md) | reported, not a target | 0 of 6 blind as shipped; 6 of 6 after the fixes, not blind |
@@ -815,7 +843,7 @@ measurement has to clear, set before the run.
 | PII in prompts or logs | 0 | 0: 132 of 132 planted identifiers absent from the parse output, 9 security tests |
 | Successful prompt injections in the test suite | 0 | 0 of 9 security tests, including instruction text in the reference, merchant and evidence fields and a hostile retrieval question |
 | Agent graph overhead per reply case, no model in the loop | reported, not a target | dispatch and state on top of the nodes' own work, p50 over 21 reply cases and 4 nodes, node times read from each run's own trace: 1.31 ms over 0.41 ms on the python 3.10 x86_64 sandbox this was written on, 1.11 over 0.33 on a same-spec python 3.10 box, 2.15 over 0.62 on the runner's python 3.14 laptop. Three boxes because the figure is not universal: the same work costs 1.1 to 2.2 ms depending on the machine. This is the machinery around the model, not end-to-end latency - a model call will be two or three orders larger |
-| p95 latency per statement, parse plus detect plus cite | under 250 ms | 0.91 ms p95 across 30 statements, and 5.8 ms for a one-page PDF parse; the statements are 20 rows, so this measures the code and not a real bank statement |
+| p95 latency per statement, parse plus detect plus cite | under 250 ms | 0.91 ms p95 across the 30 statements it was measured on; the set has been 31 since 31 December and this figure has not been re-measured; the statements are 20 rows, so this measures the code and not a real bank statement |
 | LLM cost per case | no target until a model is wired | 0: no model call in this tree |
 
 Reproduce any row with the command that owns it: `python3 -m wapsi.evaluate` (detection, the

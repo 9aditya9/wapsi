@@ -78,6 +78,34 @@ def fixture(index: int, kind: str) -> tuple[str, list[dict[str, str]]]:
     return out.getvalue(), labels
 
 
+# A statement from before the others, so the demo contains a case whose Ombudsman window has
+# already closed at the cutoff. Without it every case sits inside its window and the dashboard
+# can only describe an escalation instead of showing one.
+#
+# It is a statement of its own rather than a shifted copy of an existing one, and that is
+# measured, not assumed: moving one delayed-UPI statement 45 days earlier turned its boundary
+# controls into alerts - precision fell from 1.0 to 0.75 with two false positives - because those
+# controls are calibrated against the cutoff. A separate statement leaves the rest of the set
+# exactly as it was, and this one carries no controls to miscalibrate.
+PAST_WINDOW_DAY = DAY - timedelta(days=45)
+
+
+def past_window_statement() -> tuple[str, list[dict[str, str]]]:
+    """One failed transfer from 45 days before DAY: its 30-day window closed before the cutoff."""
+    key = "R0001"
+    row = [key, PAST_WINDOW_DAY.isoformat(), "debit", "upi_transfer", "failed", "7800",
+           "DEMO-PAST-WINDOW", "SHOP_LABS", "", "", "", "yes", "beneficiary_not_credited",
+           "fixture-person@synthetic"]
+    out = io.StringIO()
+    out.write(f"{BANNER}\nHolder: Synthetic Person\nAccount: SYNTHETIC-000-20\n")
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(HEADER)
+    out.write(f"Coverage: {PAST_WINDOW_DAY} to {CUTOFF}\n")
+    writer.writerow(row)
+    out.write("END OF SYNTHETIC STATEMENT\n")
+    return out.getvalue(), [{"kind": "delayed_upi", "row_id": key}]
+
+
 def make_pdf(text: str) -> bytes:
     """Render this fixture as a single fixed-layout PDF with selectable text."""
     def escape(line: str) -> str:
@@ -113,6 +141,9 @@ def generate(destination: Path, *, copies: int = 6) -> Path:
             if i == 0:
                 (destination / f"{stem}.pdf").write_bytes(make_pdf(text))
             records.append({"file": f"{stem}.txt", "group": group, "labels": labels})
+    text, labels = past_window_statement()
+    (destination / "past-window-000.txt").write_text(text, encoding="ascii")
+    records.append({"file": "past-window-000.txt", "group": "delayed_upi", "labels": labels})
     manifest = destination / "labels.json"
     manifest.write_text(json.dumps({"as_of": CUTOFF.isoformat(), "tariffs": TARIFFS,
                                     "unwanted": UNWANTED, "statements": records}, indent=2) + "\n")

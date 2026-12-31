@@ -2612,6 +2612,129 @@
     },
     {
       "agent": {
+        "action": "escalate",
+        "draft": {
+          "citations_resolved": true,
+          "failure": "",
+          "figures_traced": true,
+          "kind": "escalation",
+          "safe": true,
+          "states_owed_figure": true,
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-f7df10d200-R0001, row R0001, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4A, annex 4(a).\nReversal deadline: 2026-09-18. Days late: 56.\nCompensation claimed at 100.00 rupees per day of delay: 5,600.00 rupees.\nHistory:\n  - complaint sent on 2026-09-17"
+        },
+        "draft_at": "2026-11-13",
+        "reason": "the entity's 30 days from the complaint have run out",
+        "replies": [
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-f7df10d200-R0001, row R0001, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4A, annex 4(a).\nReversal deadline: 2026-09-18. Days late: 56.\nCompensation claimed at 100.00 rupees per day of delay: 5,600.00 rupees.\nHistory:\n  - complaint sent on 2026-09-17"
+            },
+            "events": [
+              "deadline_passed"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "no decision has arrived within the Ombudsman window (30 days from the complaint, clause 10(1)(f))",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-f7df10d200-R0001, row R0001, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4A, annex 4(a).\nReversal deadline: 2026-09-18. Days late: 56.\nCompensation claimed at 100.00 rupees per day of delay: 5,600.00 rupees.\nHistory:\n  - complaint sent on 2026-09-17"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-f7df10d200-R0001, row R0001, 78.00 rupees.\nThe claim rests on RBI-TAT-UPI-4A, annex 4(a); the reversal was due by 2026-09-18.\nCompensation owed at 100.00 rupees a day for 56 day(s): 5,600.00 rupees."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
+        "state": "awaiting_reply",
+        "then": null,
+        "waiting_until": "2026-10-17"
+      },
+      "complaint_deadline": "2026-10-17",
+      "found_paise": 7800,
+      "id": "case-f7df10d200-R0001",
+      "illustrative_delay_paise": 560000,
+      "kind": "delayed_upi",
+      "next_checkpoint": {
+        "date": "2026-10-17",
+        "what": "Escalate to the Ombudsman if no reply has arrived by this date"
+      },
+      "next_review": "2026-11-14",
+      "open": true,
+      "recovered_paise": 0,
+      "reversal_deadline": "2026-09-18",
+      "rule": "RBI-TAT-UPI-4A",
+      "summary": "Synthetic evidence indicates a late or outstanding reversal; recipient and outstanding compensation are not established.",
+      "timeline": [
+        {
+          "date": "2026-09-17",
+          "label": "Debit recorded",
+          "row": "R0001"
+        },
+        {
+          "date": "2026-09-18",
+          "label": "RBI reversal deadline in fixture",
+          "row": "R0001"
+        },
+        {
+          "date": "2026-11-13",
+          "label": "Evidence flagged by detector",
+          "row": "R0001"
+        }
+      ]
+    },
+    {
+      "agent": {
         "action": "wait",
         "draft": {
           "citations_resolved": true,
@@ -2857,9 +2980,9 @@
   "schema_version": 1,
   "synthetic": true,
   "totals": {
-    "delay_paise": 460000,
-    "found_paise": 113877,
-    "open_cases": 24,
+    "delay_paise": 1020000,
+    "found_paise": 121677,
+    "open_cases": 25,
     "recovered_paise": 21600
   }
 }

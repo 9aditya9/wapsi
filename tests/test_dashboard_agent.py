@@ -176,7 +176,9 @@ def test_no_open_case_in_the_export_is_left_to_a_person_without_a_reason():
 
 def test_every_open_case_carries_the_day_its_waiting_ends():
     data = json.loads(EXPORT.read_text(encoding="utf-8"))
-    open_cases = [case for case in data["cases"] if case["open"]]
+    # A case that is already filing has no waiting left to describe, so this is about the ones
+    # still inside their window.
+    open_cases = [case for case in data["cases"] if case["open"] and case["agent"]["action"] == "wait"]
     assert open_cases
     for case in open_cases:
         then = case["agent"]["then"]
@@ -201,3 +203,17 @@ def test_the_escalation_lands_the_day_after_the_window_and_not_on_it():
         machine.apply("deadline_passed", actor="clock", at=date(2026, 12, 1))
     machine.apply("deadline_passed", actor="clock", at=date(2026, 12, 2))
     assert machine.state.value == "escalation_drafted"
+
+
+def test_the_queue_holds_both_a_case_that_is_filing_and_one_that_is_waiting():
+    """The demo exists to show the difference, so the export has to contain both."""
+    data = json.loads(EXPORT.read_text(encoding="utf-8"))
+    open_cases = [case for case in data["cases"] if case["open"]]
+    filing = [case for case in open_cases if case["agent"]["action"] == "escalate"]
+    waiting = [case for case in open_cases if case["agent"]["action"] == "wait"]
+    assert filing, "no case in the export is filing, so the page cannot show an escalation"
+    assert waiting, "every case is past its window, which is the opposite problem"
+    for case in filing:
+        assert case["agent"]["then"] is None, "a case already filing has no waiting left to describe"
+        assert case["complaint_deadline"] < data["as_of"], \
+            f"{case['id']} files before its window has closed"

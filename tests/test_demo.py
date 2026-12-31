@@ -14,18 +14,20 @@ class Demo(unittest.TestCase):
         self.output = buffer.getvalue()
 
     def test_it_reports_the_planted_and_clean_numbers(self):
-        self.assertIn("planted issues found: 24 of 24", self.output)
+        self.assertIn("planted issues found: 25 of 25", self.output)
         self.assertIn("alerts on clean statements: 0 across 6", self.output)
-        self.assertIn("identifiers absent from output: 132 of 132", self.output)
+        self.assertIn("identifiers absent from output: 136 of 136", self.output)
 
     def test_it_reports_money_in_rupees(self):
-        self.assertIn("money found: 1138.77", self.output)
-        self.assertIn("compensation unpaid: 4600.00", self.output)
-        self.assertIn("open cases: 24", self.output)
+        self.assertIn("money found: 1216.77", self.output)
+        self.assertIn("compensation unpaid: 10200.00", self.output)
+        self.assertIn("open cases: 25", self.output)
 
     def test_it_walks_one_case_with_its_timeline(self):
         self.assertIn("one case, end to end:", self.output)
         self.assertIn("RBI reversal deadline in fixture", self.output)
+        # The walk-through stays on a case where money came back, so adding a fixture elsewhere
+        # cannot change which case the demo prints.
         self.assertIn("Linked reversal posted", self.output)
 
     def test_it_says_which_claims_are_not_late_yet(self):

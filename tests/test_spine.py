@@ -131,6 +131,8 @@ class Spine(unittest.TestCase):
         with TemporaryDirectory() as directory:
             target = Path(directory) / "fixture"
             path = generate(target, copies=2)
-            self.assertEqual(len(json.loads(path.read_text())["statements"]), 10)
+            # Five groups of two, plus the past-window statement that gives the demo a case
+            # whose Ombudsman window has already closed at the cutoff.
+            self.assertEqual(len(json.loads(path.read_text())["statements"]), 11)
             with self.assertRaises(FileExistsError):
                 generate(target)
