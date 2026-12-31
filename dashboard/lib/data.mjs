@@ -27,6 +27,19 @@ export function validateDataset(input) {
         row.timeline.some(event => !event || !dateLike(event.date) || !boundedText(event.label) || !boundedText(event.row))) {
       throw new Error('Invalid case in the synthetic evidence export.');
     }
+    const agent = row.agent;
+    if (agent !== null && agent !== undefined) {
+      // The agent block is computed by the same code the CLI runs; the page refuses a shape it
+      // cannot render rather than showing half of one.
+      if (!['wait', 'escalate', 'person_review'].includes(agent.action) ||
+          !dateLike(agent.waiting_until) || !boundedText(agent.reason) ||
+          !(agent.draft === null ||
+            (boundedText(agent.draft.text) && typeof agent.draft.safe === 'boolean' &&
+             [agent.draft.figures_traced, agent.draft.citations_resolved, agent.draft.states_owed_figure]
+               .every(value => typeof value === 'boolean')))) {
+        throw new Error(`Invalid agent view in the synthetic evidence export: ${row.id}`);
+      }
+    }
     found.add(row.id);
     totals.found_paise += row.found_paise;
     totals.recovered_paise += row.recovered_paise;

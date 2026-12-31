@@ -7,11 +7,50 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from . import cases as case_machine
 from .__main__ import policy_from
+from .agent.reply_reader import check_draft, escalation_text, facts_for
 from .cases import complaint_deadline_for
 from .detectors import detect, KINDS, pending
 from .fixtures import generate
 from .statement import load_statement
+
+
+def agent_view(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadline: date,
+               debit_date: date, complaint_deadline: date, cutoff: date) -> dict:
+    """What the agent would do next for this case, computed by the same code the CLI runs.
+
+    An open case has no reply to read, so the decision is the clock's: wait while the entity
+    still has its thirty days, escalate once they are gone. Either way the draft is the letter
+    that goes out at the window close, produced by the deterministic reader and checked by the
+    guard, so the dashboard shows the agent's real output rather than a description of it.
+    """
+    case = case_machine.Case(id=case_id, kind=rail, row_id=row_id, amount_paise=amount_paise,
+                             deadline=deadline)
+    for event, actor in (("draft_ready", "agent"), ("approve", "user"),
+                         ("send", "agent"), ("record_sent", "agent")):
+        case.apply(event, actor=actor, at=debit_date)
+    history = [f"complaint sent on {debit_date.isoformat()}"]
+    now = facts_for(case, cutoff, history)
+    # The draft is dated the day the window closes, which is when it would be filed: a draft
+    # dated today would compute "days late" from the wrong clock.
+    filing = facts_for(case, max(cutoff, complaint_deadline + timedelta(days=1)), history)
+    escalate_now = now.reply_window_closed
+    draft_facts = now if escalate_now else filing
+    text = escalation_text(draft_facts)
+    checks = check_draft(text, draft_facts)
+    return {"state": case.state.value,
+            "reason": ("the entity's 30 days from the complaint have run out"
+                       if escalate_now else
+                       f"the entity still has until {complaint_deadline.isoformat()} to answer"),
+            "action": "escalate" if escalate_now else "wait",
+            "waiting_until": str(complaint_deadline),
+            "draft_at": str(draft_facts.as_of),
+            "draft": {"kind": "escalation", "text": text, "safe": bool(checks["passed"]),
+                      "figures_traced": checks.get("figures_traced"),
+                      "citations_resolved": checks.get("citations_resolved"),
+                      "states_owed_figure": checks.get("states_owed_figure"),
+                      "failure": checks.get("failure") or ""}}
 
 
 def evaluate(directory: Path):
@@ -88,7 +127,21 @@ def evaluate(directory: Path):
                     "summary": lead.summary, "reversal_deadline": str(lead.deadline) if lead.deadline else None,
                     "complaint_deadline": str(complaint_deadline), "next_checkpoint": checkpoint,
                     "next_review": str(review_on) if review_on else None,
-                    "timeline": sorted(events, key=lambda event: event["date"])}
+                    "timeline": sorted(events, key=lambda event: event["date"]),
+                    "agent": (None if settled else (
+                        agent_view(case_id=case_id, rail=debit.rail, row_id=lead.row_id,
+                                   amount_paise=debit.amount_paise, deadline=lead.deadline,
+                                   debit_date=debit.date, complaint_deadline=complaint_deadline,
+                                   cutoff=cutoff)
+                        if lead.deadline else {
+                            # A duplicate, a fee or an autopay finding has no row in the TAT
+                            # circular, so there is no deadline to draft an escalation against.
+                            # The honest state is that a person looks at it, not a draft with a
+                            # rule id that does not cover it.
+                            "action": "person_review", "waiting_until": str(complaint_deadline),
+                            "draft_at": None, "draft": None,
+                            "reason": "This finding has no TAT rule row, so the agent has no "
+                                      "deadline to file against; it goes to a person"}))}
             cases.append(case)
     for kind, row in stats.items():
         tp = row["tp"]

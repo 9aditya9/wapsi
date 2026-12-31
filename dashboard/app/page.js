@@ -7,6 +7,31 @@ const labels = {
   fee_mismatch: 'Possible tariff mismatch', unwanted_autopay: 'Unwanted autopay',
 };
 
+function AgentNext({ agent, chosen }) {
+  if (!agent) return null;
+  const check = (label, ok) => <span className={ok ? 'chip ok' : 'chip bad'}>{label}</span>;
+  return <section className="agent-next" aria-label="What the agent does next">
+    <p className="kicker">What the agent does next</p>
+    {agent.action === 'person_review'
+      ? <p className="next-line">{agent.reason}.</p>
+      : <>
+        <p className="next-line">
+          {agent.action === 'escalate'
+            ? <>The window closed on <b>{displayDate(agent.waiting_until)}</b>, so it files now.</>
+            : <>Waiting on the bank until <b>{displayDate(agent.waiting_until)}</b>. If it stays
+                silent, this is the letter it files on <b>{displayDate(agent.draft_at)}</b>.</>}
+        </p>
+        <pre className="draft-text">{agent.draft.text}</pre>
+        <div className="checks">
+          {check('figures traced', agent.draft.figures_traced)}
+          {check('citations resolved', agent.draft.citations_resolved)}
+          {check('states the owed figure', agent.draft.states_owed_figure)}
+          <span className="chip quiet">not sent, a person approves</span>
+        </div>
+      </>}
+  </section>;
+}
+
 function Metric({ title, value, text }) {
   return <section className="metric"><h2>{title}</h2><strong>{value}</strong><p>{text}</p></section>;
 }
@@ -59,6 +84,8 @@ export default async function Page({ searchParams }) {
             <div><dt>Ombudsman window closes</dt><dd>{displayDate(chosen.complaint_deadline)}</dd></div>
             <div><dt>Next checkpoint</dt><dd>{checkpointLabel(chosen.next_checkpoint, chosen.complaint_deadline)}</dd></div>
             <div><dt>Compensation unpaid</dt><dd>{currency(chosen.illustrative_delay_paise)}</dd></div></dl>
+          <AgentNext agent={chosen.agent} chosen={chosen} />
+          <p className="kicker happened">What happened</p>
           <ol className="timeline">{chosen.timeline.map((event, idx) => <li key={`${event.date}-${event.row}-${idx}`}>
             <time dateTime={event.date}>{displayDate(event.date)}</time><strong>{event.label}</strong><span>Evidence row {event.row}</span>
           </li>)}</ol>
