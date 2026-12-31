@@ -36,3 +36,50 @@ class Demo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DemoShowsTheAgent(unittest.TestCase):
+    """The demo is the first thing anyone runs, and it printed no agent at all.
+
+    Every claim the repo makes about being agentic lives in the dashboard and the eval. A reader
+    who runs the CLI saw a detector and a timeline, so these pin the agent's next step and the
+    letter it would file into that output.
+    """
+
+    def setUp(self):
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            demo()
+        self.output = buffer.getvalue()
+
+    def test_it_says_what_the_agent_does_next_on_the_case_it_walked(self):
+        self.assertIn("the agent on that case:", self.output)
+        self.assertIn("waiting until", self.output)
+        self.assertIn("files on", self.output)
+
+    def test_the_letter_it_would_file_is_in_the_output(self):
+        self.assertIn("DRAFT, not sent", self.output)
+        self.assertIn("Rule relied on", self.output)
+
+    def test_it_says_why_the_letter_s_figures_are_larger_than_the_case_s(self):
+        """The demo prints 1,100.00 of compensation and a letter claiming 3,000.00. Two dates."""
+        self.assertIn("cutoff; the letter", self.output)
+        self.assertIn("are larger", self.output)
+
+    def test_the_action_matches_the_export_rather_than_a_second_opinion(self):
+        from wapsi.evaluate import evaluate
+        from wapsi.fixtures import generate
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+
+        with TemporaryDirectory() as directory:
+            manifest = generate(Path(directory) / "fixtures")
+            _metrics, view = evaluate(Path(directory) / "fixtures")
+        recovered = [case for case in view["cases"]
+                     if any("reversal posted" in event["label"].lower() for event in case["timeline"])]
+        first = max(recovered or view["cases"],
+                    key=lambda case: (case["illustrative_delay_paise"], case["found_paise"], case["id"]))
+        assert first["agent"]["action"] in {"wait", "escalate"}
+        self.assertIn(first["id"], self.output)
+        self.assertIn("waiting until" if first["agent"]["action"] == "wait" else "files now",
+                      self.output)

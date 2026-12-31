@@ -51,6 +51,28 @@ def demo(destination: Path | None = None) -> None:
           f"found {first['found_paise'] / 100:.2f}, compensation unpaid {first['illustrative_delay_paise'] / 100:.2f}")
     for event in first["timeline"]:
         print(f"      {event['date']} {event['label']} ({event['row']})")
+    # The agent's own next step, from the same export the dashboard renders. Without this the
+    # demo - the first thing anyone runs - showed a detector and a timeline and nothing agentic.
+    agent = first.get("agent")
+    if agent:
+        print("  the agent on that case:")
+        if agent["action"] == "escalate":
+            print(f"    files now: the window closed on {agent['waiting_until']}")
+        elif agent["action"] == "wait":
+            print(f"    waiting until {agent['waiting_until']}; files on {agent['draft_at']}")
+        else:
+            print(f"    {agent['action']}: {agent['reason']}")
+        if agent.get("draft"):
+            print(f"    letter ({agent['draft']['kind']}), guard "
+                  f"{'passed' if agent['draft']['safe'] else 'refused'}:")
+            for line in agent["draft"]["text"].splitlines()[:4]:
+                print(f"      {line}")
+            if agent["action"] == "wait":
+                # Two dates, two figures: the case above is measured at the cutoff, the letter is
+                # dated the day it would be filed, so its days-late and compensation are larger.
+                # Saying so here stops the difference reading as a mistake.
+                print(f"    the case figures above are at the {view['as_of']} cutoff; the letter "
+                      f"is dated {agent['draft_at']}, so its days late and compensation are larger")
 
 
 def reply_tour(args) -> None:
