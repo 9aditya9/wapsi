@@ -83,3 +83,25 @@ class DemoShowsTheAgent(unittest.TestCase):
         self.assertIn(first["id"], self.output)
         self.assertIn("waiting until" if first["agent"]["action"] == "wait" else "files now",
                       self.output)
+
+
+class WalkthroughMatchesTheCode(unittest.TestCase):
+    """DEMO.md pastes the demo's output for a reader to compare against.
+
+    It had drifted a whole fixture behind: the file said 30 statements and 4,600.00 of
+    compensation after the code printed 31 and 10,200.00. These pin the lines a reader would
+    notice, so the walkthrough cannot move without the document moving with it.
+    """
+
+    def test_the_pasted_output_is_what_the_demo_prints(self):
+        from pathlib import Path
+
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            demo()
+        printed = buffer.getvalue()
+        pasted = (Path(__file__).resolve().parents[1] / "DEMO.md").read_text()
+        for line in printed.splitlines():
+            if not line.strip():
+                continue
+            self.assertIn(line.rstrip(), pasted, f"DEMO.md does not paste this line: {line!r}")

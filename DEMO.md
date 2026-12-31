@@ -23,18 +23,33 @@ python3 -m wapsi demo
 Expected output, all of it from freshly generated fixtures:
 
 ```
-statements generated: 30
-planted issues found: 24 of 24
-alerts on clean statements: 0 across 6
-identifiers absent from output: 132 of 132
-payments inside their deadline, no reversal yet: 30
-money found: 1138.77
-money recovered: 216.00
-compensation unpaid: 4600.00
-open cases: 24
+Wapsi demo, all numbers from freshly generated fixtures
+  statements generated: 31
+  planted issues found: 25 of 25
+  alerts on clean statements: 0 across 6
+  identifiers absent from output: 136 of 136
+  payments inside their deadline, no reversal yet: 30
+  money found: 1216.77
+  money recovered: 216.00
+  compensation unpaid: 10200.00
+  open cases: 25
+  one case, end to end:
+    case-28589c7b7b-R0002 delayed_upi, deadline 2026-11-02, found 78.00, compensation unpaid 1100.00
+      2026-11-01 Debit recorded (R0002)
+      2026-11-02 RBI reversal deadline in fixture (R0002)
+      2026-11-03 Linked reversal posted (R0003)
+      2026-11-13 Evidence flagged by detector (R0002)
+  the agent on that case:
+    waiting until 2026-12-01; files on 2026-12-02
+    letter (escalation), guard passed:
+      DRAFT, not sent. Requires the user's approval before it goes anywhere.
+      Case case-28589c7b7b-R0002, row R0002, 78.00 rupees.
+      Rule relied on: RBI-TAT-UPI-4A, annex 4(a).
+      Reversal deadline: 2026-11-02. Days late: 30.
+    the case figures above are at the 2026-11-13 cutoff; the letter is dated 2026-12-02, so its days late and compensation are larger
 ```
 
-What to say while it runs: four detectors in plain code, no model in the path; every amount in paise; every identifier aliased before anything is written out.
+What to say while it runs: four detectors in plain code, no model in the path; every amount in paise; every identifier aliased before anything is written out. Then point at the last block: the agent's own next step on the case it just walked - waiting until 1 Dec 2026, filing on 2 Dec, with the letter it would file and the guard's verdict on it. The demo prints 1,100.00 of compensation for the case and 3,000.00 in the letter because the case is measured at the 13 Nov cutoff and the letter is dated 2 Dec; the output says so, because otherwise it reads as a mistake.
 
 ## 0:50 · The part that makes it credible
 
