@@ -35,6 +35,23 @@ def _sent_case(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadl
     return case
 
 
+REFUSAL_SENTENCE = "A further Rs 9,999.00 is also due."
+
+
+def refusal_for(text: str, check) -> dict:
+    """This case's own letter, plus one sentence that states money nobody computed.
+
+    The chips say the guard passed, and a check nobody ever sees fail is worth nothing to a
+    reader. The sentence is added by code, the guard is the one that reads the real letter, and
+    its own failure message is what gets shown - so the counter-example cannot drift from the
+    check it demonstrates.
+    """
+    broken = f"{text}\n{REFUSAL_SENTENCE}"
+    checks = check(broken)
+    return {"sentence": REFUSAL_SENTENCE, "text": broken, "passed": bool(checks["passed"]),
+            "failure": checks["failure"]}
+
+
 def case_chain(case: case_machine.Case) -> dict:
     """The case machine's own record: every event it accepted, and whether the chain holds.
 
@@ -122,6 +139,7 @@ def agent_view(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadl
         case.apply("deadline_passed", actor="clock", at=cutoff)
     return {"state": case.state.value,
             "chain": case_chain(case),
+            "refusal": refusal_for(text, lambda broken: check_draft(broken, draft_facts)),
             "reason": ("the entity's 30 days from the complaint have run out"
                        if escalate_now else
                        f"the entity still has until {complaint_deadline.isoformat()} to answer"),
@@ -162,6 +180,7 @@ def silence_view(*, case_id: str, rail: str, row_id: str, amount_paise: int, deb
         case.apply("deadline_passed", actor="clock", at=cutoff)
     return {"state": case.state.value,
             "chain": case_chain(case),
+            "refusal": refusal_for(text, lambda broken: check_silence_draft(broken, facts)),
             "reason": ("the entity's 30 days from the complaint have run out"
                        if escalate_now else
                        "no TAT rule covers this finding, so no compensation is claimed; the "

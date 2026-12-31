@@ -76,6 +76,10 @@ function AgentNext({ agent, chosen }) {
             : check('states the owed figure', agent.draft.states_owed_figure)}
           <span className="chip quiet">not sent, a person approves</span>
         </div>
+        {agent.refusal && <p className="refusal">
+          <span className="chip bad">the guard, shown failing</span> Add one sentence to this
+          letter - <q>{agent.refusal.sentence}</q> - and it refuses it: {agent.refusal.failure}.
+          That is the check working, not a hypothetical.</p>}
         <ReplyBranches branches={agent.replies} />
       </>}
   </section>;

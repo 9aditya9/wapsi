@@ -45,6 +45,16 @@ export function validateDataset(input) {
               typeof agent.draft.no_compensation_claimed === 'boolean')))) {
         throw new Error(`Invalid agent view in the synthetic evidence export: ${row.id}`);
       }
+      // The guard shown failing on this letter. A refusal that could not be produced would be
+      // a sentence, not a check, so the shape is enforced and the page renders the guard's own
+      // failure text rather than one it wrote.
+      const refusal = agent?.refusal;
+      if (refusal !== undefined &&
+          (!refusal || typeof refusal.passed !== 'boolean' || refusal.passed === true ||
+           !boundedText(refusal.failure) || !boundedText(refusal.sentence) ||
+           !boundedText(refusal.text) || refusal.text.length > 4000)) {
+        throw new Error(`Invalid guard counter-example in the synthetic evidence export: ${row.id}`);
+      }
       // The case machine's own record. A chain that does not verify is rendered as broken
       // rather than refused: hiding it would be the page pretending the history is clean.
       const chain = agent?.chain;

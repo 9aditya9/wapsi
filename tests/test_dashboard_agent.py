@@ -250,3 +250,31 @@ def test_a_tampered_entry_makes_the_chain_fail():
     import dataclasses
     machine.entries[1] = dataclasses.replace(machine.entries[1], state="resolved")
     assert machine.verify() is False
+
+
+# --- the guard, shown failing ------------------------------------------------------
+# The chips say the guard passed. A reader has no reason to believe a check that is never seen
+# to fail, so every case with a letter carries one deliberately broken copy of that letter and
+# the guard's own words about it.
+
+
+def test_every_letter_carries_a_refusal_the_guard_actually_produced():
+    data = json.loads(EXPORT.read_text(encoding="utf-8"))
+    with_draft = [case for case in data["cases"] if case["open"] and case["agent"]["draft"]]
+    assert with_draft
+    for case in with_draft:
+        refusal = case["agent"]["refusal"]
+        assert refusal["passed"] is False, f"{case['id']} shows a refusal that the guard allowed"
+        # The guard reports the amount normalised, without the comma the sentence writes.
+        assert "9999.00" in refusal["failure"], f"{case['id']} does not say what was wrong"
+        assert refusal["sentence"] not in case["agent"]["draft"]["text"], \
+            "the broken sentence must not be in the real letter"
+
+
+def test_the_broken_letter_is_the_case_s_own_letter_plus_one_sentence():
+    """The counter-example has to be this letter, made wrong - not a fixture written to fail."""
+    data = json.loads(EXPORT.read_text(encoding="utf-8"))
+    case = next(c for c in data["cases"] if c["open"] and c["agent"]["draft"])
+    refusal = case["agent"]["refusal"]
+    assert refusal["text"].startswith(case["agent"]["draft"]["text"][:80])
+    assert refusal["sentence"] in refusal["text"]

@@ -49,6 +49,12 @@
         },
         "draft_at": "2026-12-02",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-01 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-035891c1cb-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -199,6 +205,12 @@
         },
         "draft_at": "2026-12-06",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-05 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-1a73495ffc-R0002, row R0002, 20.71 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -349,6 +361,12 @@
         },
         "draft_at": "2026-12-02",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-01 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-1be352a8cb-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -499,6 +517,12 @@
         },
         "draft_at": "2026-12-06",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-05 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-1da426b702-R0002, row R0002, 23.51 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -649,6 +673,12 @@
         },
         "draft_at": "2026-12-06",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-05 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-275d9c8f4c-R0002, row R0002, 22.11 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -798,6 +828,12 @@
         },
         "draft_at": "2026-12-02",
         "reason": "the entity still has until 2026-12-01 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-28589c7b7b-R0002, row R0002, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4A, annex 4(a).\nReversal deadline: 2026-11-02. Days late: 30.\nCompensation claimed at 100.00 rupees per day of delay: 3,000.00 rupees.\nHistory:\n  - complaint sent on 2026-11-01\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -958,6 +994,12 @@
         },
         "draft_at": "2026-12-09",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-08 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-2cab0b1d78-R0002, row R0002, 32.06 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -1108,6 +1150,12 @@
         },
         "draft_at": "2026-12-09",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-08 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-3536b11e94-R0002, row R0002, 32.05 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -1258,6 +1306,12 @@
         },
         "draft_at": "2026-12-09",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-08 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-419bd71048-R0002, row R0002, 32.03 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -1408,6 +1462,12 @@
         },
         "draft_at": "2026-12-09",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-08 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-41d46ab088-R0002, row R0002, 32.02 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -1557,6 +1617,12 @@
         },
         "draft_at": "2026-12-02",
         "reason": "the entity still has until 2026-12-01 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-50034b5844-R0002, row R0002, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4B, annex 4(b).\nReversal deadline: 2026-11-06. Days late: 26.\nCompensation claimed at 100.00 rupees per day of delay: 2,600.00 rupees.\nHistory:\n  - complaint sent on 2026-11-01\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -1716,6 +1782,12 @@
         },
         "draft_at": "2026-12-02",
         "reason": "the entity still has until 2026-12-01 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-529ce90005-R0002, row R0002, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4B, annex 4(b).\nReversal deadline: 2026-11-06. Days late: 26.\nCompensation claimed at 100.00 rupees per day of delay: 2,600.00 rupees.\nHistory:\n  - complaint sent on 2026-11-01\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -1871,6 +1943,12 @@
         },
         "draft_at": "2026-12-02",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-01 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-658ad0b944-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -2020,6 +2098,12 @@
         },
         "draft_at": "2026-12-02",
         "reason": "the entity still has until 2026-12-01 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-758cad62ec-R0002, row R0002, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4A, annex 4(a).\nReversal deadline: 2026-11-02. Days late: 30.\nCompensation claimed at 100.00 rupees per day of delay: 3,000.00 rupees.\nHistory:\n  - complaint sent on 2026-11-01\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -2175,6 +2259,12 @@
         },
         "draft_at": "2026-12-02",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-01 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-81f30f3504-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -2325,6 +2415,12 @@
         },
         "draft_at": "2026-12-09",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-08 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-8a6c315535-R0002, row R0002, 32.04 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -2475,6 +2571,12 @@
         },
         "draft_at": "2026-12-02",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-01 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-9e6b54a9a9-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -2625,6 +2727,12 @@
         },
         "draft_at": "2026-12-06",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-05 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-b34a472a14-R0002, row R0002, 20.01 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -2775,6 +2883,12 @@
         },
         "draft_at": "2026-12-06",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-05 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-ba9eebbe38-R0002, row R0002, 21.41 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -2925,6 +3039,12 @@
         },
         "draft_at": "2026-12-02",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-01 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-df81b96b85-R0003, row R0003, 78.00 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-01.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-01\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -3074,6 +3194,12 @@
         },
         "draft_at": "2026-12-02",
         "reason": "the entity still has until 2026-12-01 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-ee62344f4d-R0002, row R0002, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4B, annex 4(b).\nReversal deadline: 2026-11-06. Days late: 26.\nCompensation claimed at 100.00 rupees per day of delay: 2,600.00 rupees.\nHistory:\n  - complaint sent on 2026-11-01\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -3234,6 +3360,12 @@
         },
         "draft_at": "2026-12-06",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-05 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-f4293c035b-R0002, row R0002, 22.81 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-05.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-05\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -3390,6 +3522,12 @@
         },
         "draft_at": "2026-11-13",
         "reason": "the entity's 30 days from the complaint have run out",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-f7df10d200-R0001, row R0001, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4A, annex 4(a).\nReversal deadline: 2026-09-18. Days late: 56.\nCompensation claimed at 100.00 rupees per day of delay: 5,600.00 rupees.\nHistory:\n  - complaint sent on 2026-09-17\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "escalate",
@@ -3547,6 +3685,12 @@
         },
         "draft_at": "2026-12-09",
         "reason": "no TAT rule covers this finding, so no compensation is claimed; the entity still has until 2026-12-08 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-f813937aeb-R0002, row R0002, 32.01 rupees.\nNo RBI turnaround rule covers this finding, so no compensation is claimed here.\nThe complaint reached the entity and its thirty-day window closed on 2026-12-08.\nThe request: the Ombudsman directs the entity to return the amount stated above.\nHistory:\n  - complaint sent on 2026-11-08\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",
@@ -3696,6 +3840,12 @@
         },
         "draft_at": "2026-12-02",
         "reason": "the entity still has until 2026-12-01 to answer",
+        "refusal": {
+          "failure": "untraceable amounts: 9999.00",
+          "passed": false,
+          "sentence": "A further Rs 9,999.00 is also due.",
+          "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-fbef21cef8-R0002, row R0002, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4A, annex 4(a).\nReversal deadline: 2026-11-02. Days late: 30.\nCompensation claimed at 100.00 rupees per day of delay: 3,000.00 rupees.\nHistory:\n  - complaint sent on 2026-11-01\nA further Rs 9,999.00 is also due."
+        },
         "replies": [
           {
             "action": "wait",

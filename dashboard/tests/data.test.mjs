@@ -98,3 +98,15 @@ test('every open case carries a chain that verifies, and a malformed chain is re
     ...data, cases: data.cases.map(c => (c.id === broken.id ? broken : c)),
   }), /case chain/);
 });
+
+test('a guard counter-example that claims to have passed is refused', async () => {
+  const data = await loadDataset();
+  const withDraft = data.cases.find(c => c.open && c.agent?.refusal);
+  assert.ok(withDraft, 'the export should carry a counter-example per letter');
+  assert.equal(withDraft.agent.refusal.passed, false);
+  const broken = structuredClone(withDraft);
+  broken.agent.refusal.passed = true;
+  assert.throws(() => validateDataset({
+    ...data, cases: data.cases.map(c => (c.id === broken.id ? broken : c)),
+  }), /counter-example/);
+});
