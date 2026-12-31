@@ -81,6 +81,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-02",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -191,6 +198,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-06",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-05"
       },
       "complaint_deadline": "2026-12-05",
@@ -301,6 +315,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-02",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -411,6 +432,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-06",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-05"
       },
       "complaint_deadline": "2026-12-05",
@@ -521,6 +549,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-06",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-05"
       },
       "complaint_deadline": "2026-12-05",
@@ -630,6 +665,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-02",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -750,6 +792,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-09",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-08"
       },
       "complaint_deadline": "2026-12-08",
@@ -860,6 +909,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-09",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-08"
       },
       "complaint_deadline": "2026-12-08",
@@ -970,6 +1026,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-09",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-08"
       },
       "complaint_deadline": "2026-12-08",
@@ -1080,6 +1143,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-09",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-08"
       },
       "complaint_deadline": "2026-12-08",
@@ -1189,6 +1259,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-02",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -1308,6 +1385,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-02",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -1423,6 +1507,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-02",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -1532,6 +1623,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-02",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -1647,6 +1745,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-02",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -1757,6 +1862,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-09",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-08"
       },
       "complaint_deadline": "2026-12-08",
@@ -1867,6 +1979,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-02",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -1977,6 +2096,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-06",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-05"
       },
       "complaint_deadline": "2026-12-05",
@@ -2087,6 +2213,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-06",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-05"
       },
       "complaint_deadline": "2026-12-05",
@@ -2197,6 +2330,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-02",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -2306,6 +2446,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-02",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",
@@ -2426,6 +2573,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-06",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-05"
       },
       "complaint_deadline": "2026-12-05",
@@ -2536,6 +2690,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-09",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-08"
       },
       "complaint_deadline": "2026-12-08",
@@ -2645,6 +2806,13 @@
           }
         ],
         "state": "awaiting_reply",
+        "then": {
+          "action": "escalate",
+          "on": "2026-12-02",
+          "reason": "the entity's 30 days from the complaint have run out",
+          "state_after": "escalation_drafted",
+          "state_before": "awaiting_reply"
+        },
         "waiting_until": "2026-12-01"
       },
       "complaint_deadline": "2026-12-01",

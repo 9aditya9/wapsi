@@ -35,6 +35,24 @@ def _sent_case(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadl
     return case
 
 
+def escalation_day(*, case_id: str, rail: str, row_id: str, amount_paise: int,
+                   deadline: date | None, debit_date: date, complaint_deadline: date) -> dict:
+    """The day the waiting ends, as the case machine answers it.
+
+    Not asserted: the case is built, sent, and then given the clock event on the day after the
+    window closes. If the machine refused that date the export would say so by raising, which is
+    what makes this a date a reader can trust rather than a sentence the page wrote about itself.
+    """
+    day = complaint_deadline + timedelta(days=1)
+    case = _sent_case(case_id=case_id, rail=rail, row_id=row_id, amount_paise=amount_paise,
+                      deadline=deadline, debit_date=debit_date)
+    before = case.state.value
+    case.apply("deadline_passed", actor="clock", at=day)
+    return {"on": str(day), "action": "escalate", "state_before": before,
+            "state_after": case.state.value,
+            "reason": "the entity's 30 days from the complaint have run out"}
+
+
 def reply_branches(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadline: date | None,
                    debit_date: date, cutoff: date, history: list[str]) -> list[dict]:
     """What the agent does with this case if the bank answers, for three real replies.
@@ -100,6 +118,11 @@ def agent_view(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadl
                       "citations_resolved": checks.get("citations_resolved"),
                       "states_owed_figure": checks.get("states_owed_figure"),
                       "failure": checks.get("failure") or ""},
+            "then": (None if escalate_now else
+                     escalation_day(case_id=case_id, rail=rail, row_id=row_id,
+                                    amount_paise=amount_paise, deadline=deadline,
+                                    debit_date=debit_date,
+                                    complaint_deadline=complaint_deadline)),
             "replies": reply_branches(case_id=case_id, rail=rail, row_id=row_id,
                                       amount_paise=amount_paise, deadline=deadline,
                                       debit_date=debit_date, cutoff=cutoff, history=history)}
@@ -134,6 +157,11 @@ def silence_view(*, case_id: str, rail: str, row_id: str, amount_paise: int, deb
                       "states_owed_figure": False,
                       "no_compensation_claimed": checks["no_compensation_claimed"],
                       "failure": checks["failure"]},
+            "then": (None if escalate_now else
+                     escalation_day(case_id=case_id, rail=rail, row_id=row_id,
+                                    amount_paise=amount_paise, deadline=None,
+                                    debit_date=debit_date,
+                                    complaint_deadline=complaint_deadline)),
             "replies": reply_branches(case_id=case_id, rail=rail, row_id=row_id,
                                       amount_paise=amount_paise, deadline=None,
                                       debit_date=debit_date, cutoff=cutoff, history=history)}

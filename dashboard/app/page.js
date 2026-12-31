@@ -62,6 +62,9 @@ function AgentNext({ agent, chosen }) {
             : <>Waiting on the bank until <b>{displayDate(agent.waiting_until)}</b>. If it stays
                 silent, this is the letter it files on <b>{displayDate(agent.draft_at)}</b>.</>}
         </p>
+        {agent.then && <p className="next-then">On <b>{displayDate(agent.then.on)}</b> it stops
+          waiting: the case moves from {words(agent.state)} to {words(agent.then.state_after)}, and
+          the letter above is what it files that day.</p>}
         <pre className="draft-text">{agent.draft.text}</pre>
         <div className="checks">
           {check('figures traced', agent.draft.figures_traced)}

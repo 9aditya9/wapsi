@@ -42,3 +42,18 @@ test('a reply branch the page cannot place is refused, and the real export carri
     ...data, cases: data.cases.map(c => (c.id === broken.id ? broken : c)),
   }), /reply branch/);
 });
+
+test('the day the waiting ends is carried, and a strip that claims no move is refused', async () => {
+  const data = await loadDataset();
+  const waiting = data.cases.filter(c => c.agent?.action === 'wait');
+  assert.ok(waiting.length, 'the export should have cases still inside their window');
+  for (const row of waiting) {
+    assert.ok(row.agent.then, `${row.id} says nothing about the day it stops waiting`);
+    assert.notEqual(row.agent.then.state_after, row.agent.state);
+  }
+  const broken = structuredClone(waiting[0]);
+  broken.agent.then.state_after = broken.agent.state;
+  assert.throws(() => validateDataset({
+    ...data, cases: data.cases.map(c => (c.id === broken.id ? broken : c)),
+  }), /next-step date/);
+});

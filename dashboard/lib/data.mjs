@@ -45,6 +45,15 @@ export function validateDataset(input) {
               typeof agent.draft.no_compensation_claimed === 'boolean')))) {
         throw new Error(`Invalid agent view in the synthetic evidence export: ${row.id}`);
       }
+      // The day the waiting ends: a case that says it will move has to say where to, and the
+      // page refuses a shape it cannot place rather than drawing a half strip.
+      const then = agent?.then;
+      if (then !== undefined && then !== null &&
+          (!dateLike(then.on) || !actions.has(then.action) || !label(then.state_before) ||
+           !label(then.state_after) || !boundedText(then.reason) ||
+           then.state_after === then.state_before)) {
+        throw new Error(`Invalid next-step date in the synthetic evidence export: ${row.id}`);
+      }
       // The reply half of the loop. A branch the page cannot fully render is refused here rather
       // than drawn half-way: a reader has to see where the case lands, not just what it read.
       const branches = agent?.replies;

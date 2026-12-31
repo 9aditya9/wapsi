@@ -8,6 +8,7 @@ that a finding with no TAT rule says so instead of borrowing another rule's dead
 from __future__ import annotations
 
 import json
+import pytest
 from datetime import date
 from pathlib import Path
 
@@ -165,3 +166,38 @@ def test_no_open_case_in_the_export_is_left_to_a_person_without_a_reason():
         assert case["agent"]["action"] in {"wait", "escalate"}, \
             f"{case['id']} is still handed to a person although the silence ground is its own"
         assert case["agent"]["draft"]["safe"] is True, f"{case['id']} drafts something the guard refuses"
+
+
+# --- the day the waiting ends ---------------------------------------------------
+# Every fixture case sits inside its window at the export's as_of, so the page could only ever
+# show a wait. These pin the other half of the clock: the day after the window closes, computed
+# by the case machine rather than asserted, so a reader can see the case move.
+
+
+def test_every_open_case_carries_the_day_its_waiting_ends():
+    data = json.loads(EXPORT.read_text(encoding="utf-8"))
+    open_cases = [case for case in data["cases"] if case["open"]]
+    assert open_cases
+    for case in open_cases:
+        then = case["agent"]["then"]
+        assert then, f"{case['id']} says nothing about what happens when the window closes"
+        assert then["on"] == case["agent"]["draft_at"]
+        assert then["action"] == "escalate"
+        assert then["state_after"] == "escalation_drafted"
+        assert then["state_after"] != case["agent"]["state"], \
+            f"{case['id']} claims to move but stays in the state it is already in"
+
+
+def test_the_escalation_lands_the_day_after_the_window_and_not_on_it():
+    """If the date were decorative, the case machine would accept it a day early. It does not."""
+    from wapsi import cases
+
+    machine = cases.Case(id="case-0001-R0002", kind="upi_transfer", row_id="R0002",
+                         amount_paise=7800, deadline=date(2026, 11, 2))
+    for event, actor in (("draft_ready", "agent"), ("approve", "user"),
+                         ("send", "agent"), ("record_sent", "agent")):
+        machine.apply(event, actor=actor, at=date(2026, 11, 1))
+    with pytest.raises(cases.Refused):
+        machine.apply("deadline_passed", actor="clock", at=date(2026, 12, 1))
+    machine.apply("deadline_passed", actor="clock", at=date(2026, 12, 2))
+    assert machine.state.value == "escalation_drafted"
