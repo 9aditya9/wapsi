@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { checkpointLabel, currency, displayDate, loadDataset } from '../lib/data.mjs';
+import { agentBadge, checkpointLabel, currency, displayDate, loadDataset, queueOrder } from '../lib/data.mjs';
 
 export const dynamic = 'force-dynamic';
 const labels = {
@@ -93,7 +93,7 @@ export default async function Page({ searchParams }) {
   }
   const params = await searchParams;
   const showAll = params.view === 'all';
-  const visible = data.cases.filter(item => showAll || item.open);
+  const visible = queueOrder(data.cases.filter(item => showAll || item.open));
   const chosen = visible.find(item => item.id === params.case) || visible[0];
   return <main className="frame">
     <header className="hero">
@@ -117,7 +117,12 @@ export default async function Page({ searchParams }) {
           {visible.map(item => <Link key={item.id} className={chosen?.id === item.id ? 'case selected' : 'case'}
              aria-current={chosen?.id === item.id ? 'true' : undefined}
              href={`/?${showAll ? 'view=all&' : ''}case=${encodeURIComponent(item.id)}#case-detail`}>
-            <span><b>{labels[item.kind]}</b><small>{item.id}</small></span>
+            <span><b>{labels[item.kind]}</b>
+              {(() => {
+                const badge = agentBadge(item.agent);
+                return badge ? <span className={`case-badge ${badge.tone}`}>{badge.label}</span> : null;
+              })()}
+              <small>{item.id}</small></span>
             <span className="case-due"><b>{item.open ? displayDate(item.next_review) : 'Settled in fixtures'}</b><small>{item.open ? 'Next review' : 'Principal and compensation'}</small></span>
           </Link>)}
           {!visible.length && <p className="empty">Nothing in this view.</p>}

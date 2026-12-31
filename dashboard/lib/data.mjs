@@ -90,6 +90,29 @@ export async function loadDataset() {
   return validateDataset(JSON.parse(await readFile(path, 'utf8')));
 }
 
+/**
+ * What a queue row should say about the agent, so a reader can tell at a glance which cases are
+ * already being filed rather than clicked into one at a time. A waiting case gets nothing: every
+ * row would carry the same word and the review date beside it already says the date.
+ */
+export function agentBadge(agent) {
+  if (!agent) return null;
+  if (agent.action === 'escalate') return { label: 'filing now', tone: 'urgent' };
+  if (agent.action === 'wait') return null;
+  return { label: 'needs a person', tone: 'quiet' };
+}
+
+/**
+ * The queue is read top-down, so the row the agent is filing comes first, then anything that
+ * needs a person, then the waits by their next review. Without this the one case that is moving
+ * sat below the fold in a list sorted by id, which made the badge pointless.
+ */
+export function queueOrder(cases) {
+  const rank = agent => (agent?.action === 'escalate' ? 0 : agent?.action === 'person_review' ? 1 : 2);
+  return [...cases].sort((a, b) => rank(a.agent) - rank(b.agent) ||
+    String(a.next_review ?? '').localeCompare(String(b.next_review ?? '')) || a.id.localeCompare(b.id));
+}
+
 export const currency = paise => new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR', minimumFractionDigits: 2,
 }).format(paise / 100);

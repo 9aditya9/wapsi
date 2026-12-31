@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkpointLabel, loadDataset, validateDataset, currency, displayDate } from '../lib/data.mjs';
+import { agentBadge, checkpointLabel, loadDataset, queueOrder, validateDataset, currency, displayDate } from '../lib/data.mjs';
 
 test('binds displayed data to the synthetic evaluation cases', async () => {
   const data = await loadDataset();
@@ -56,4 +56,30 @@ test('the day the waiting ends is carried, and a strip that claims no move is re
   assert.throws(() => validateDataset({
     ...data, cases: data.cases.map(c => (c.id === broken.id ? broken : c)),
   }), /next-step date/);
+});
+
+test('the queue says which cases the agent is already filing', async () => {
+  const { agentBadge } = await import('../lib/data.mjs');
+  assert.deepEqual(agentBadge({ action: 'escalate' }), { label: 'filing now', tone: 'urgent' });
+  assert.equal(agentBadge({ action: 'wait' }), null, 'a date on every row says nothing');
+  assert.deepEqual(agentBadge({ action: 'person_review' }), { label: 'needs a person', tone: 'quiet' });
+  assert.equal(agentBadge(null), null);
+  // and the real export has exactly one case the queue should mark
+  const data = await loadDataset();
+  const marked = data.cases.filter(c => agentBadge(c.agent)?.label === 'filing now');
+  assert.equal(marked.length, 1);
+});
+
+test('the queue puts the case being filed at the top', async () => {
+  const rows = [
+    { id: 'b', next_review: '2026-11-14', agent: { action: 'wait' } },
+    { id: 'c', next_review: '2026-11-14', agent: { action: 'person_review' } },
+    { id: 'a', next_review: '2026-11-14', agent: { action: 'escalate' } },
+    { id: 'd', next_review: '2026-11-12', agent: { action: 'wait' } },
+  ];
+  assert.deepEqual(queueOrder(rows).map(row => row.id), ['a', 'c', 'd', 'b']);
+  assert.deepEqual(rows.map(row => row.id), ['b', 'c', 'a', 'd'], 'the input is not mutated');
+  // and the real export leads with the filing case
+  const data = await loadDataset();
+  assert.equal(queueOrder(data.cases.filter(c => c.open))[0].agent.action, 'escalate');
 });
