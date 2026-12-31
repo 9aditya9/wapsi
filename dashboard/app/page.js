@@ -7,6 +7,40 @@ const labels = {
   fee_mismatch: 'Possible tariff mismatch', unwanted_autopay: 'Unwanted autopay',
 };
 
+const ACTED = {
+  wait: 'Waits', escalate: 'Files the escalation', ask_user: 'Asks for it',
+  claim_settled: 'Treats the claim as settled', read_by_person: 'Sends it to a person',
+};
+const words = value => String(value ?? '').replaceAll('_', ' ');
+
+// The other half of the loop: the case page used to show only what happens if the bank stays
+// silent. These are the reader's own answers for three replies banks actually send, run against
+// this case's facts, so the decision a reply changes is visible next to the one it does not.
+function ReplyBranches({ branches }) {
+  if (!branches?.length) return null;
+  return <div className="branches" aria-label="What the agent does when the bank answers">
+    <p className="kicker">If the bank answers</p>
+    <ul className="branch-list">
+      <li className="branch-head" aria-hidden="true">
+        <span>The bank says</span><span>The agent reads it as</span><span>So the case does</span>
+      </li>
+      {branches.map(branch => <li key={branch.reply_id}>
+        <span className="said">&ldquo;{branch.reply}&rdquo;</span>
+        <span className="read"><b>{words(branch.label)}</b></span>
+        <span className="does"><b>{ACTED[branch.action] || words(branch.action)}</b>
+          {branch.state_after !== branch.state_before &&
+            <small>case moves to {words(branch.state_after)}</small>}
+          {branch.draft &&
+            <small>{words(branch.draft.kind)}, guard {branch.draft.safe ? 'passed' : 'refused'}</small>}
+        </span>
+      </li>)}
+    </ul>
+    <p className="footnote">The deterministic reader on this case&rsquo;s own facts: no model call,
+      so these are the code&rsquo;s answers. The model&rsquo;s measured numbers are on
+      <Link href="/agent"> the model page</Link>.</p>
+  </div>;
+}
+
 function AgentNext({ agent, chosen }) {
   if (!agent) return null;
   const check = (label, ok) => <span className={ok ? 'chip ok' : 'chip bad'}>{label}</span>;
@@ -28,6 +62,7 @@ function AgentNext({ agent, chosen }) {
           {check('states the owed figure', agent.draft.states_owed_figure)}
           <span className="chip quiet">not sent, a person approves</span>
         </div>
+        <ReplyBranches branches={agent.replies} />
       </>}
   </section>;
 }

@@ -25,3 +25,20 @@ test('prints the checkpoint date only when it differs from the window close', ()
   assert.equal(checkpointLabel(later, '2026-12-01'), '10 Dec 2026 - Escalate to the Ombudsman, then follow up in writing');
   assert.equal(checkpointLabel(null, '2026-12-01'), 'settled, nothing due');
 });
+
+test('a reply branch the page cannot place is refused, and the real export carries three', async () => {
+  const data = await loadDataset();
+  const withBranches = data.cases.find(c => c.agent?.replies?.length);
+  assert.ok(withBranches, 'the export should carry the reply half of the loop');
+  const branches = withBranches.agent.replies;
+  assert.equal(branches.length, 3);
+  // the page says these decisions come from the case's own clock, so the export has to show a
+  // reply that moves the case and one that does not
+  assert.equal(branches.find(b => b.label === 'rejected').action, 'escalate');
+  assert.ok(branches.some(b => b.action === 'wait' || b.action === 'ask_user'));
+  const broken = structuredClone(withBranches);
+  delete broken.agent.replies[0].state_after;
+  assert.throws(() => validateDataset({
+    ...data, cases: data.cases.map(c => (c.id === broken.id ? broken : c)),
+  }), /reply branch/);
+});

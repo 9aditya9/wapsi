@@ -9,11 +9,63 @@ from tempfile import TemporaryDirectory
 
 from . import cases as case_machine
 from .__main__ import policy_from
-from .agent.reply_reader import check_draft, escalation_text, facts_for
+from .agent.reply_cases import CASES as LABELLED_REPLIES
+from .agent.reply_reader import (StubReplyReader, apply_outcome, check_draft, escalation_text,
+                                 facts_for, read_reply)
 from .cases import complaint_deadline_for
 from .detectors import detect, KINDS, pending
 from .fixtures import generate
 from .statement import load_statement
+
+
+# The replies a case page shows: an acknowledgement, a refusal and an errand, which is what a
+# bank actually sends. They are the labelled set's own texts rather than new prose, so the page
+# cannot drift from the eval that scores the reader on them.
+REPLY_BRANCHES = ("ack-looking-into-it", "rejected-no-deficiency", "needs-utr")
+
+
+def _sent_case(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadline: date,
+               debit_date: date) -> case_machine.Case:
+    """The case as it stands after the complaint went out, which is when a reply can arrive."""
+    case = case_machine.Case(id=case_id, kind=rail, row_id=row_id, amount_paise=amount_paise,
+                             deadline=deadline)
+    for event, actor in (("draft_ready", "agent"), ("approve", "user"),
+                         ("send", "agent"), ("record_sent", "agent")):
+        case.apply(event, actor=actor, at=debit_date)
+    return case
+
+
+def reply_branches(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadline: date,
+                   debit_date: date, cutoff: date, history: list[str]) -> list[dict]:
+    """What the agent does with this case if the bank answers, for three real replies.
+
+    The reader is the deterministic one, the same code the CLI runs, so every label, event and
+    draft below is the agent's own output rather than a description of it. Each branch starts
+    from a fresh case: a reply that moves the case must not move the next branch with it.
+    """
+    reader = StubReplyReader()
+    texts = {row["id"]: row["text"] for row in LABELLED_REPLIES}
+    branches = []
+    for reply_id in REPLY_BRANCHES:
+        case = _sent_case(case_id=case_id, rail=rail, row_id=row_id, amount_paise=amount_paise,
+                          deadline=deadline, debit_date=debit_date)
+        before = case.state.value
+        outcome = read_reply(reader, facts_for(case, cutoff, history), texts[reply_id])
+        applied, refused = apply_outcome(case, outcome.step, cutoff)
+        checks = outcome.draft.checks or {}
+        draft = None if outcome.draft.kind == "none" else {
+            "kind": outcome.draft.kind, "text": outcome.draft.text,
+            "safe": not outcome.draft.failed, "failure": outcome.draft.failure,
+            "figures_traced": bool(checks.get("figures_traced")),
+            "citations_resolved": bool(checks.get("citations_resolved")),
+            "states_owed_figure": bool(checks.get("states_owed_figure"))}
+        branches.append({"reply_id": reply_id, "reply": texts[reply_id],
+                         "label": outcome.reading.kind, "quote": outcome.reading.quote,
+                         "action": outcome.step.action, "reason": outcome.step.reason,
+                         "events": applied, "refused": refused,
+                         "state_before": before, "state_after": case.state.value,
+                         "draft": draft})
+    return branches
 
 
 def agent_view(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadline: date,
@@ -25,11 +77,8 @@ def agent_view(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadl
     that goes out at the window close, produced by the deterministic reader and checked by the
     guard, so the dashboard shows the agent's real output rather than a description of it.
     """
-    case = case_machine.Case(id=case_id, kind=rail, row_id=row_id, amount_paise=amount_paise,
-                             deadline=deadline)
-    for event, actor in (("draft_ready", "agent"), ("approve", "user"),
-                         ("send", "agent"), ("record_sent", "agent")):
-        case.apply(event, actor=actor, at=debit_date)
+    case = _sent_case(case_id=case_id, rail=rail, row_id=row_id, amount_paise=amount_paise,
+                      deadline=deadline, debit_date=debit_date)
     history = [f"complaint sent on {debit_date.isoformat()}"]
     now = facts_for(case, cutoff, history)
     # The draft is dated the day the window closes, which is when it would be filed: a draft
@@ -50,7 +99,10 @@ def agent_view(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadl
                       "figures_traced": checks.get("figures_traced"),
                       "citations_resolved": checks.get("citations_resolved"),
                       "states_owed_figure": checks.get("states_owed_figure"),
-                      "failure": checks.get("failure") or ""}}
+                      "failure": checks.get("failure") or ""},
+            "replies": reply_branches(case_id=case_id, rail=rail, row_id=row_id,
+                                      amount_paise=amount_paise, deadline=deadline,
+                                      debit_date=debit_date, cutoff=cutoff, history=history)}
 
 
 def evaluate(directory: Path):

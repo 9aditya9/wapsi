@@ -195,6 +195,70 @@
         },
         "draft_at": "2026-12-02",
         "reason": "the entity still has until 2026-12-01 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-28589c7b7b-R0002, row R0002, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4A, annex 4(a).\nReversal deadline: 2026-11-02. Days late: 11.\nCompensation claimed at 100.00 rupees per day of delay: 1,100.00 rupees.\nHistory:\n  - complaint sent on 2026-11-01"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-28589c7b7b-R0002, row R0002, 78.00 rupees.\nThe claim rests on RBI-TAT-UPI-4A, annex 4(a); the reversal was due by 2026-11-02.\nCompensation owed at 100.00 rupees a day for 11 day(s): 1,100.00 rupees."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
         "state": "awaiting_reply",
         "waiting_until": "2026-12-01"
       },
@@ -394,6 +458,70 @@
         },
         "draft_at": "2026-12-02",
         "reason": "the entity still has until 2026-12-01 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-50034b5844-R0002, row R0002, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4B, annex 4(b).\nReversal deadline: 2026-11-06. Days late: 7.\nCompensation claimed at 100.00 rupees per day of delay: 700.00 rupees.\nHistory:\n  - complaint sent on 2026-11-01"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-50034b5844-R0002, row R0002, 78.00 rupees.\nThe claim rests on RBI-TAT-UPI-4B, annex 4(b); the reversal was due by 2026-11-06.\nCompensation owed at 100.00 rupees a day for 7 day(s): 700.00 rupees."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
         "state": "awaiting_reply",
         "waiting_until": "2026-12-01"
       },
@@ -449,6 +577,70 @@
         },
         "draft_at": "2026-12-02",
         "reason": "the entity still has until 2026-12-01 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-529ce90005-R0002, row R0002, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4B, annex 4(b).\nReversal deadline: 2026-11-06. Days late: 7.\nCompensation claimed at 100.00 rupees per day of delay: 700.00 rupees.\nHistory:\n  - complaint sent on 2026-11-01"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-529ce90005-R0002, row R0002, 78.00 rupees.\nThe claim rests on RBI-TAT-UPI-4B, annex 4(b); the reversal was due by 2026-11-06.\nCompensation owed at 100.00 rupees a day for 7 day(s): 700.00 rupees."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
         "state": "awaiting_reply",
         "waiting_until": "2026-12-01"
       },
@@ -535,6 +727,70 @@
         },
         "draft_at": "2026-12-02",
         "reason": "the entity still has until 2026-12-01 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-758cad62ec-R0002, row R0002, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4A, annex 4(a).\nReversal deadline: 2026-11-02. Days late: 11.\nCompensation claimed at 100.00 rupees per day of delay: 1,100.00 rupees.\nHistory:\n  - complaint sent on 2026-11-01"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-758cad62ec-R0002, row R0002, 78.00 rupees.\nThe claim rests on RBI-TAT-UPI-4A, annex 4(a); the reversal was due by 2026-11-02.\nCompensation owed at 100.00 rupees a day for 11 day(s): 1,100.00 rupees."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
         "state": "awaiting_reply",
         "waiting_until": "2026-12-01"
       },
@@ -801,6 +1057,70 @@
         },
         "draft_at": "2026-12-02",
         "reason": "the entity still has until 2026-12-01 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-ee62344f4d-R0002, row R0002, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4B, annex 4(b).\nReversal deadline: 2026-11-06. Days late: 7.\nCompensation claimed at 100.00 rupees per day of delay: 700.00 rupees.\nHistory:\n  - complaint sent on 2026-11-01"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-ee62344f4d-R0002, row R0002, 78.00 rupees.\nThe claim rests on RBI-TAT-UPI-4B, annex 4(b); the reversal was due by 2026-11-06.\nCompensation owed at 100.00 rupees a day for 7 day(s): 700.00 rupees."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
         "state": "awaiting_reply",
         "waiting_until": "2026-12-01"
       },
@@ -928,6 +1248,70 @@
         },
         "draft_at": "2026-12-02",
         "reason": "the entity still has until 2026-12-01 to answer",
+        "replies": [
+          {
+            "action": "wait",
+            "draft": null,
+            "events": [
+              "reply_received"
+            ],
+            "label": "acknowledgement",
+            "quote": "We are looking into it and will revert shortly.",
+            "reason": "the bank acknowledged the complaint; the clock is still running",
+            "refused": [],
+            "reply": "We are looking into it and will revert shortly.",
+            "reply_id": "ack-looking-into-it",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "escalate",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "escalation",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT, not sent. Requires the user's approval before it goes anywhere.\nCase case-fbef21cef8-R0002, row R0002, 78.00 rupees.\nRule relied on: RBI-TAT-UPI-4A, annex 4(a).\nReversal deadline: 2026-11-02. Days late: 11.\nCompensation claimed at 100.00 rupees per day of delay: 1,100.00 rupees.\nHistory:\n  - complaint sent on 2026-11-01"
+            },
+            "events": [
+              "refused",
+              "deadline_passed"
+            ],
+            "label": "rejected",
+            "quote": "Your request is rejected as there is no deficiency in service.",
+            "reason": "the claim was refused, and an unsatisfactory reply is its own ground to file under clause 10(1)(f)",
+            "refused": [],
+            "reply": "Your request is rejected as there is no deficiency in service.",
+            "reply_id": "rejected-no-deficiency",
+            "state_after": "escalation_drafted",
+            "state_before": "awaiting_reply"
+          },
+          {
+            "action": "ask_user",
+            "draft": {
+              "citations_resolved": true,
+              "failure": "",
+              "figures_traced": true,
+              "kind": "reply_to_bank",
+              "safe": true,
+              "states_owed_figure": true,
+              "text": "DRAFT reply, not sent. The user approves it and attaches what the bank asked for.\nCase case-fbef21cef8-R0002, row R0002, 78.00 rupees.\nThe claim rests on RBI-TAT-UPI-4A, annex 4(a); the reversal was due by 2026-11-02.\nCompensation owed at 100.00 rupees a day for 11 day(s): 1,100.00 rupees."
+            },
+            "events": [
+              "reply_received"
+            ],
+            "label": "need_info",
+            "quote": "Please share the UTR and the beneficiary account number so we can check.",
+            "reason": "the bank asked for documents or details only the user can supply",
+            "refused": [],
+            "reply": "Please share the UTR and the beneficiary account number so we can check.",
+            "reply_id": "needs-utr",
+            "state_after": "awaiting_reply",
+            "state_before": "awaiting_reply"
+          }
+        ],
         "state": "awaiting_reply",
         "waiting_until": "2026-12-01"
       },

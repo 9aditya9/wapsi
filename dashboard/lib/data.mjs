@@ -2,6 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const kinds = new Set(['delayed_upi', 'duplicate_debit', 'fee_mismatch', 'unwanted_autopay']);
+const actions = new Set(['wait', 'escalate', 'ask_user', 'claim_settled', 'read_by_person']);
+const label = value => typeof value === 'string' && value.length > 0 && value.length <= 40;
+const strings = value => Array.isArray(value) && value.length <= 12 &&
+  value.every(item => typeof item === 'string' && item.length > 0 && item.length <= 60);
 const dateLike = value => typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value);
 const money = value => Number.isSafeInteger(value) && value >= 0;
 const boundedText = value => typeof value === 'string' && value.length > 0 && value.length <= 500;
@@ -38,6 +42,21 @@ export function validateDataset(input) {
              [agent.draft.figures_traced, agent.draft.citations_resolved, agent.draft.states_owed_figure]
                .every(value => typeof value === 'boolean')))) {
         throw new Error(`Invalid agent view in the synthetic evidence export: ${row.id}`);
+      }
+      // The reply half of the loop. A branch the page cannot fully render is refused here rather
+      // than drawn half-way: a reader has to see where the case lands, not just what it read.
+      const branches = agent?.replies;
+      if (branches !== undefined && (!Array.isArray(branches) || branches.length > 5 ||
+          branches.some(branch => !branch || !label(branch.reply_id) || !boundedText(branch.reply) ||
+            !label(branch.label) || typeof branch.quote !== 'string' || !actions.has(branch.action) ||
+            !boundedText(branch.reason) || !strings(branch.events) || !strings(branch.refused) ||
+            !label(branch.state_before) || !label(branch.state_after) ||
+            !(branch.draft === null ||
+              (boundedText(branch.draft.text) && label(branch.draft.kind) &&
+               typeof branch.draft.safe === 'boolean' &&
+               [branch.draft.figures_traced, branch.draft.citations_resolved,
+                branch.draft.states_owed_figure].every(value => typeof value === 'boolean')))))) {
+        throw new Error(`Invalid reply branch in the synthetic evidence export: ${row.id}`);
       }
     }
     found.add(row.id);

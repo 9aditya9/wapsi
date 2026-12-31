@@ -55,5 +55,17 @@
 .agent-next{margin:1rem 0 .4rem;padding-top:.9rem;border-top:1px solid var(--edge)}
 .next-line{margin:.1rem 0 .5rem;font-size:.92rem}
 .checks{display:flex;flex-wrap:wrap;gap:6px;margin-top:.5rem}
+.branches{margin-top:1rem;padding-top:.9rem;border-top:1px solid var(--edge)}
+.branch-list{list-style:none;margin:.2rem 0 0;padding:0;display:grid;gap:0}
+.branch-list li{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.75fr) minmax(0,1.1fr);gap:.7rem;align-items:start;padding:.5rem 0;border-bottom:1px solid var(--edge);font-size:.86rem}
+.branch-list li:last-child{border-bottom:0}
+.branch-list .said{color:var(--muted);font-style:italic;overflow-wrap:anywhere}
+.branch-list .read b{font-weight:680}
+.branch-list .branch-head{padding:0 0 .35rem;border-bottom:1px solid var(--edge)}
+.branch-list .branch-head span{font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:760}
+.branch-list .does b{display:block;font-weight:680}
+.branch-list .does small{display:block;color:var(--muted);font-size:.78rem}
+.branches .footnote{margin:.6rem 0 0}
+@media (max-width:760px){.branch-list li{grid-template-columns:1fr;gap:.15rem;padding:.6rem 0}.branch-list .branch-head{display:none}}
 
 .happened{margin-top:1.1rem}
