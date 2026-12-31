@@ -24,7 +24,10 @@ export default async function Page({ searchParams }) {
   return <main className="frame">
     <header className="hero">
       <div><p className="kicker">Payment evidence</p><h1>Wapsi</h1><p>See what was flagged, what reversed, and what to check next.</p></div>
-      <div className="badge">Synthetic demo · {displayDate(data.as_of)}</div>
+      <div className="nav-links">
+        <Link href="/agent">What the model did</Link>
+        <div className="badge">Synthetic demo · {displayDate(data.as_of)}</div>
+      </div>
     </header>
     <p className="warning">Fixture data only. These amounts are not a claim, and no complaint was sent.</p>
     <div className="metrics">
