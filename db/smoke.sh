@@ -3,21 +3,33 @@
 # 1. A session scoped to user A cannot read user B's rows, even with B's row id.
 # 2. The stored bytes are ciphertext: the plaintext is not in the column.
 set -eu
+# The schema is read relative to this script, not to the caller's working directory: run from
+# anywhere, it still finds it.
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 IMAGE=${IMAGE:-postgres:16-alpine}
 NAME=${NAME:-wapsi-rls-$$}
 KEY='synthetic-key-for-the-test'
 cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 docker run -d --name "$NAME" -e POSTGRES_PASSWORD=test -e POSTGRES_DB=wapsi "$IMAGE" >/dev/null
-for _ in $(seq 1 40); do
-  docker exec "$NAME" pg_isready -U postgres -d wapsi >/dev/null 2>&1 && break
+# 240 half-seconds: a first run on a machine without the image has to pull it, and a pull is
+# slower than a start. A database that never becomes ready is an error with the container's own
+# log, not a loop that quietly falls through into a failing psql.
+ready=0
+for _ in $(seq 1 240); do
+  if docker exec "$NAME" pg_isready -U postgres -d wapsi >/dev/null 2>&1; then ready=1; break; fi
   sleep 0.5
 done
+if [ "$ready" -ne 1 ]; then
+  echo "SMOKE_ERROR=the database did not become ready in 120s" >&2
+  docker logs "$NAME" 2>&1 | tail -20 >&2 || true
+  exit 1
+fi
 psql_run() { docker exec -i "$NAME" psql -v ON_ERROR_STOP=1 -U postgres -d wapsi -qtA "$@"; }
 # The application role owns nothing and is not a superuser, so the policies apply to it.
 app_run() { docker exec -i "$NAME" psql -v ON_ERROR_STOP=1 -U postgres -d wapsi -qtA -c "SET ROLE wapsi_app" -c "$@"; }
 app_as() { docker exec -i "$NAME" psql -v ON_ERROR_STOP=1 -U postgres -d wapsi -qtA -c "SET ROLE wapsi_app" -c "SET app.user_id = '$1'" -c "$2"; }
-psql_run < db/schema.sql >/dev/null
+psql_run < "$DIR/schema.sql" >/dev/null
 psql_run <<SQL
 INSERT INTO accounts (id, owner_id, label) VALUES
   ('11111111-1111-1111-1111-111111111111', 'user-a', 'A savings'),
@@ -48,3 +60,6 @@ echo "NO_SESSION=$(app_run 'SELECT count(*) FROM statements')"
 echo "SUPERUSER_SEES=$(psql_run -c 'SELECT count(*) FROM statements')"
 echo "PLAINTEXT_IN_COLUMN=$(app_as user-a "SELECT count(*) FROM statements WHERE encode(payload, 'escape') LIKE '%private statement%'")"
 echo "WRONG_KEY=$(app_as user-a "SELECT coalesce(read_statement('$A_STATEMENT', 'not-the-key'), 'refused')" 2>/dev/null || echo refused)"
+# The last line is a completion marker: a caller can tell "the checks all ran" from "the script
+# died halfway and printed some of them".
+echo "SMOKE_OK=1"

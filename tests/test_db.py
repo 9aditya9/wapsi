@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import unittest
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,18 +20,49 @@ def docker_available() -> bool:
         ["docker", "info"], capture_output=True).returncode == 0
 
 
+def smoke_name() -> str:
+    """A container name nobody else is using.
+
+    This used to be the fixed string "wapsi-rls-test". A run that was killed, or two runs at
+    once, left a container behind and the next `docker run` failed on the name - which surfaced
+    as nineteen KeyErrors, because the test read markers the script never got to print.
+    """
+    return os.environ.get("WAPSI_RLS_NAME") or f"wapsi-rls-{os.getpid()}-{uuid.uuid4().hex[:8]}"
+
+
+def run_smoke(name: str, timeout: int = 900) -> tuple[int, str]:
+    """Run db/smoke.sh and return its exit code and everything it printed."""
+    result = subprocess.run(["sh", str(SMOKE)], capture_output=True, text=True, timeout=timeout,
+                            env={**os.environ, "NAME": name})
+    return result.returncode, result.stdout + result.stderr
+
+
+def parse_markers(output: str) -> dict[str, str]:
+    """The KEY=value lines the script prints; anything else in the output is ignored."""
+    values: dict[str, str] = {}
+    for line in output.splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key and key.isupper():
+            values[key] = value
+    return values
+
+
+def failure(code: int, output: str) -> AssertionError:
+    """One loud error carrying the script's own output, instead of one per missing marker."""
+    return AssertionError(
+        f"db/smoke.sh did not complete (exit {code}), so the Postgres checks below cannot run.\n"
+        f"--- its output ---\n{output[-4000:]}")
+
+
 @unittest.skipUnless(docker_available(), "docker is not available here")
 class RowLevelSecurity(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        result = subprocess.run(["sh", str(SMOKE)], capture_output=True, text=True,
-                                timeout=600, env={**os.environ, "NAME": "wapsi-rls-test"})
-        cls.output = result.stdout + result.stderr
-        cls.values = {}
-        for line in result.stdout.splitlines():
-            if "=" in line and line.split("=")[0].isupper():
-                key, _, value = line.partition("=")
-                cls.values[key] = value
+        cls.name = smoke_name()
+        cls.code, cls.output = run_smoke(cls.name)
+        cls.values = parse_markers(cls.output)
+        if cls.code != 0 or "SMOKE_OK" not in cls.values:
+            raise failure(cls.code, cls.output)
 
     def test_the_run_produced_its_markers(self):
         for key in ("A_STATEMENT", "B_STATEMENT", "A_SEES", "A_READS_B_BY_ID", "A_DECRYPTS_B",
