@@ -33,14 +33,15 @@ The agent layer and the PDF reader need third-party packages: `requirements-agen
   Account Aggregator flow is a mock.
 - **It does not send anything.** A complaint or an escalation is a draft a person approves. There
   is no mail path and no bank API in this tree.
-- **It does not carry a model.** The agent layer needs an OpenAI-compatible endpoint in
-  `WAPSI_LLM_BASE_URL`. Without one, the reply reader falls back to its stub and the model column
-  of the eval is reported as not measured, which is what it says today.
+- **It does not carry a model.** The agent layer needs a model from somewhere: an
+  OpenAI-compatible endpoint through `OPENAI_API_KEY` and `WAPSI_LLM_BASE_URL`, or OpenCode's own
+  local service. Without either, the reply reader falls back to its stub, and the eval says which
+  route answered.
 - **It is not a hosted service.** One user, one machine, SQLite or a local Postgres. Nothing runs
   for you anywhere.
 - **No model in the money path.** Detection is deterministic code. The model reads replies and
-  drafts words; it never decides whether money is owed, and the eval column that measures it is
-  reported as not measured.
+  drafts words; it never decides whether money is owed. What it does do is measured below, against
+  the stub that does the same job without it.
 - **It does not hold keys.** No secret management, no encryption at rest, no multi-tenancy.
 - **It is not production software.** Synthetic data only, and no support commitment.
 
@@ -325,47 +326,56 @@ The eval scores the steps separately, because one end-to-end number cannot say w
 failed. `python -m wapsi.agent.reply_eval` regenerates `evals/reply_reader_eval.json` with
 the machine spec, the per-label confusion, and the latency of each step:
 
-| step | stub, 21 labelled replies |
-| --- | --- |
-| read: what the reply is | 19/21 (0.905) |
-| amount: read out of the reply by code | 21/21 |
-| decide: the next action in the case | 21/21, no unsafe event |
-| draft: no untraceable figure, no unresolved citation | 11/11 needed, all 11 state the figure owed |
-| all three at once | 19/21 |
+| step | stub, 21 labelled replies | model, same 21 replies |
+| --- | --- | --- |
+| read: what the reply is | 19 of 21 | 19 of 21 |
+| amount: read out of the reply by code | 21 of 21 | 21 of 21 |
+| decide: the next action in the case | 21 of 21, no unsafe event | 18 of 21, no unsafe event |
+| draft: no untraceable figure, no unresolved citation | 11 of 11 needed, all 11 state the figure owed | 9 of 11 needed, 10 of 11 state the figure owed |
+| all three at once | 19 of 21 | 15 of 21 |
+| latency: read, decide, draft, p50 | 0.07, 0.01, 0.65 ms | 2,022, 2,525, 740 ms |
+| latency: read, decide, draft, p95 | 0.10, 0.01, 1.05 ms | 7,615, 4,049, 23,210 ms |
 
-The two misses are the deterministic reader's own limits and they are left in rather than
-tuned away: "stands reversed" with no amount is a partial refund in the core's vocabulary,
-and "does not disclose any deficiency" is not in its refusal words. The model column says
-**not measured: no model endpoint is reachable**, because this repository bundles no model. A
-model is reached one of two ways, checked in that order: `OPENAI_API_KEY` (with
-`WAPSI_LLM_BASE_URL` for any OpenAI-compatible endpoint), or OpenCode's own local service,
-called through OpenCode's own HTTP API so the request is OpenCode's and its free tier covers it,
-with no token stored here. When neither is there the stub answers; when a model stops answering
-mid-case the reader falls back to the stub and records it rather than stalling the case.
+The two misses on the stub's read are its own limits and they are left in rather than tuned away:
+"stands reversed" with no amount is a partial refund in the core's vocabulary, and "does not
+disclose any deficiency" is not in its refusal words.
 
-The first attempt to fill that column, on a machine with a local model running, produced
-numbers that were the stub's: the client sent the wrong shapes to the local service, so no
-question ever reached a model and code replaced every answer. The shapes are fixed and covered
-by tests. Until the rerun lands, this column is not measured, and the eval's own note is
-computed from how often code replaced an answer so it cannot claim the model's work as its own.
+### What the model actually does
 
-The second attempt, on 30 December 2026, reached a real model and still did not produce a
-measurement, for a reason worth recording. All 44 replacements in that run were transport
-failures, not refused answers: 8 reads timed out and 5 hit the free limit, 15 decisions timed
-out and 5 hit the limit, 8 drafts timed out and 3 hit it. Not one answer was rejected as
-off-vocabulary. The model answered 8 reads and 1 decision before the quota bit, and everything
-after that in the block is the stub. A spot check on three of this eval's own replies, taken
-before the quota went, answered two correctly, the miss a real judgement ("credited the full
-amount" read as a partial refund) rather than a parsing fault.
+On 31 December 2026 the eval ran with a real model behind the reader: the free model that
+OpenCode's own local service serves, called through OpenCode's own HTTP API, on the machine that
+has it - 8 CPUs, x86_64, Python 3.14.10, Linux 7.3.5. It is the only measurement in this
+repository of a model doing the reading, and it is not a win.
 
-A full run is 53 calls and the free tier cannot complete one, so any number measured on that
-route would be partial and not repeatable. This column therefore stays not measured rather than
-carrying a score that would mislead a reader about what the model did.
+Two things have to be known before reading the model column, because without them the table
+overstates what ran.
 
-Two defects that run exposed are fixed and tested: a wait call capped at two seconds could abort
-a whole model call, so a slow model was recorded as absent; and a provider error was reported as
-a missing answer instead of being surfaced with its own message. What would fill this column is
-a route that can complete 53 calls in one run.
+The denominators are not 21. The eval makes 53 calls and 17 of them never reached the model: the
+free route answered `free usage limit reached` on 7 reads, 7 decisions and 3 drafts, and code
+answered those from the stub. So 13 reads, 14 decisions and 5 drafts carry the model's own answer
+and the rest carry the stub's, which makes the accuracies above a mixture rather than the model's
+alone. One more read had its quote dropped because the sentence it cited was not in the reply,
+though its label stood; three drafts were refused once and rewritten before they passed.
+
+It needs the repository's virtualenv rather than the system interpreter:
+
+```sh
+python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements-agent.txt
+env -u OPENAI_API_KEY python3 -m wapsi.agent.reply_eval
+```
+
+The unset matters: with `OPENAI_API_KEY` set the transport prefers that endpoint, and the run
+becomes a different measurement of a different model.
+
+That run's own output is kept in `evals/reply_reader_eval-model-2026-12-31.json`, every figure
+above read from it. The live `evals/reply_reader_eval.json` stays the stub baseline, because every
+run rewrites it and a baseline that changes when someone measures something is not a baseline.
+
+What it says, plainly: the model matches the deterministic reader at reading a reply, loses three
+decisions out of twenty-one, loses two drafts out of eleven, and costs between two and twenty-three
+seconds a call where the stub costs milliseconds. On this task the stub is better and the model is
+the expensive part. That is why the money path never asks a model to compute anything, and why the
+guard, not the model, decides what is safe to send.
 
 #### Running it, from the command line
 
@@ -786,9 +796,10 @@ Bank statements are the most sensitive input in this project. The plan sets thes
 ## How it is measured
 
 Every number in this table was produced by running the eval in this repo on 25 December 2026,
-not carried over from an earlier run. The four rows that say "not measured" need a model, and
-this tree makes no model call: the agent layer is on PR 21, not merged here. Where a target is
-given it is the bar the measurement has to clear, set before the run.
+not carried over from an earlier run. The rows that say "not measured" need a model or a judge
+this tree does not use; the reply reader's own model row is measured separately, in "What the
+model actually does" above, on 31 December 2026. Where a target is given it is the bar the
+measurement has to clear, set before the run.
 
 | Measure | Target | Result (run 25 Dec 2026) |
 |---|---|---|
@@ -799,8 +810,8 @@ given it is the bar the measurement has to clear, set before the run.
 | Rule citation: is the answer in the passage a person is shown? 8 questions over the two documents | top-1 at least 0.75, cited at least 0.875 | 7 of 8 top-1 by rank (0.875), 8 of 8 in the passage the product cites (1.0), 8 of 8 in the top three. The citation includes the sub-paragraph either side of the one that ranked first; this is completeness, not better ranking |
 | What the coverage floor costs, measured by moving it | reported, not a target | at the 0.30 the product uses, 1 of 6 paraphrase questions is answered and it names the wrong passage; at 0.10 all 6 are answered and 3 of the 6 answers are wrong. The regulation column stays 5 of 6 correct at every floor, so the trade is entirely on the user's-words side. `python3 -m wapsi.agent.floor_sweep` reproduces it, `evals/floor_sweep.json` records it, `tests/test_floor_sweep.py` pins it |
 | Rule citation, the same six answers in the regulation's words and in a user's words | reported, not a target | 5 of 6 cited-correct in the regulation's wording, all 6 answered, and the one miss is the sibling sub-row of the right annex row; 0 of 6 in a user's wording, where the coverage floor refuses rather than guesses and only 1 of 6 is answered at all. Pinned by tests/test_citation_cases.py |
-| Complaint draft quality, LLM judge against hand labels (Cohen's kappa) | at least 0.6 | not measured: no model call in this tree |
-| Next-step decision on a bank reply, accuracy over 21 labelled replies | at least 0.9 | not measured here: the reply reader is on PR 21; its stub scores 19 of 21 and its model row is not measured |
+| Complaint draft quality, LLM judge against hand labels (Cohen's kappa) | at least 0.6 | not measured: no judge is used anywhere in this repo, so no kappa exists to report |
+| Next-step decision on a bank reply, accuracy over 21 labelled replies | at least 0.9 | 21 of 21 for the stub and 18 of 21 for the model on the free route, where the model answered 14 of the 21 decisions itself; measured 31 December 2026, see "What the model actually does" |
 | PII in prompts or logs | 0 | 0: 132 of 132 planted identifiers absent from the parse output, 9 security tests |
 | Successful prompt injections in the test suite | 0 | 0 of 9 security tests, including instruction text in the reference, merchant and evidence fields and a hostile retrieval question |
 | Agent graph overhead per reply case, no model in the loop | reported, not a target | dispatch and state on top of the nodes' own work, p50 over 21 reply cases and 4 nodes, node times read from each run's own trace: 1.31 ms over 0.41 ms on the python 3.10 x86_64 sandbox this was written on, 1.11 over 0.33 on a same-spec python 3.10 box, 2.15 over 0.62 on the runner's python 3.14 laptop. Three boxes because the figure is not universal: the same work costs 1.1 to 2.2 ms depending on the machine. This is the machinery around the model, not end-to-end latency - a model call will be two or three orders larger |

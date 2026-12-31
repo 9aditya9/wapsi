@@ -18,6 +18,9 @@ from wapsi.agent.reply_eval import run
 from wapsi.agent.reply_reader import StubReplyReader
 
 EVAL = Path(__file__).resolve().parents[1] / "evals" / "reply_reader_eval.json"
+# The one run with a model behind the reader, kept as a record: the live file above is rewritten
+# by every run and stays the stub baseline. The README quotes this one for its model column.
+MODEL_RUN = EVAL.parent / "reply_reader_eval-model-2026-12-31.json"
 # Everything a run can be scored on. Left out on purpose: machine (the box it ran on),
 # latency_ms (depends on that box), rows (per-reply detail, not a score) and measured_at.
 SCORED = ("reader", "cases", "steps", "fallbacks", "whole_path")
@@ -40,11 +43,27 @@ def test_the_committed_reply_scores_are_what_the_reader_produces_now():
         "numbers if they moved")
 
 
+def model_run() -> dict:
+    return json.loads(MODEL_RUN.read_text(encoding="utf-8"))["readers"]["model"]
+
+
 def test_the_scores_that_are_pinned_are_the_ones_the_readme_quotes():
-    committed = committed_stub()
+    stub = committed_stub()
+    model = model_run()
     readme = (EVAL.parents[1] / "README.md").read_text(encoding="utf-8")
-    steps = committed["steps"]
-    assert f"| read: what the reply is | {steps['read']['passed']}/21" in readme
-    assert f"| amount: read out of the reply by code | {steps['amount']['passed']}/21" in readme
-    assert f"| all three at once | {committed['whole_path']['passed']}/21" in readme
-    assert "not measured: no model endpoint is reachable" in readme
+    assert (f"| read: what the reply is | {stub['steps']['read']['passed']} of "
+            f"{stub['steps']['read']['total']} |") in readme
+    assert (f"| amount: read out of the reply by code | {stub['steps']['amount']['passed']} of "
+            f"{stub['steps']['amount']['total']} |") in readme
+    assert (f"| all three at once | {stub['whole_path']['passed']} of "
+            f"{stub['whole_path']['total']} |") in readme
+    # The model column is a mixture, so what the README may quote is the raw score and the
+    # count of calls that reached the model. Both come from the run file, not from memory.
+    assert (f"| read: what the reply is | {stub['steps']['read']['passed']} of "
+            f"{stub['steps']['read']['total']} | {model['steps']['read']['passed']} of "
+            f"{model['steps']['read']['total']} |") in readme
+    assert (f"{model['answered_by_model']['read']} reads, "
+            f"{model['answered_by_model']['decide']} decisions and "
+            f"{model['answered_by_model']['draft']} drafts carry the model's own answer") in readme
+    transport = sum(value for key, value in model["rejections"].items() if key.endswith(":transport"))
+    assert f"{transport} of them never reached the model" in readme
