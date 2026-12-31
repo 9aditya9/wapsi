@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { STEP_TITLES, STEPS, answerFor, asJson, loadRun, stepVerdict, stubAnswered } from '../../lib/agent.mjs';
+import { STEP_TITLES, STEPS, answerFor, asJson, compareToBaseline, loadRun, stepVerdict, stubAnswered } from '../../lib/agent.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,6 +71,8 @@ export default async function Page({ searchParams }) {
   const params = await searchParams;
   const chosen = run.rows.find(row => row.id === params.case) || run.rows[0];
   const { steps } = run;
+  const baseline = run.baseline;
+  const verdict = compareToBaseline(run);
   return <main className="frame">
     <header className="hero">
       <div><p className="kicker">Agent trace</p><h1>What the model did</h1>
@@ -81,11 +83,27 @@ export default async function Page({ searchParams }) {
       Where the free route dropped a call, code answered that step and the step says so.</p>
 
     <section className="agent-facts">
-      <div><span>Read</span><b>{pct(steps.read.passed, steps.read.total)}</b><small>{run.answeredByModel.read} answered by the model</small></div>
-      <div><span>Decided</span><b>{pct(steps.decide.passed, steps.decide.total)}</b><small>{run.answeredByModel.decide} answered by the model</small></div>
-      <div><span>Drafts safe</span><b>{pct(steps.draft.safe, steps.draft.needed)}</b><small>{run.answeredByModel.draft} answered by the model</small></div>
+      <div><span>Read</span><b>{pct(steps.read.passed, steps.read.total)}</b>
+        <small>{run.answeredByModel.read} answered by the model; the code alone reads {pct(baseline.read.passed, baseline.read.total)}</small></div>
+      <div><span>Decided</span><b>{pct(steps.decide.passed, steps.decide.total)}</b>
+        <small>{run.answeredByModel.decide} answered by the model; the code alone decides {pct(baseline.decide.passed, baseline.decide.total)}</small></div>
+      <div><span>Drafts safe</span><b>{pct(steps.draft.safe, steps.draft.needed)}</b>
+        <small>{run.answeredByModel.draft} answered by the model; the code alone drafts {pct(baseline.draft.safe, baseline.draft.needed)}</small></div>
       <div><span>Latency p50</span><b>{(run.latency.read.p50 / 1000).toFixed(1)}s</b><small>to read one reply; the stub takes 0.07 ms</small></div>
     </section>
+
+    <p className="baseline-verdict">
+      <span className="chip bad">the code alone still wins</span>
+      On these {run.rows.length} replies the model {verdict.beats ? 'beats' : 'does not beat'} the
+      deterministic reader on any step: {verdict.ties.length
+        ? `it ties on ${verdict.ties.map(row => row.label).join(', ')}`
+        : 'it ties on nothing'}
+      {verdict.worse.length
+        ? `, and is behind on ${verdict.worse.map(row => `${row.label} (${row.model} of ${row.total} against ${row.base} of ${row.total})`).join(', ')}`
+        : ''}.
+      The model is wired, held to the same guard, and measured on the same replies; the numbers say
+      what they say, and the next thing to change is the prompt or the labelled set, not the table.
+    </p>
 
     <section className="workbench">
       <div className="queue">

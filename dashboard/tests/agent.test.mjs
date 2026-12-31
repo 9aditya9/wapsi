@@ -63,3 +63,20 @@ test('a JSON answer is read as an object and prose is not', () => {
   assert.equal(asJson('no object here'), null);
   assert.equal(asJson('{"broken": '), null);
 });
+
+test('the page compares the model with the code alone, and does not flatter it', async () => {
+  const { compareToBaseline, loadRun } = await import('../lib/agent.mjs');
+  const run = await loadRun();
+  // the same run file, read on both sides: the stub's numbers are in it, not typed into the page
+  assert.deepEqual(run.baseline.read, { passed: 19, total: 21 });
+  assert.deepEqual(run.baseline.decide, { passed: 21, total: 21 });
+  assert.deepEqual(run.baseline.draft, { safe: 11, needed: 11 });
+  assert.deepEqual(run.baseline.whole, { passed: 19, total: 21 });
+  const verdict = compareToBaseline(run);
+  assert.equal(verdict.beats, false, 'on this run the model does not beat the code on any step');
+  assert.deepEqual(verdict.worse.map(row => row.step), ['decide', 'draft', 'whole']);
+  assert.deepEqual(verdict.ties.map(row => row.step), ['read']);
+  // every compared step needs a readable label: the page prints these, and "whole" has no entry
+  // in STEP_TITLES, which crashed the page the first time this rendered
+  for (const row of verdict.rows) assert.ok(row.label && !row.label.includes('_'), row.step);
+});

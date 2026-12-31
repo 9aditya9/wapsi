@@ -28,7 +28,19 @@ export function validateRun(input) {
       throw new Error(`Invalid reply row in the run: ${row?.id ?? 'no id'}`);
     }
   }
+  const stub = input?.readers?.stub;
+  if (!stub?.steps || !stub.whole_path) {
+    throw new Error('Expected the code-alone column in the same run, so the two can be compared.');
+  }
   return {
+    // The stub's numbers are in the same run file as the model's: the comparison is read, not
+    // typed into the page, so a later run cannot leave the page flattering the model.
+    baseline: {
+      read: { passed: stub.steps.read.passed, total: stub.steps.read.total },
+      decide: { passed: stub.steps.decide.passed, total: stub.steps.decide.total },
+      draft: { safe: stub.steps.draft.safe, needed: stub.steps.draft.needed },
+      whole: { passed: stub.whole_path.passed, total: stub.whole_path.total },
+    },
     reader: model.reader,
     machine: input.machine ?? {},
     measuredAt: input.machine?.measured_at ?? '',
@@ -36,6 +48,7 @@ export function validateRun(input) {
     steps: model.steps,
     fallbacks: model.fallbacks,
     answeredByModel: model.answered_by_model,
+    wholePath: { passed: model.whole_path?.passed ?? 0, total: model.whole_path?.total ?? 0 },
     latency: model.latency_ms,
     rows: model.rows,
   };
@@ -43,6 +56,31 @@ export function validateRun(input) {
 
 export async function loadRun() {
   return validateRun(JSON.parse(await readFile(RUN, 'utf8')));
+}
+
+/**
+ * Where the model stands against the code alone, on the same replies.
+ *
+ * A page that shows only the model's score invites the reader to assume it is the better one.
+ * This says which steps it wins, ties and loses, and the page prints it either way.
+ */
+const COMPARED = { read: 'reading the reply', decide: 'deciding the next step',
+  draft: 'drafting what it needs', whole: 'the whole path' };
+
+export function compareToBaseline(run) {
+  const rows = [
+    { step: 'read', model: run.steps.read.passed, base: run.baseline.read.passed, total: run.baseline.read.total },
+    { step: 'decide', model: run.steps.decide.passed, base: run.baseline.decide.passed, total: run.baseline.decide.total },
+    { step: 'draft', model: run.steps.draft.safe, base: run.baseline.draft.safe, total: run.baseline.draft.needed },
+    { step: 'whole', model: run.wholePath.passed, base: run.baseline.whole.passed, total: run.baseline.whole.total },
+  ];
+  for (const row of rows) row.label = COMPARED[row.step];
+  return {
+    rows,
+    beats: rows.some(row => row.model > row.base),
+    worse: rows.filter(row => row.model < row.base),
+    ties: rows.filter(row => row.model === row.base),
+  };
 }
 
 /** The model's own answer for a step, which is the thing a reader came to see. */
