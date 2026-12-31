@@ -25,7 +25,9 @@ def smoke_name() -> str:
 
     This used to be the fixed string "wapsi-rls-test". A run that was killed, or two runs at
     once, left a container behind and the next `docker run` failed on the name - which surfaced
-    as nineteen KeyErrors, because the test read markers the script never got to print.
+    as nineteen KeyErrors, because the test read markers the script never got to print. The
+    script also clears the name it is given before using it, so a name cannot collide even if
+    this function is bypassed or WAPSI_RLS_NAME is set to something reused.
     """
     return os.environ.get("WAPSI_RLS_NAME") or f"wapsi-rls-{os.getpid()}-{uuid.uuid4().hex[:8]}"
 

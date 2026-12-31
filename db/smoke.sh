@@ -11,14 +11,28 @@ NAME=${NAME:-wapsi-rls-$$}
 KEY='synthetic-key-for-the-test'
 cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
+# A killed run leaves its container behind, and Docker refuses a name until the old container is
+# gone - so the name is cleared and waited for rather than assumed free. Without this, back-to-back
+# runs collide with the previous container while it is still shutting down.
+docker rm -f "$NAME" >/dev/null 2>&1 || true
+for _ in $(seq 1 50); do
+  docker ps -a --format '{{.Names}}' | grep -qx "$NAME" || break
+  sleep 0.2
+done
 docker run -d --name "$NAME" -e POSTGRES_PASSWORD=test -e POSTGRES_DB=wapsi "$IMAGE" >/dev/null
-# 240 half-seconds: a first run on a machine without the image has to pull it, and a pull is
-# slower than a start. A database that never becomes ready is an error with the container's own
-# log, not a loop that quietly falls through into a failing psql.
+# Ready means a query answers, not that the socket is listening. The entrypoint starts a temporary
+# server to create POSTGRES_DB and stops it again, and pg_isready says yes to that one too: a run
+# that trusted it got "FATAL: the database system is shutting down" from the first real psql.
+# 240 half-seconds because a first run on a machine without the image has to pull it; both the
+# count and the gap are knobs so a test can prove the retry without waiting two minutes for it.
+READY_TRIES=${READY_TRIES:-240}
+READY_SLEEP=${READY_SLEEP:-0.5}
 ready=0
-for _ in $(seq 1 240); do
-  if docker exec "$NAME" pg_isready -U postgres -d wapsi >/dev/null 2>&1; then ready=1; break; fi
-  sleep 0.5
+for _ in $(seq 1 "$READY_TRIES"); do
+  if docker exec "$NAME" psql -U postgres -d wapsi -qtA -c 'select 1' >/dev/null 2>&1; then
+    ready=1; break
+  fi
+  sleep "$READY_SLEEP"
 done
 if [ "$ready" -ne 1 ]; then
   echo "SMOKE_ERROR=the database did not become ready in 120s" >&2

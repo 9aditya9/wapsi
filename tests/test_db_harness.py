@@ -50,3 +50,79 @@ def test_the_script_finds_its_schema_from_any_directory(tmp_path):
     assert 'DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)' in script
     assert 'psql_run < "$DIR/schema.sql"' in script
     assert "SMOKE_OK=1" in script, "a caller has to be able to tell a full run from a partial one"
+
+
+FAKE_DOCKER = r'''#!/bin/sh
+# A docker that answers the way the real one does for the subcommands db/smoke.sh uses, so the
+# script's own readiness logic can be exercised on a machine with no docker.
+echo "$@" >> "$FAKE_DOCKER_LOG"
+case "$1" in
+  rm) exit 0 ;;
+  ps) exit 0 ;;
+  run) exit 0 ;;
+  logs) echo "fake postgres log"; exit 0 ;;
+  exec)
+    shift
+    [ "$1" = "-i" ] && shift
+    shift
+    case "$*" in
+      *"select 1"*)
+        n=$(cat "$FAKE_READY_COUNT" 2>/dev/null || echo 0)
+        n=$((n + 1))
+        echo "$n" > "$FAKE_READY_COUNT"
+        if [ "$n" -le "${FAKE_READY_FAILS:-0}" ]; then
+          echo "FATAL: the database system is shutting down" >&2
+          exit 2
+        fi
+        exit 0 ;;
+    esac
+    echo "synthetic-statement-id"
+    exit 0 ;;
+esac
+exit 0
+'''
+
+
+def run_script(tmp_path, ready_fails: int):
+    import os
+    import subprocess
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    docker = bin_dir / "docker"
+    docker.write_text(FAKE_DOCKER)
+    docker.chmod(0o755)
+    calls = tmp_path / "calls.log"
+    ready = tmp_path / "ready.count"
+    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "NAME": "wapsi-rls-test",
+           "FAKE_DOCKER_LOG": str(calls), "FAKE_READY_COUNT": str(ready),
+           "FAKE_READY_FAILS": str(ready_fails), "READY_TRIES": "6", "READY_SLEEP": "0"}
+    result = subprocess.run(["sh", str(HERE.parent / "db" / "smoke.sh")], capture_output=True,
+                            text=True, env=env, timeout=180)
+    return result, (calls.read_text() if calls.exists() else ""), \
+        int(ready.read_text()) if ready.exists() else 0
+
+
+def test_the_script_waits_out_a_database_that_is_still_shutting_down(tmp_path):
+    """The failure that cost a push: a query answered while the entrypoint's server was stopping."""
+    result, calls, attempts = run_script(tmp_path, ready_fails=2)
+    assert result.returncode == 0, result.stderr
+    assert "SMOKE_OK=1" in result.stdout
+    assert attempts == 3, "it should retry past the shutdown instead of failing on it"
+    assert "the database system is shutting down" not in result.stdout + result.stderr
+
+
+def test_the_script_clears_a_stale_container_before_reusing_the_name(tmp_path):
+    _, calls, _ = run_script(tmp_path, ready_fails=0)
+    lines = calls.splitlines()
+    first_rm = next(i for i, line in enumerate(lines) if line.startswith("rm -f"))
+    first_run = next(i for i, line in enumerate(lines) if line.startswith("run "))
+    assert first_rm < first_run, "the name has to be freed before it is used"
+
+
+def test_a_database_that_never_answers_is_an_error_with_its_log(tmp_path):
+    result, _, attempts = run_script(tmp_path, ready_fails=10_000)
+    assert result.returncode != 0
+    assert "SMOKE_ERROR" in result.stderr
+    assert "fake postgres log" in result.stderr, "the container's own log has to come with the error"
+    assert attempts > 1
