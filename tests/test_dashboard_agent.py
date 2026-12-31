@@ -217,3 +217,36 @@ def test_the_queue_holds_both_a_case_that_is_filing_and_one_that_is_waiting():
         assert case["agent"]["then"] is None, "a case already filing has no waiting left to describe"
         assert case["complaint_deadline"] < data["as_of"], \
             f"{case['id']} files before its window has closed"
+
+
+# --- the case machine's own record -----------------------------------------------
+# The page shows what the fixtures say happened. These cover the other record: the events the
+# case machine itself accepted, each carrying a digest of the one before it.
+
+
+def test_every_open_case_carries_a_chain_that_verifies():
+    data = json.loads(EXPORT.read_text(encoding="utf-8"))
+    open_cases = [case for case in data["cases"] if case["open"]]
+    assert open_cases
+    for case in open_cases:
+        chain = case["agent"]["chain"]
+        assert chain["verifies"] is True, f"{case['id']} carries a chain that does not verify"
+        assert len(chain["entries"]) >= 4, f"{case['id']} records fewer events than the complaint needs"
+        assert [entry["index"] for entry in chain["entries"]] == list(range(len(chain["entries"])))
+        assert chain["entries"][-1]["state"] == case["agent"]["state"], \
+            f"{case['id']} ends its chain in a state it is not in"
+
+
+def test_a_tampered_entry_makes_the_chain_fail():
+    """If this could not fail, the 'chain verifies' chip would be decoration."""
+    from wapsi import cases
+
+    machine = cases.Case(id="case-0001-R0002", kind="upi_transfer", row_id="R0002",
+                         amount_paise=7800, deadline=date(2026, 11, 2))
+    for event, actor in (("draft_ready", "agent"), ("approve", "user"),
+                         ("send", "agent"), ("record_sent", "agent")):
+        machine.apply(event, actor=actor, at=date(2026, 11, 1))
+    assert machine.verify() is True
+    import dataclasses
+    machine.entries[1] = dataclasses.replace(machine.entries[1], state="resolved")
+    assert machine.verify() is False

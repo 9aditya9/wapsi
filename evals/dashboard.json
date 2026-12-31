@@ -4,6 +4,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-01",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -121,6 +154,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-05",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -238,6 +304,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-01",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -355,6 +454,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-05",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -472,6 +604,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-05",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -589,6 +754,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-01",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -715,6 +913,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-08",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -832,6 +1063,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-08",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -949,6 +1213,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-08",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -1066,6 +1363,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-08",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -1183,6 +1513,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-01",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -1309,6 +1672,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-01",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -1430,6 +1826,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-01",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -1547,6 +1976,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-01",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -1668,6 +2130,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-01",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -1785,6 +2280,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-08",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -1902,6 +2430,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-01",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -2019,6 +2580,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-05",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -2136,6 +2730,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-05",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -2253,6 +2880,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-01",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -2370,6 +3030,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-01",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -2496,6 +3189,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-05",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-05",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -2613,6 +3339,46 @@
     {
       "agent": {
         "action": "escalate",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-09-17",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-09-17",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-09-17",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-09-17",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            },
+            {
+              "actor": "clock",
+              "at": "2026-11-13",
+              "event": "deadline_passed",
+              "index": 4,
+              "state": "escalation_drafted"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -2696,7 +3462,7 @@
             "state_before": "awaiting_reply"
           }
         ],
-        "state": "awaiting_reply",
+        "state": "escalation_drafted",
         "then": null,
         "waiting_until": "2026-10-17"
       },
@@ -2736,6 +3502,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-08",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-08",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",
@@ -2853,6 +3652,39 @@
     {
       "agent": {
         "action": "wait",
+        "chain": {
+          "entries": [
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "draft_ready",
+              "index": 0,
+              "state": "drafted"
+            },
+            {
+              "actor": "user",
+              "at": "2026-11-01",
+              "event": "approve",
+              "index": 1,
+              "state": "approved"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "send",
+              "index": 2,
+              "state": "sent"
+            },
+            {
+              "actor": "agent",
+              "at": "2026-11-01",
+              "event": "record_sent",
+              "index": 3,
+              "state": "awaiting_reply"
+            }
+          ],
+          "verifies": true
+        },
         "draft": {
           "citations_resolved": true,
           "failure": "",

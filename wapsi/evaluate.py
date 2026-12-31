@@ -35,6 +35,18 @@ def _sent_case(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadl
     return case
 
 
+def case_chain(case: case_machine.Case) -> dict:
+    """The case machine's own record: every event it accepted, and whether the chain holds.
+
+    The fixture timeline says what the statement shows. This is the other record - what the case
+    did about it - and each entry carries a digest of the one before it, so a reader can see the
+    history was not rewritten after the fact.
+    """
+    return {"verifies": bool(case.verify()),
+            "entries": [{"index": entry.index, "event": entry.event, "actor": entry.actor,
+                         "state": entry.state, "at": str(entry.at)} for entry in case.entries]}
+
+
 def escalation_day(*, case_id: str, rail: str, row_id: str, amount_paise: int,
                    deadline: date | None, debit_date: date, complaint_deadline: date) -> dict:
     """The day the waiting ends, as the case machine answers it.
@@ -106,7 +118,10 @@ def agent_view(*, case_id: str, rail: str, row_id: str, amount_paise: int, deadl
     draft_facts = now if escalate_now else filing
     text = escalation_text(draft_facts)
     checks = check_draft(text, draft_facts)
+    if escalate_now:
+        case.apply("deadline_passed", actor="clock", at=cutoff)
     return {"state": case.state.value,
+            "chain": case_chain(case),
             "reason": ("the entity's 30 days from the complaint have run out"
                        if escalate_now else
                        f"the entity still has until {complaint_deadline.isoformat()} to answer"),
@@ -143,7 +158,10 @@ def silence_view(*, case_id: str, rail: str, row_id: str, amount_paise: int, deb
     text = silence_escalation_text(facts)
     checks = check_silence_draft(text, facts)
     escalate_now = cutoff > complaint_deadline
+    if escalate_now:
+        case.apply("deadline_passed", actor="clock", at=cutoff)
     return {"state": case.state.value,
+            "chain": case_chain(case),
             "reason": ("the entity's 30 days from the complaint have run out"
                        if escalate_now else
                        "no TAT rule covers this finding, so no compensation is claimed; the "

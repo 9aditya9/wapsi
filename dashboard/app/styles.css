@@ -4,6 +4,10 @@
 .case-badge{display:inline-block;margin-left:.4rem;padding:.05rem .42rem;border-radius:100px;font-size:.68rem;font-weight:760;letter-spacing:.02em;vertical-align:.05em}
 .case-badge.urgent{background:#fdece3;color:#8a3b12;border:1px solid #f0c3a8}
 .case-badge.quiet{background:var(--soft);color:var(--muted);border:1px solid var(--edge)}.case-due{text-align:right}.summary,.footnote,.empty{color:var(--muted);font-size:.9rem}.detail dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;margin:.9rem 0 1.1rem;background:none;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);font-size:.85rem}.detail dl>div{padding:.55rem .8rem .55rem 0;border-right:1px solid var(--edge);min-width:0}.detail dl>div:last-child{border-right:0}.detail dt{font-size:.69rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:760}.detail dd{margin:.12rem 0 0;font-weight:650;overflow-wrap:anywhere}.timeline{list-style:none;border-left:2px solid #9bc8b5;margin:1.2rem 0;padding:0 0 0 1.2rem}.timeline li{position:relative;padding:0 0 .8rem}.timeline li:before{content:'';position:absolute;left:-1.53rem;top:.36rem;width:.54rem;height:.54rem;border-radius:50%;background:var(--brand)}.timeline strong{display:block;font-size:.91rem}
+.timeline.machine{border-left-color:#c9b48f;margin-top:.6rem}
+.timeline.machine li:before{background:#995b1f}
+.timeline.machine span{font-variant-numeric:tabular-nums}
+.happened .chip{margin-left:.5rem;text-transform:none;letter-spacing:0}
 @media(max-width:760px){.detail dl{grid-template-columns:repeat(2,minmax(0,1fr))}.detail dl>div:nth-child(2n){border-right:0}.detail dl>div{border-bottom:1px solid var(--edge)}
 .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.frame{padding:24px 16px 38px}.hero{flex-direction:column;gap:10px}.workbench{grid-template-columns:1fr}.case-list{max-height:285px}.metrics{gap:6px}.metric{padding:10px}.metric h2{font-size:.75rem}.metric strong{font-size:clamp(1rem,5vw,1.85rem)}.metric p{font-size:.69rem}.case{padding:.55rem}.detail dl{grid-template-columns:1fr}.warning{font-size:.88rem}}
 

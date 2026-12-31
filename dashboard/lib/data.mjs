@@ -45,6 +45,17 @@ export function validateDataset(input) {
               typeof agent.draft.no_compensation_claimed === 'boolean')))) {
         throw new Error(`Invalid agent view in the synthetic evidence export: ${row.id}`);
       }
+      // The case machine's own record. A chain that does not verify is rendered as broken
+      // rather than refused: hiding it would be the page pretending the history is clean.
+      const chain = agent?.chain;
+      if (chain !== undefined &&
+          (!chain || typeof chain.verifies !== 'boolean' || !Array.isArray(chain.entries) ||
+           chain.entries.length > 40 ||
+           chain.entries.some((entry, position) => !entry || entry.index !== position ||
+             !label(entry.event) || !label(entry.actor) || !label(entry.state) ||
+             !dateLike(entry.at)))) {
+        throw new Error(`Invalid case chain in the synthetic evidence export: ${row.id}`);
+      }
       // The day the waiting ends: a case that says it will move has to say where to, and the
       // page refuses a shape it cannot place rather than drawing a half strip.
       const then = agent?.then;

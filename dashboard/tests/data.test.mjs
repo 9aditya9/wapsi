@@ -83,3 +83,18 @@ test('the queue puts the case being filed at the top', async () => {
   const data = await loadDataset();
   assert.equal(queueOrder(data.cases.filter(c => c.open))[0].agent.action, 'escalate');
 });
+
+test('every open case carries a chain that verifies, and a malformed chain is refused', async () => {
+  const data = await loadDataset();
+  const open = data.cases.filter(c => c.open);
+  assert.ok(open.length);
+  for (const row of open) {
+    assert.equal(row.agent.chain.verifies, true, `${row.id} carries a chain that does not verify`);
+    assert.ok(row.agent.chain.entries.length >= 4);
+  }
+  const broken = structuredClone(open[0]);
+  broken.agent.chain.entries[1].index = 7;
+  assert.throws(() => validateDataset({
+    ...data, cases: data.cases.map(c => (c.id === broken.id ? broken : c)),
+  }), /case chain/);
+});

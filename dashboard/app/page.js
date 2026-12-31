@@ -143,6 +143,18 @@ export default async function Page({ searchParams }) {
           <ol className="timeline">{chosen.timeline.map((event, idx) => <li key={`${event.date}-${event.row}-${idx}`}>
             <time dateTime={event.date}>{displayDate(event.date)}</time><strong>{event.label}</strong><span>Evidence row {event.row}</span>
           </li>)}</ol>
+          <p className="kicker happened">The case machine&rsquo;s record
+            <span className={chosen.agent.chain.verifies ? 'chip ok' : 'chip bad'}>
+              {chosen.agent.chain.verifies ? 'chain verifies' : 'chain broken'}
+            </span></p>
+          <ol className="timeline machine">{chosen.agent.chain.entries.map(entry => <li key={entry.index}>
+            <time dateTime={entry.at}>{displayDate(entry.at)}</time>
+            <strong>{words(entry.event)}</strong>
+            <span>{entry.actor} &rarr; {words(entry.state)}</span>
+          </li>)}</ol>
+          <p className="footnote">The case machine accepted these events and nothing else: each
+            one carries a digest of the event before it, so the history above is not a summary
+            written after the fact. Nothing here was sent.</p>
           <p className="footnote">The next review date is a demo target. The Ombudsman window is the
             date escalation becomes legal: it runs 30 days from the complaint, not from the reversal deadline.</p>
         </> : <p className="empty">Select a case to see its evidence and dates.</p>}
