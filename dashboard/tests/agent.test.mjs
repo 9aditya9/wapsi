@@ -187,3 +187,24 @@ test('an arm answer is read as the action it names, and prose is not forced into
   assert.equal(actionIn('I would escalate this one.'), '');
   assert.equal(actionIn(''), '');
 });
+
+test('the four arms sort in the order they were designed', async () => {
+  const { loadArms } = await import('../lib/agent.mjs');
+  const fs = await import('node:fs/promises');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wapsi-arm-order-'));
+  const arm = name => ({
+    mode: 'decide-only', arm: name, machine: { measured_at: '2027-01-02T05:40:00' },
+    readers: { stub: { steps: { decide: { passed: 21, total: 21 } } },
+      model: { reader: 'model:opencode:v2', steps: { decide: { passed: 20, total: 21 } },
+        answered_by_model: { decide: 21 }, rows: [] } },
+  });
+  // written out of order on purpose
+  for (const name of ['rule-split', 'rule', 'baseline', 'rule-and-promise']) {
+    await fs.writeFile(path.join(dir, `reply_reader_eval-decide-only-${name}-2027-01-02.json`),
+      JSON.stringify(arm(name)));
+  }
+  assert.deepEqual((await loadArms(dir)).map(a => a.arm),
+    ['baseline', 'rule', 'rule-and-promise', 'rule-split']);
+});

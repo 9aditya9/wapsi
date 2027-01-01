@@ -107,7 +107,9 @@ export async function loadArms(directory = ARM_DIR) {
   } catch {
     return [];
   }
-  const order = { baseline: 0, rule: 1, 'rule-and-promise': 2 };
+  // The arms in the order they were designed: the plain prompt, the rule, the rule with the
+  // promise sentence, then the rule-4 split. A name this file does not know sorts last.
+  const order = { baseline: 0, rule: 1, 'rule-and-promise': 2, 'rule-split': 3 };
   const arms = [];
   for (const name of names) {
     if (!ARM_FILE.test(name)) continue;
