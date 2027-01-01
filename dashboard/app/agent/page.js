@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { STEP_TITLES, STEPS, answerFor, asJson, compareToBaseline, loadRun, stepVerdict, stubAnswered } from '../../lib/agent.mjs';
+import { STEP_TITLES, STEPS, answerFor, asJson, compareToBaseline, loadRun, replacedFor, stepVerdict, stubAnswered } from '../../lib/agent.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +46,7 @@ function Step({ row, step, index }) {
       {answer && <pre className="draft-text">{answer}</pre>}
     </>;
   };
+  const replaced = replacedFor(row, step);
   return <li className={verdict ? 'step ok' : 'step bad'}>
     <div className="step-head">
       <span className="step-n">{index + 1}</span>
@@ -54,7 +55,17 @@ function Step({ row, step, index }) {
         : answered ? <Chip ok={verdict}>{verdict ? 'passed' : 'missed'}</Chip>
         : <Chip ok={false}>code answered</Chip>}
     </div>
-    {needed && !answered && <p className="stub-note">The free route dropped this call, so the stub answered and this is its work, not the model's.</p>}
+    {/* One explanation per replacement: when the run recorded a cause, the block below carries it
+        with the detail, and a second yellow note saying the same thing is noise. */}
+    {needed && !answered && !replaced && <p className="stub-note">The free route dropped this call, so the stub answered and this is its work, not the model's.</p>}
+    {replaced && <div className="replaced">
+      <p><span className="chip quiet">code replaced the model here</span>
+        <b>{replaced.cause}</b>{replaced.detail
+          ? <> - {replaced.detail.length > 200 ? `${replaced.detail.slice(0, 200)}...` : replaced.detail}</>
+          : null}</p>
+      {replaced.said && <p className="said">The model answered: <code>{replaced.said.slice(0, 400)}</code></p>}
+      {!replaced.said && <p className="said">The model did not answer at all, so code answered this step.</p>}
+    </div>}
     {body()}
   </li>;
 }

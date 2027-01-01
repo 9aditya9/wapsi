@@ -80,3 +80,42 @@ test('the page compares the model with the code alone, and does not flatter it',
   // in STEP_TITLES, which crashed the page the first time this rendered
   for (const row of verdict.rows) assert.ok(row.label && !row.label.includes('_'), row.step);
 });
+
+test('a step the code replaced shows what the model said and why it was refused', async () => {
+  const { replacedFor } = await import('../lib/agent.mjs');
+  // the shape main described for the arm files: the model answered, code refused it, the stub
+  // stood - and the row still reads "passed" because the case was decided correctly
+  const row = {
+    id: 'ack-promise-48-hours',
+    decide: { expected: 'wait', got: 'wait', passed: true, events: [], applied: [], refused: [] },
+    model_answers: [{ step: 'decide', answer: '{"action": "claim_settled", "reason": "the bank promised"}' }],
+    rejections: [{ step: 'decide', code: 'action-not-allowed', detail: 'claim_settled is not allowed from awaiting_reply here' }],
+    fallbacks: ['decide: the model chose an action this case does not allow; used the stub\'s answer'],
+  };
+  const replaced = replacedFor(row, 'decide');
+  assert.equal(replaced.cause, 'action-not-allowed');
+  assert.match(replaced.said, /claim_settled/);
+  assert.match(replaced.detail, /not allowed/);
+  // a step that was not replaced says nothing, and the page keeps its tick
+  assert.equal(replacedFor(row, 'read'), null);
+  // a fallback note alone still means the step was replaced: the note is the record of it
+  assert.equal(replacedFor({ ...row, rejections: [] }, 'decide').cause, 'replaced');
+  assert.equal(replacedFor({ ...row, rejections: [], fallbacks: [], model_answers: [] }, 'decide'), null);
+});
+
+test('every replaced step in the committed run is reported, not just the failed ones', async () => {
+  const { loadRun, replacedFor } = await import('../lib/agent.mjs');
+  const run = await loadRun();
+  let replaced = 0;
+  for (const row of run.rows) {
+    for (const step of ['read', 'decide', 'draft']) {
+      const one = replacedFor(row, step);
+      if (!one) continue;
+      replaced += 1;
+      assert.ok(one.cause && one.detail, `${row.id} ${step} was replaced with no cause`);
+    }
+  }
+  // the 31 December run had 21 transport replacements; the count is reported, not asserted to a
+  // fixed number, because a later run will have a different one
+  assert.ok(replaced > 0, 'the run should carry replacements to report');
+});

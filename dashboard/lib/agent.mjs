@@ -102,6 +102,27 @@ export function asJson(answer) {
   }
 }
 
+/**
+ * What happened when code replaced the model's answer on this step, or null.
+ *
+ * A row can read "passed" while the model answered wrongly and code refused it: the case was
+ * decided correctly, but not by the model. Printing only the tick would hide that, which is the
+ * exact failure this page exists to avoid. The model's own words and the reason code refused them
+ * are both returned, so the row can show them beside the outcome.
+ */
+export function replacedFor(row, step) {
+  const rejection = (row.rejections ?? []).find(entry => entry?.step === step);
+  const fallback = (row.fallbacks ?? []).find(note => String(note).startsWith(`${step}:`));
+  if (!rejection && !fallback) return null;
+  const answers = (row.model_answers ?? []).filter(entry => entry?.step === step);
+  const said = answers.length ? String(answers[answers.length - 1].answer ?? '') : '';
+  return {
+    cause: rejection?.code ?? 'replaced',
+    detail: rejection?.detail ?? String(fallback ?? '').replace(`${step}: `, ''),
+    said,
+  };
+}
+
 /** True when the stub answered this step: the run records that as a fallback on the step. */
 export function stubAnswered(row, step) {
   return (row.fallbacks ?? []).some(note => String(note).startsWith(`${step}:`));
