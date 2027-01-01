@@ -732,11 +732,41 @@ READ_PROMPT = (
     "you relied on, copied exactly>\"}}. Do not state any amount."
 )
 
+# The decide prompt is built from a template and a named rule block, so an eval can ask the
+# same replies with and without the rule and the only difference is that string. `baseline`
+# is the prompt the 31 December run used, byte for byte; a test pins that.
+DECIDE_RULES = {
+    "baseline": "",
+    "rule": (
+        "Apply these in order and stop at the first that fits:\n"
+        "1. The reply says money was returned, in full or in part, or that a reversal has started: "
+        "claim_settled. Money coming back settles the claim; the statement decides whether it landed. "
+        "Do not escalate because the reversal deadline has passed.\n"
+        "2. The reply asks for documents, a reference or a branch visit: ask_user.\n"
+        "3. The reply refuses the claim, or says the debit was genuine: escalate.\n"
+        "4. The reply only acknowledges, stalls, or cannot be read: escalate if the wait for the "
+        "entity has run out, otherwise wait. read_by_person only when the reply cannot be read and "
+        "the wait has not run out.\n"
+        "The reversal deadline is not a ground to escalate; the wait from the complaint is.\n\n"
+    ),
+}
+# Rule 1 as first written read a promise as a refund: "will reflect within 48 hours" is not
+# money coming back, and the model said claim_settled on it until code refused the action.
+DECIDE_RULES["rule-and-promise"] = (
+    DECIDE_RULES["rule"]
+    + "A promise to refund is not a refund: a reply that says the money will come back, will "
+    "reflect, or will be processed is rule 4, not rule 1.\n\n"
+)
+# Production keeps the prompt the 31 December run used until the arms have been measured
+# side by side; the eval selects an arm with --arm.
+DEFAULT_DECIDE_ARM = "baseline"
+
 DECIDE_PROMPT = (
     "Case: {rail}, {state}, {late}, {days_late} day(s) past the reversal deadline.\n"
     "The wait for the entity to deal with the complaint: {wait}\n"
     "The bank's reply was read as: {kind}.\n\n"
     "Reply:\n{reply}\n\n"
+    "{rules}"
     "Choose the next step from exactly one of these actions:\n{actions}\n\n"
     "Answer with JSON only: {{\"action\": \"<action>\", \"reason\": \"<one sentence>\"}}."
 )
@@ -783,14 +813,21 @@ def wait_state(facts: CaseFacts, reading: Reading) -> str:
 
 
 def decide_prompt(facts: CaseFacts, reading: Reading, allowed: tuple[str, ...],
-                  reply: str = "") -> str:
-    """The prompt the model is asked to choose from, built where a test can read it."""
+                  reply: str = "", arm: str | None = None) -> str:
+    """The prompt the model is asked to choose from, built where a test can read it.
+
+    `arm` names a rule block in `DECIDE_RULES`. An unknown name raises rather than falling
+    back, because a typo that silently measured the baseline would read as a result.
+    """
+    chosen = DEFAULT_DECIDE_ARM if arm is None else arm
+    if chosen not in DECIDE_RULES:
+        raise ValueError(f"unknown decide arm {chosen!r}; known arms: {sorted(DECIDE_RULES)}")
     return DECIDE_PROMPT.format(
         rail=facts.rail, state=facts.state,
         late="the deadline has passed" if facts.late else "the deadline has not passed",
         days_late=facts.figures.get("days_late", 0), wait=wait_state(facts, reading),
-        kind=reading.kind, reply=reply, actions="\n".join(f"- {action}: {ACTION_HELP[action]}"
-                                                           for action in allowed))
+        kind=reading.kind, reply=reply, rules=DECIDE_RULES[chosen],
+        actions="\n".join(f"- {action}: {ACTION_HELP[action]}" for action in allowed))
 
 
 def _json_object(text: str) -> dict[str, Any]:
@@ -835,9 +872,11 @@ class ModelReplyReader:
     rather than the reader silently doing the stub's work and calling it a model.
     """
 
-    def __init__(self, model, name: str = "", retries: int = 1):
+    def __init__(self, model, name: str = "", retries: int = 1, arm: str | None = None):
         self.model = model
         self.name = f"model:{name}" if name else "model"
+        # Which rule block the decide question carries; see DECIDE_RULES.
+        self.arm = arm
         self.retries = retries
         self.fallbacks: list[str] = []
         self.transport_failures = 0
@@ -906,7 +945,7 @@ class ModelReplyReader:
             self._reject("decide", "harness-no-action", "the case allows no action, so no prompt is sent")
             self.fallbacks.append("decide: no action is allowed, used the policy")
             return Step(fallback.action, fallback.events, fallback.reason, self.name)
-        prompt = decide_prompt(facts, reading, allowed, reply)
+        prompt = decide_prompt(facts, reading, allowed, reply, arm=self.arm)
         try:
             data = _json_object(self._ask(prompt, "decide"))
         except Exception as error:

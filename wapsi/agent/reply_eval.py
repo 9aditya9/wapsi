@@ -22,8 +22,8 @@ from pathlib import Path
 
 from wapsi import cases
 from wapsi.agent import reply_cases
-from wapsi.agent.reply_reader import (ModelReplyReader, StubReplyReader, apply_outcome,
-                                      facts_for, read_reply)
+from wapsi.agent.reply_reader import (DEFAULT_DECIDE_ARM, ModelReplyReader, StubReplyReader,
+                                      apply_outcome, facts_for, read_reply)
 
 OUT = Path("evals/reply_reader_eval.json")
 
@@ -66,6 +66,9 @@ def run(reader) -> dict:
     # it cannot hide inside an accuracy.
     echoes = 0
     rejections: dict[str, int] = {}
+    # Steps the harness never asked the model about (decide-only mode). Counted apart from
+    # fallbacks, because code did not replace an answer - there was no answer to replace.
+    harness_skips = {"read": 0, "decide": 0, "draft": 0}
 
     for case in reply_cases.CASES:
         instance = _awaiting_case()
@@ -125,6 +128,8 @@ def run(reader) -> dict:
         for rejection in getattr(reader, "rejections", []):
             key = f"{rejection['step']}:{rejection['code']}"
             rejections[key] = rejections.get(key, 0) + 1
+            if rejection["code"] == "harness-no-action" and rejection["step"] in harness_skips:
+                harness_skips[rejection["step"]] += 1
         if hasattr(reader, "answers"):
             reader.answers.clear()
         if hasattr(reader, "rejections"):
@@ -171,12 +176,17 @@ def run(reader) -> dict:
         "hard_failures": {"echoed_question": echoes,
                           "note": "steps where the service returned the question instead of an "
                                   "answer; a client failure, not a low score"},
-        "answered_by_model": {"read": total - fallbacks["read"],
-                              "decide": total - fallbacks["decide"],
-                              "draft": max(0, drafts_needed - fallbacks["draft"]),
+        "answered_by_model": {"read": total - fallbacks["read"] - harness_skips["read"],
+                              "decide": total - fallbacks["decide"] - harness_skips["decide"],
+                              "draft": max(0, drafts_needed - fallbacks["draft"]
+                                           - harness_skips["draft"]),
                               "note": "steps whose answer came from the reader itself rather than "
                                       "from code; the accuracies are the reader's only where this "
-                                      "counts the whole step"},
+                                      "counts the whole step. Steps the harness never asked the "
+                                      "model about are excluded, not counted as its answers"},
+        "skipped_by_harness": {**harness_skips,
+                               "note": "steps the harness did not ask the model about at all; "
+                                       "decide-only mode skips read and draft on purpose"},
         "whole_path": {"passed": whole, "total": total,
                        "note": "all three steps at once; a product, not a new measurement"},
         "latency_ms": {step: {"p50": _percentile(values, 0.5), "p95": _percentile(values, 0.95),
@@ -198,7 +208,41 @@ def machine() -> dict:
     }
 
 
-def model_reader():
+class DecideOnlyReader:
+    """Ask the model only the decide question, and let code do read and draft.
+
+    A full pass is 63 calls and the free route's window holds about 30, so both full runs
+    stopped around reply 14 and neither decide score was the model's alone. This mode keeps
+    the same 21 replies and the same scoring and spends every model call on the one step the
+    experiment is about. Read and draft come from the stub in every arm, and each skipped
+    step is recorded as `harness-no-action` so it can never be counted as a model answer.
+    """
+
+    def __init__(self, inner: ModelReplyReader):
+        self.inner = inner
+        self.stub = StubReplyReader()
+        self.name = f"{inner.name} (decide only)"
+        # The same list objects, so the eval's per-row clearing reaches the inner reader.
+        self.fallbacks = inner.fallbacks
+        self.answers = inner.answers
+        self.rejections = inner.rejections
+        self.transport_failures = 0
+
+    def read(self, facts, reply):
+        self.rejections.append({"step": "read", "code": "harness-no-action",
+                                "detail": "decide-only mode: the reading is code's"})
+        return self.stub.read(facts, reply)
+
+    def decide(self, facts, reply, reading):
+        return self.inner.decide(facts, reply, reading)
+
+    def draft(self, facts, reply, reading, step):
+        self.rejections.append({"step": "draft", "code": "harness-no-action",
+                                "detail": "decide-only mode: the draft is code's"})
+        return self.stub.draft(facts, reply, reading, step)
+
+
+def model_reader(arm: str | None = None, decide_only: bool = False):
     """A model reader when a model can be reached, and the reason when one cannot.
 
     The route is `transport.resolve()`: an OpenAI-compatible endpoint when OPENAI_API_KEY is
@@ -210,7 +254,8 @@ def model_reader():
     chat, note = transport.resolve()
     if chat is None:
         return None, note
-    return ModelReplyReader(chat, name=getattr(chat, "name", "model")), ""
+    reader = ModelReplyReader(chat, name=getattr(chat, "name", "model"), arm=arm)
+    return (DecideOnlyReader(reader) if decide_only else reader), ""
 
 
 def model_note(reader_name: str, result: dict) -> str:
@@ -239,13 +284,21 @@ def model_note(reader_name: str, result: dict) -> str:
             "model's answers and the stub's and neither alone." + tail)
 
 
-def main(with_model: bool = True) -> None:
+def main(with_model: bool = True, decide_only: bool = False, arm: str | None = None) -> None:
     result = {"machine": machine(), "cases": len(reply_cases.CASES),
+              "mode": ("decide-only: the model is asked only the decide question; read and draft "
+                       "are code's, the same in every arm" if decide_only
+                       else "full: the model is asked all three steps"),
+              "arm": arm or DEFAULT_DECIDE_ARM,
               "readers": {"stub": run(StubReplyReader())}}
     if with_model:
-        reader, why_not = model_reader()
+        reader, why_not = model_reader(arm=arm, decide_only=decide_only)
         result["readers"]["model"] = run(reader) if reader else {"status": why_not}
         result["model_note"] = why_not or model_note(reader.name, result["readers"]["model"])
+        if decide_only and reader is not None:
+            result["model_note"] += (" Decide-only mode: read and draft were not asked of the "
+                                     "model, so their scores are the stub's by construction and "
+                                     "only the decide score is the model's.")
     result["judge"] = ("none: every check is code-checkable (label match, action match, guard on "
                        "figures and citations). No judge score is reported, so none is uncalibrated")
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -288,5 +341,19 @@ def main(with_model: bool = True) -> None:
     print(f"\nwritten to {OUT}")
 
 
+def _arm_from_argv(argv: list[str]) -> str | None:
+    """`--arm NAME`, or None for the repository default. An unknown name fails in decide_prompt."""
+    if "--arm" in argv:
+        at = argv.index("--arm")
+        if at + 1 >= len(argv):
+            raise SystemExit("--arm needs a name: " + ", ".join(sorted(DECIDE_RULES)))
+        return argv[at + 1]
+    return None
+
+
 if __name__ == "__main__":
-    main(with_model="--stub-only" not in sys.argv)
+    from wapsi.agent.reply_reader import DECIDE_RULES
+
+    main(with_model="--stub-only" not in sys.argv,
+         decide_only="--decide-only" in sys.argv,
+         arm=_arm_from_argv(sys.argv))
