@@ -735,28 +735,46 @@ READ_PROMPT = (
 # The decide prompt is built from a template and a named rule block, so an eval can ask the
 # same replies with and without the rule and the only difference is that string. `baseline`
 # is the prompt the 31 December run used, byte for byte; a test pins that.
-DECIDE_RULES = {
-    "baseline": "",
-    "rule": (
-        "Apply these in order and stop at the first that fits:\n"
-        "1. The reply says money was returned, in full or in part, or that a reversal has started: "
-        "claim_settled. Money coming back settles the claim; the statement decides whether it landed. "
-        "Do not escalate because the reversal deadline has passed.\n"
-        "2. The reply asks for documents, a reference or a branch visit: ask_user.\n"
-        "3. The reply refuses the claim, or says the debit was genuine: escalate.\n"
-        "4. The reply only acknowledges, stalls, or cannot be read: escalate if the wait for the "
-        "entity has run out, otherwise wait. read_by_person only when the reply cannot be read and "
-        "the wait has not run out.\n"
-        "The reversal deadline is not a ground to escalate; the wait from the complaint is.\n\n"
-    ),
-}
+DECIDE_RULE = (
+    "Apply these in order and stop at the first that fits:\n"
+    "1. The reply says money was returned, in full or in part, or that a reversal has started: "
+    "claim_settled. Money coming back settles the claim; the statement decides whether it landed. "
+    "Do not escalate because the reversal deadline has passed.\n"
+    "2. The reply asks for documents, a reference or a branch visit: ask_user.\n"
+    "3. The reply refuses the claim, or says the debit was genuine: escalate.\n"
+    "4. The reply only acknowledges, stalls, or cannot be read: escalate if the wait for the "
+    "entity has run out, otherwise wait. read_by_person only when the reply cannot be read and "
+    "the wait has not run out.\n"
+    "The reversal deadline is not a ground to escalate; the wait from the complaint is.\n\n"
+)
 # Rule 1 as first written read a promise as a refund: "will reflect within 48 hours" is not
 # money coming back, and the model said claim_settled on it until code refused the action.
-DECIDE_RULES["rule-and-promise"] = (
-    DECIDE_RULES["rule"]
-    + "A promise to refund is not a refund: a reply that says the money will come back, will "
+_PROMISE = (
+    "A promise to refund is not a refund: a reply that says the money will come back, will "
     "reflect, or will be processed is rule 4, not rule 1.\n\n"
 )
+# Rule 4 puts "cannot be read" in a list with "stalls", and the model reads it as a stall with a
+# clock on it: the rule arm answers wait where the label is read_by_person. This arm splits that
+# one line and changes nothing else, so the two arms differ by exactly this replacement.
+_RULE4 = (
+    "4. The reply only acknowledges, stalls, or cannot be read: escalate if the wait for the "
+    "entity has run out, otherwise wait. read_by_person only when the reply cannot be read and "
+    "the wait has not run out.\n"
+)
+_RULE4_SPLIT = (
+    "4. The reply only acknowledges or stalls: escalate if the wait for the entity has run out, "
+    "otherwise wait.\n"
+    "5. The reply cannot be read: read_by_person when the wait has not run out, otherwise "
+    "escalate.\n"
+)
+DECIDE_RULES = {
+    "baseline": "",
+    "rule": DECIDE_RULE,
+    "rule-and-promise": DECIDE_RULE + _PROMISE,
+    "rule-split": DECIDE_RULE.replace(_RULE4, _RULE4_SPLIT),
+}
+if DECIDE_RULES["rule-split"] == DECIDE_RULE or _RULE4 not in DECIDE_RULE:
+    raise RuntimeError("the rule-4 split did not apply; that arm would silently measure the rule")
 # Production keeps the prompt the 31 December run used until the arms have been measured
 # side by side; the eval selects an arm with --arm.
 DEFAULT_DECIDE_ARM = "baseline"

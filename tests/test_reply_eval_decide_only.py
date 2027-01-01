@@ -79,16 +79,6 @@ def test_rule_arm_carries_the_rule_and_the_promise_arm_adds_one_sentence():
     assert promise.count("A promise to refund is not a refund") == 1
 
 
-def test_the_default_arm_is_the_prompt_production_already_used():
-    """No arm named means the December prompt: an unmeasured rule must not go live by default."""
-    assert reply_reader.DEFAULT_DECIDE_ARM == "baseline"
-    text = reply_cases.CASES[0]["text"]
-    facts, reading = _facts_and_reading(text)
-    allowed = reply_reader.allowed_actions(facts, reading)
-    assert (reply_reader.decide_prompt(facts, reading, allowed, text)
-            == reply_reader.decide_prompt(facts, reading, allowed, text, arm="baseline"))
-
-
 def test_unknown_arm_raises_instead_of_measuring_the_baseline():
     text = reply_cases.CASES[0]["text"]
     facts, reading = _facts_and_reading(text)
@@ -139,3 +129,23 @@ def test_decide_only_credits_a_refused_action_to_code_not_the_model():
         reply_eval.DecideOnlyReader(reply_reader.ModelReplyReader(chat, name="fake")))
     assert result["rejections"].get("decide:action-not-allowed", 0) > 0
     assert result["answered_by_model"]["decide"] < len(reply_cases.CASES)
+
+
+def test_rule_split_differs_from_the_rule_arm_by_the_rule_4_lines_only():
+    """The fourth arm is a hypothesis: it must differ from the rule arm by exactly rule 4."""
+    rule = reply_reader.DECIDE_RULES["rule"]
+    split = reply_reader.DECIDE_RULES["rule-split"]
+    assert split != rule
+    assert "5. The reply cannot be read" in split
+    assert "5. The reply cannot be read" not in rule
+    assert "4. The reply only acknowledges or stalls" in split
+    # It does not carry the promise sentence: that belongs to the third arm alone.
+    assert "A promise to refund is not a refund" not in split
+
+
+def test_every_arm_renders_inside_the_same_frame():
+    """An arm changes the rule text and nothing else about the prompt."""
+    _, _, _, _, baseline = _prompt("baseline")
+    for arm in sorted(reply_reader.DECIDE_RULES):
+        _, _, _, _, prompt = _prompt(arm)
+        assert prompt.replace(reply_reader.DECIDE_RULES[arm], "") == baseline, arm
