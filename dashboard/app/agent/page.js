@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { STEP_TITLES, STEPS, answerFor, asJson, compareToBaseline, loadRun, replacedFor, stepVerdict, stubAnswered } from '../../lib/agent.mjs';
+import { STEP_TITLES, STEPS, answerFor, asJson, compareToBaseline, firstStepByReason, loadRun, replacedFor, stepVerdict, stubAnswered } from '../../lib/agent.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +17,7 @@ function Dots({ row }) {
   </span>;
 }
 
-function Step({ row, step, index }) {
+function Step({ row, step, index, firstStepFor }) {
   // A step that needs nothing has no answer to judge: "code answered" on it reads like a failure
   // when the truth is that there was nothing to do.
   const needed = step !== 'draft' || row.draft?.needed !== false;
@@ -61,7 +61,9 @@ function Step({ row, step, index }) {
     {replaced && <div className="replaced">
       <p><span className="chip quiet">code replaced the model here</span>
         <b>{replaced.cause}</b>{replaced.detail
-          ? <> - {replaced.detail.length > 200 ? `${replaced.detail.slice(0, 200)}...` : replaced.detail}</>
+          ? (firstStepFor?.[`${replaced.cause}|${replaced.detail}`] === step
+            ? <> - {replaced.detail.length > 200 ? `${replaced.detail.slice(0, 200)}...` : replaced.detail}</>
+            : <> - the same reason as above, spelled out once on this page</>)
           : null}</p>
       {replaced.said && <p className="said">The model answered: <code>{replaced.said.slice(0, 400)}</code></p>}
       {!replaced.said && <p className="said">The model did not answer at all, so code answered this step.</p>}
@@ -82,6 +84,7 @@ export default async function Page({ searchParams }) {
   const params = await searchParams;
   const chosen = run.rows.find(row => row.id === params.case) || run.rows[0];
   const { steps } = run;
+  const firstStepFor = firstStepByReason(chosen);
   const baseline = run.baseline;
   const verdict = compareToBaseline(run);
   return <main className="frame">
@@ -132,7 +135,7 @@ export default async function Page({ searchParams }) {
       <article className="detail" id="trace">
         <p className="kicker">The bank said</p>
         <blockquote className="reply-text">{chosen.text}</blockquote>
-        <ol className="trace">{STEPS.map((step, index) => <Step key={step} row={chosen} step={step} index={index} />)}</ol>
+        <ol className="trace">{STEPS.map((step, index) => <Step key={step} row={chosen} step={step} index={index} firstStepFor={firstStepFor} />)}</ol>
         <p className="footnote">{run.note}</p>
       </article>
     </section>

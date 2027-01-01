@@ -123,6 +123,25 @@ export function replacedFor(row, step) {
   };
 }
 
+/**
+ * Which step of this row states each replacement reason first, so the rest can refer to it.
+ *
+ * The free route's limit produces the same paragraph on every replaced step - read and decide of
+ * one reply both carry it, word for word. The detail pane shows one reply at a time, so the full
+ * text prints on the first step that has it and the others say where it was. The model's own
+ * answer still prints every time, because that is the part that differs.
+ */
+export function firstStepByReason(row) {
+  const first = {};
+  for (const step of STEPS) {
+    const one = replacedFor(row, step);
+    if (!one) continue;
+    const key = `${one.cause}|${one.detail}`;
+    if (!(key in first)) first[key] = step;
+  }
+  return first;
+}
+
 /** True when the stub answered this step: the run records that as a fallback on the step. */
 export function stubAnswered(row, step) {
   return (row.fallbacks ?? []).some(note => String(note).startsWith(`${step}:`));

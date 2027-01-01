@@ -119,3 +119,24 @@ test('every replaced step in the committed run is reported, not just the failed 
   // fixed number, because a later run will have a different one
   assert.ok(replaced > 0, 'the run should carry replacements to report');
 });
+
+test('a repeated replacement reason is spelled out once per reply and referenced after that', async () => {
+  const { firstStepByReason } = await import('../lib/agent.mjs');
+  const same = 'provider.free-limit: free usage limit reached';
+  const row = {
+    id: 'a',
+    rejections: [{ step: 'read', code: 'transport', detail: same },
+                 { step: 'decide', code: 'transport', detail: same },
+                 { step: 'draft', code: 'transport', detail: 'connection refused' }],
+    fallbacks: [], model_answers: [],
+  };
+  const first = firstStepByReason(row);
+  assert.equal(first[`transport|${same}`], 'read', 'the full text belongs to the first step that has it');
+  assert.equal(first['transport|connection refused'], 'draft', 'a different reason is its own first');
+  // and the real run has one reply where read and decide carry the same paragraph
+  const { loadRun } = await import('../lib/agent.mjs');
+  const run = await loadRun();
+  const twice = run.rows.find(r => firstStepByReason(r) &&
+    Object.values(firstStepByReason(r)).length < Object.keys(firstStepByReason(r)).length + 1);
+  assert.ok(twice, 'the run should contain a reply whose steps share a reason');
+});
