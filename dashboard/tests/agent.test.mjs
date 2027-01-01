@@ -140,3 +140,50 @@ test('a repeated replacement reason is spelled out once per reply and referenced
     Object.values(firstStepByReason(r)).length < Object.keys(firstStepByReason(r)).length + 1);
   assert.ok(twice, 'the run should contain a reply whose steps share a reason');
 });
+
+test('arm files are read when they exist, and nothing is invented when they do not', async () => {
+  const { loadArms, validateArm } = await import('../lib/agent.mjs');
+  const fs = await import('node:fs/promises');
+  const os = await import('node:os');
+  const path = await import('node:path');
+
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'wapsi-arms-'));
+  assert.deepEqual(await loadArms(dir), [], 'an empty directory yields no arms, not an error');
+
+  const arm = {
+    mode: 'decide-only', arm: 'rule', machine: { measured_at: '2027-01-02T05:40:00' },
+    readers: {
+      stub: { steps: { decide: { passed: 21, total: 21 } } },
+      model: {
+        reader: 'model:opencode:v2',
+        steps: { decide: { passed: 20, total: 21 } },
+        answered_by_model: { decide: 21 },
+        rows: [{ id: 'ack-promise-48-hours', decide: { expected: 'wait', got: 'wait', passed: true },
+                 model_answers: [{ step: 'decide', answer: '{"action":"claim_settled"}' }],
+                 rejections: [{ step: 'decide', code: 'action-not-allowed', detail: 'not allowed' }] }],
+      },
+    },
+  };
+  await fs.writeFile(path.join(dir, 'reply_reader_eval-decide-only-rule-2027-01-02.json'),
+    JSON.stringify(arm));
+  const arms = await loadArms(dir);
+  assert.equal(arms.length, 1);
+  assert.equal(arms[0].arm, 'rule');
+  assert.equal(arms[0].decided, 20);
+  assert.equal(arms[0].answered, 21);
+  assert.equal(arms[0].promiseRow.id, 'ack-promise-48-hours');
+  assert.equal(arms[0].promiseRow.cause, 'action-not-allowed');
+
+  // a file that claims an arm but carries no mode is refused rather than half-rendered
+  assert.throws(() => validateArm({ ...arm, mode: undefined }), /decide-only/);
+  // and the production full-run file, which has no mode, is not mistaken for an arm
+  assert.throws(() => validateArm({ readers: { model: {} } }), /decide-only/);
+});
+
+test('an arm answer is read as the action it names, and prose is not forced into one', async () => {
+  const { actionIn } = await import('../lib/agent.mjs');
+  assert.equal(actionIn('{"action": "claim_settled", "reason": "x"}'), 'claim_settled');
+  assert.equal(actionIn('Sure! Here is the JSON:\n{"action":"wait"}'), 'wait');
+  assert.equal(actionIn('I would escalate this one.'), '');
+  assert.equal(actionIn(''), '');
+});

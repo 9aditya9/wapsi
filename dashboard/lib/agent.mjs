@@ -4,8 +4,15 @@ import { resolve } from 'node:path';
 // The one run with a model behind the reader, kept in the repo as a record. The page renders it
 // rather than a mock: every sentence below is what the model actually answered, and every verdict
 // is the one the run recorded.
+const ARM_DIR = process.env.WAPSI_ARM_DIR || resolve(process.cwd(), '../evals');
+
 const RUN = process.env.WAPSI_AGENT_RUN ||
   resolve(process.cwd(), '../evals/reply_reader_eval-model-2026-12-31.json');
+
+// Decide-only arm files: one per arm, written by the eval as
+// evals/reply_reader_eval-decide-only-<arm>-<date>.json. They carry `mode` and `arm`; the older
+// full-run files do not, which is how the two are told apart without guessing from the filename.
+const ARM_FILE = /^reply_reader_eval-decide-only-(.+)-(\d{4}-\d{2}-\d{2})\.json$/;
 
 const text = value => typeof value === 'string' && value.length > 0 && value.length <= 4000;
 const optionalText = value => value === null || value === undefined || text(value);
@@ -52,6 +59,62 @@ export function validateRun(input) {
     latency: model.latency_ms,
     rows: model.rows,
   };
+}
+
+/**
+ * One measured arm: what it decided, how many decisions the model actually answered, and the row
+ * that regressed. A file that is not a decide-only arm is refused rather than rendered as one.
+ */
+export function validateArm(input) {
+  const model = input?.readers?.model;
+  if (input?.mode !== 'decide-only' || !text(input?.arm) || !model?.steps?.decide ||
+      !Array.isArray(model.rows) || typeof model.answered_by_model?.decide !== 'number') {
+    throw new Error('Expected a decide-only arm run: mode, arm, decide step and its rows.');
+  }
+  const promise = model.rows.find(row => row?.id === 'ack-promise-48-hours');
+  const rejection = (promise?.rejections ?? []).find(entry => entry?.step === 'decide');
+  const answer = (promise?.model_answers ?? []).filter(entry => entry?.step === 'decide').pop();
+  return {
+    arm: input.arm,
+    reader: model.reader ?? '',
+    measuredAt: input.machine?.measured_at ?? '',
+    decided: model.steps.decide.passed,
+    total: model.steps.decide.total,
+    answered: model.answered_by_model.decide,
+    baseline: input.readers?.stub?.steps?.decide?.passed ?? null,
+    promiseRow: promise ? {
+      id: promise.id,
+      passed: Boolean(promise.decide?.passed),
+      said: answer ? String(answer.answer ?? '') : '',
+      cause: rejection?.code ?? '',
+      detail: rejection?.detail ?? '',
+    } : null,
+  };
+}
+
+/** The action a model answer names, or "" when it did not answer in the expected JSON shape. */
+export function actionIn(answer) {
+  const parsed = asJson(answer);
+  return parsed && typeof parsed.action === 'string' ? parsed.action : '';
+}
+
+/** Every arm file in a directory, ordered so the table reads as a progression. */
+export async function loadArms(directory = ARM_DIR) {
+  const { readdir } = await import('node:fs/promises');
+  let names;
+  try {
+    names = await readdir(directory);
+  } catch {
+    return [];
+  }
+  const order = { baseline: 0, rule: 1, 'rule-and-promise': 2 };
+  const arms = [];
+  for (const name of names) {
+    if (!ARM_FILE.test(name)) continue;
+    const input = JSON.parse(await readFile(resolve(directory, name), 'utf8'));
+    arms.push(validateArm(input));
+  }
+  return arms.sort((a, b) => (order[a.arm] ?? 9) - (order[b.arm] ?? 9) || a.arm.localeCompare(b.arm));
 }
 
 export async function loadRun() {

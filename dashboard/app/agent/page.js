@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { STEP_TITLES, STEPS, answerFor, asJson, compareToBaseline, firstStepByReason, loadRun, replacedFor, stepVerdict, stubAnswered } from '../../lib/agent.mjs';
+import { STEP_TITLES, STEPS, actionIn, answerFor, asJson, compareToBaseline, firstStepByReason, loadArms, loadRun, replacedFor, stepVerdict, stubAnswered } from '../../lib/agent.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +15,36 @@ function Dots({ row }) {
   return <span className="dots" aria-hidden="true">
     {STEPS.map(step => <i key={step} className={stepVerdict(row, step) ? 'on' : 'off'} />)}
   </span>;
+}
+
+// The decide step, arm by arm. Rendered only when the arm files exist: an empty table with a
+// promise of numbers is worse than no table, and the run file the page already shows is real.
+function Arms({ arms }) {
+  if (!arms.length) return null;
+  const promise = arm => {
+    if (!arm.promiseRow) return 'not in this arm';
+    if (!arm.promiseRow.cause) return arm.promiseRow.passed ? 'passed' : 'missed';
+    const said = actionIn(arm.promiseRow.said);
+    return <>the model said {said ? <b>{said.replaceAll('_', ' ')}</b> : 'something else'}, code
+      refused it ({arm.promiseRow.cause}), and the stub's answer stood</>;
+  };
+  return <section className="arms" aria-label="The decide step measured arm by arm">
+    <p className="kicker">The decide step, one arm at a time</p>
+    <div className="arm-grid" role="table">
+      <div className="arm-row head" role="row">
+        <span role="columnheader">Arm</span><span role="columnheader">Decided</span>
+        <span role="columnheader">Answered by model</span><span role="columnheader">The promise reply</span>
+      </div>
+      {arms.map(arm => <div className="arm-row" role="row" key={arm.arm}>
+        <span role="rowheader">{arm.arm}</span>
+        <span>{arm.decided} of {arm.total}</span>
+        <span>{arm.answered} of {arm.total}</span>
+        <span className={arm.promiseRow?.cause ? 'regressed' : ''}>{promise(arm)}</span>
+      </div>)}
+    </div>
+    <p className="footnote">One window per arm, the decide question only, read and draft from code in
+      every arm. Production stays on the baseline prompt until a table like this justifies changing it.</p>
+  </section>;
 }
 
 function Step({ row, step, index, firstStepFor }) {
@@ -85,6 +115,7 @@ export default async function Page({ searchParams }) {
   const chosen = run.rows.find(row => row.id === params.case) || run.rows[0];
   const { steps } = run;
   const firstStepFor = firstStepByReason(chosen);
+  const arms = await loadArms();
   const baseline = run.baseline;
   const verdict = compareToBaseline(run);
   return <main className="frame">
@@ -118,6 +149,8 @@ export default async function Page({ searchParams }) {
       The model is wired, held to the same guard, and measured on the same replies; the numbers say
       what they say, and the next thing to change is the prompt or the labelled set, not the table.
     </p>
+
+    <Arms arms={arms} />
 
     <section className="workbench">
       <div className="queue">
